@@ -1,0 +1,159 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<% const a = cfg.modules.automod; const f = a.filters; %>
+
+<div class="card reveal" style="--i:0">
+  <div class="card-body" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+    <span class="mod-ico" style="width:42px;height:42px"><%- icon('filter', 20) %></span>
+    <div style="flex:1;min-width:280px">
+      <div style="font-family:'Inter Display',Inter,sans-serif;font-size:15px;font-weight:600">Content filters</div>
+      <div style="color:var(--muted);font-size:12px;margin-top:4px;line-height:1.65">
+        Onyx Core reads every message in this server and acts in the same second. The same settings are pushed to
+        Discord's own AutoMod as native rules, so filtering keeps working at scale and covers explicit content.
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <% nativeRules.forEach(function (r) { %><span class="tag low"><%= r %></span><% }); %>
+      <button class="btn primary" id="automodNative"><%- icon('bolt', 14) %> Sync to Discord</button>
+    </div>
+  </div>
+</div>
+
+<div class="grid cols-2">
+  <div class="card reveal" style="--i:1" data-automod-card="badwords">
+    <div class="card-head">
+      <span class="mod-ico"><%- icon('spam') %></span>
+      <div style="flex:1"><h2>Bad words</h2><div class="sub">Whole-word match, case-insensitive</div></div>
+      <button class="switch" role="switch" aria-checked="<%= f.badwords.enabled %>" data-filter-toggle="badwords"></button>
+    </div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+      <div class="field">
+        <label>Words and phrases</label>
+        <textarea class="input" rows="4" data-key="filters.badwords.words" data-type="lines" placeholder="one per line"><%= (f.badwords.words || []).join('\n') %></textarea>
+      </div>
+      <div class="row">
+        <div class="field"><label>When matched</label>
+          <select class="input" data-key="filters.badwords.action">
+            <option value="delete" <%= f.badwords.action === 'delete' ? 'selected' : '' %>>Delete the message</option>
+            <option value="timeout" <%= f.badwords.action === 'timeout' ? 'selected' : '' %>>Delete and time out</option>
+          </select>
+        </div>
+        <div class="field" style="max-width:140px"><label>Timeout (min)</label>
+          <input class="input" type="number" min="1" max="1440" data-key="timeoutMinutes" data-type="number" value="<%= a.timeoutMinutes %>">
+        </div>
+      </div>
+      <button class="btn sm" data-automod-save="badwords" style="align-self:flex-end;margin-top:auto"><%- icon('check', 13) %> Save</button>
+    </div>
+  </div>
+
+  <div class="card reveal" style="--i:2" data-automod-card="caps">
+    <div class="card-head">
+      <span class="mod-ico"><%- icon('pulse') %></span>
+      <div style="flex:1"><h2>Caps and shouting</h2><div class="sub">Ratio of uppercase letters</div></div>
+      <button class="switch" role="switch" aria-checked="<%= f.caps.enabled %>" data-filter-toggle="caps"></button>
+    </div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+      <div class="row">
+        <div class="field"><label>Minimum letters</label>
+          <input class="input" type="number" min="4" max="200" data-key="filters.caps.minLength" data-type="number" value="<%= f.caps.minLength %>"></div>
+        <div class="field"><label>Percent uppercase</label>
+          <input class="input" type="number" min="40" max="100" data-key="filters.caps.percent" data-type="number" value="<%= f.caps.percent %>"></div>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.6">
+        Short messages are ignored so "LOL" never gets deleted. Default: 12+ letters and 70% uppercase.
+      </div>
+      <button class="btn sm" data-automod-save="caps" style="align-self:flex-end;margin-top:auto"><%- icon('check', 13) %> Save</button>
+    </div>
+  </div>
+
+  <div class="card reveal" style="--i:3" data-automod-card="emojis">
+    <div class="card-head">
+      <span class="mod-ico"><%- icon('grid') %></span>
+      <div style="flex:1"><h2>Emoji and sticker floods</h2><div class="sub">Unicode and custom emojis counted together</div></div>
+      <button class="switch" role="switch" aria-checked="<%= f.emojis.enabled %>" data-filter-toggle="emojis"></button>
+    </div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+      <div class="row">
+        <div class="field"><label>Max emojis per message</label>
+          <input class="input" type="number" min="1" max="60" data-key="filters.emojis.max" data-type="number" value="<%= f.emojis.max %>"></div>
+        <div class="field"><label>Max line breaks</label>
+          <input class="input" type="number" min="2" max="40" data-key="filters.newlines.max" data-type="number" value="<%= f.newlines.max %>"></div>
+      </div>
+      <button class="btn sm" data-automod-save="emojis" style="align-self:flex-end;margin-top:auto"><%- icon('check', 13) %> Save</button>
+    </div>
+  </div>
+
+  <div class="card reveal" style="--i:4" data-automod-card="links">
+    <div class="card-head">
+      <span class="mod-ico"><%- icon('link') %></span>
+      <div style="flex:1"><h2>Links and invites</h2><div class="sub">Per-host allowlist</div></div>
+      <button class="switch" role="switch" aria-checked="<%= f.links.enabled %>" data-filter-toggle="links"></button>
+    </div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+      <div class="row">
+        <div class="field"><label>Discord invites</label>
+          <select class="input" data-key="filters.links.blockInvites" data-type="bool">
+            <option value="true" <%= f.links.blockInvites ? 'selected' : '' %>>Delete</option>
+            <option value="false" <%= !f.links.blockInvites ? 'selected' : '' %>>Allow</option>
+          </select></div>
+        <div class="field"><label>Other links</label>
+          <select class="input" data-key="filters.links.blockLinks" data-type="bool">
+            <option value="true" <%= f.links.blockLinks ? 'selected' : '' %>>Delete unless allowlisted</option>
+            <option value="false" <%= !f.links.blockLinks ? 'selected' : '' %>>Allow</option>
+          </select></div>
+      </div>
+      <div class="field"><label>Allowed hosts</label>
+        <input class="input" data-key="filters.links.allowlist" data-type="list" value="<%= (f.links.allowlist || []).join(', ') %>" placeholder="youtube.com, github.com">
+      </div>
+      <button class="btn sm" data-automod-save="links" style="align-self:flex-end;margin-top:auto"><%- icon('check', 13) %> Save</button>
+    </div>
+  </div>
+
+  <div class="card reveal" style="--i:5" data-automod-card="phishing">
+    <div class="card-head">
+      <span class="mod-ico"><%- icon('key') %></span>
+      <div style="flex:1"><h2>Phishing and scams</h2><div class="sub">Nitro bait, fake gift pages, shorteners, IP links</div></div>
+      <button class="switch" role="switch" aria-checked="<%= f.phishing.enabled %>" data-filter-toggle="phishing"></button>
+    </div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+      <div class="row">
+        <div class="field"><label>When matched</label>
+          <select class="input" data-key="filters.phishing.action">
+            <option value="timeout" <%= f.phishing.action === 'timeout' ? 'selected' : '' %>>Delete and time out</option>
+            <option value="delete" <%= f.phishing.action === 'delete' ? 'selected' : '' %>>Delete only</option>
+          </select></div>
+      </div>
+      <div class="field"><label>Extra domains to block</label>
+        <input class="input" data-key="filters.phishing.domains" data-type="list" value="<%= (f.phishing.domains || []).join(', ') %>" placeholder="example-scam.com">
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.6">
+        Built in: discord-gift patterns, steam gift pages, free-nitro bait, URL shorteners, raw IP links and punycode hosts.
+      </div>
+      <button class="btn sm" data-automod-save="phishing" style="align-self:flex-end;margin-top:auto"><%- icon('check', 13) %> Save</button>
+    </div>
+  </div>
+
+  <div class="card reveal" style="--i:6" data-automod-card="nsfw">
+    <div class="card-head">
+      <span class="mod-ico"><%- icon('lock') %></span>
+      <div style="flex:1"><h2>Explicit content</h2><div class="sub">Discord's media filter plus the sexual content preset</div></div>
+      <button class="switch" role="switch" aria-checked="<%= f.nsfw.enabled %>" data-filter-toggle="nsfw"></button>
+    </div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:12px;color:var(--text-dim);line-height:1.7">
+        Enabling this sets the server's explicit media filter to <b>scan all members</b> and installs Discord's
+        sexual content preset as a native AutoMod rule. Discord does the image scanning; Onyx Core records every hit.
+      </div>
+      <button class="btn sm" data-automod-save="nsfw" style="align-self:flex-end;margin-top:auto"><%- icon('check', 13) %> Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="card reveal" style="--i:7">
+  <div class="card-body" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:11.5px;color:var(--muted)">
+    <%- icon('shield', 15) %>
+    <span>AutoMod runs before punishment rules: a message blocked here never reaches anti-spam or anti-nuke.</span>
+    <span style="flex:1"></span>
+    <span><%= brand.copyright %></span>
+  </div>
+</div>
+<%- include('partials/foot') %>

@@ -1,0 +1,214 @@
+import type {
+  Client,
+  Guild,
+  GuildAuditLogsEntry,
+  GuildMember,
+  Message,
+} from 'discord.js';
+import type { CaseRecord, Decision, GuildConfig } from '../types';
+import type { Store } from '../db/store';
+import type { ProtectionEngine } from './protection/engine';
+import { caseEmbed, incidentEmbed } from './ui/embeds';
+import { scoped } from '../logger';
+
+const log = scoped('executor');
+
+export interface ExecutionContext {
+  guild: Guild;
+  entry?: GuildAuditLogsEntry;
+  member?: GuildMember | null;
+  message?: Message | null;
+  actorId?: string | null;
+  actorTag?: string | null;
+}
+
+interface PunishOutcome {
+  applied: boolean;
+  note: string;
+}
+
+type WebhookTarget = { delete?: (reason?: string) => Promise<unknown> };
+
+export class Executor {
+  private readonly client: Client;
+  private readonly store: Store;
+  private readonly engine: ProtectionEngine;
+
+  constructor(input: { client: Client; store: Store; engine: ProtectionEngine }) {
+    this.client = input.client;
+    this.store = input.store;
+    this.engine = input.engine;
+  }
+
+  private async postLog(guild: Guild, embed: ReturnType<typeof caseEmbed>): Promise<boolean> {
+    const guildCfg = this.store.getGuild(guild.id);
+    const channelId = guildCfg?.logChannelId;
+    if (!channelId) return false;
+    const channel = guild.channels.cache.get(channelId);
+    if (!channel || !channel.isTextBased() || channel.isDMBased()) return false;
+    try {
+      await channel.send({ embeds: [embed] });
+      return true;
+    } catch (err) {
+      log.warn('could not post to log channel', { guild: guild.id, error: (err as Error).message });
+      return false;
+    }
+  }
+
+  private async applyPunishment(decision: Decision, ctx: ExecutionContext): Promise<PunishOutcome> {
+    const { guild, entry, member, message } = ctx;
+    const actorId = decision.meta?.actorId ?? ctx.actorId ?? null;
+    const reason = decision.reason ?? decision.title;
+
+    switch (decision.action) {
+      case 'ban': {
+        if (!actorId) return { applied: false, note: 'no actor id' };
+        if (guild.ownerId === actorId) return { applied: false, note: 'guild owner is exempt' };
+        const target = await guild.members.fetch(actorId).catch(() => null);
+        if (target && !target.bannable) return { applied: false, note: 'member is above the bot in hierarchy' };
+        await guild.members.ban(actorId, { reason, deleteMessageSeconds: 3600 });
+        return { applied: true, note: 'banned' };
+      }
+      case 'kick': {
+        const target = member ?? (actorId ? await guild.members.fetch(actorId).catch(() => null) : null);
+        if (!target) return { applied: false, note: 'member not found' };
+        if (!target.kickable) return { applied: false, note: 'member is above the bot in hierarchy' };
+        await target.kick(reason);
+        return { applied: true, note: 'kicked' };
+      }
+      case 'timeout': {
+        const target = member ?? (actorId ? await guild.members.fetch(actorId).catch(() => null) : null);
+        if (message) await message.delete().catch(() => null);
+        if (!target) return { applied: Boolean(message), note: 'message removed, member not found' };
+        if (!target.moderatable) {
+          return { applied: Boolean(message), note: 'message removed, member is above the bot in hierarchy' };
+        }
+        const ms = decision.timeoutMs ?? 600000;
+        await target.timeout(ms, reason);
+        return { applied: true, note: `message removed, timed out ${Math.round(ms / 60000)}m` };
+      }
+      case 'delete-webhook': {
+        const target = entry?.target as WebhookTarget | null | undefined;
+        if (!target || typeof target.delete !== 'function') return { applied: false, note: 'webhook not resolvable' };
+        await target.delete(reason).catch(() => null);
+        return { applied: true, note: 'webhook deleted' };
+      }
+      case 'delete-message': {
+        if (!message) return { applied: false, note: 'message already gone' };
+        await message.delete().catch(() => null);
+        return { applied: true, note: 'message deleted' };
+      }
+      case 'lockdown': {
+        await this.lockdown(guild, true);
+        return { applied: true, note: 'lockdown engaged' };
+      }
+      default:
+        return { applied: false, note: 'alert only' };
+    }
+  }
+
+  async lockdown(guild: Guild, on: boolean): Promise<GuildConfig> {
+    const guildCfg = this.store.ensureGuild(guild.id, { name: guild.name, ownerId: guild.ownerId });
+    if (on) {
+      guildCfg.lockdownSnapshot = guildCfg.lockdownSnapshot ?? { verificationLevel: guild.verificationLevel };
+      guildCfg.raidMode = { active: true, since: new Date().toISOString() };
+      await guild.setVerificationLevel(4, 'Onyx Core: raid lockdown').catch(() => null);
+      const invites = await guild.invites.fetch().catch(() => null);
+      if (invites) {
+        for (const invite of invites.values()) {
+          await invite.delete('Onyx Core: raid lockdown').catch(() => null);
+        }
+      }
+    } else {
+      const previous = guildCfg.lockdownSnapshot?.verificationLevel ?? 1;
+      guildCfg.raidMode = { active: false, since: null };
+      guildCfg.lockdownSnapshot = null;
+      await guild.setVerificationLevel(previous, 'Onyx Core: lockdown lifted').catch(() => null);
+    }
+    this.store.save();
+    return guildCfg;
+  }
+
+  async handle(decision: Decision, ctx: ExecutionContext): Promise<CaseRecord> {
+    const { guild } = ctx;
+    this.store.ensureGuild(guild.id, { name: guild.name, ownerId: guild.ownerId });
+
+    let outcome: PunishOutcome;
+    try {
+      outcome = await this.applyPunishment(decision, ctx);
+    } catch (err) {
+      log.error('punishment failed', { guild: guild.id, action: decision.action, error: (err as Error).message });
+      outcome = { applied: false, note: `failed: ${(err as Error).message}` };
+    }
+
+    const record = this.store.addCase({
+      guildId: guild.id,
+      module: decision.module,
+      severity: decision.severity,
+      title: decision.title,
+      detail: decision.detail,
+      actorId: decision.meta?.actorId ?? ctx.actorId ?? null,
+      actorTag: ctx.actorTag ?? null,
+      targetId: decision.meta?.targetId ?? null,
+      targetTag: decision.meta?.targetTag ?? null,
+      action: outcome.applied ? decision.action : decision.action === 'alert' ? 'alert' : `${decision.action} (not applied)`,
+      evidence: [...decision.evidence, { label: 'Outcome', value: outcome.note }],
+      status: 'open',
+    });
+
+    this.store.addEvent({
+      guildId: guild.id,
+      level: decision.severity === 'critical' ? 'critical' : decision.severity === 'low' ? 'info' : 'warn',
+      module: decision.module,
+      message: `${decision.title} — ${outcome.applied ? outcome.note : 'alert only'}${ctx.actorTag ? ` (${ctx.actorTag})` : ''}`,
+      meta: { caseId: record.id },
+    });
+
+    const embed =
+      decision.action === 'lockdown' || decision.severity === 'critical'
+        ? incidentEmbed({
+            title: decision.title,
+            description: decision.detail,
+            severity: decision.severity,
+            fields: [
+              { name: 'Module', value: decision.module, inline: true },
+              { name: 'Case', value: record.id, inline: true },
+              { name: 'Outcome', value: outcome.note, inline: true },
+            ],
+          })
+        : caseEmbed(record, { guildName: guild.name });
+
+    await this.postLog(guild, embed);
+
+    if (decision.action === 'ban' && outcome.applied) {
+      await this.undoRecentBans(guild, record.actorId).catch(() => null);
+    }
+
+    return record;
+  }
+
+  private async undoRecentBans(guild: Guild, actorId: string | null): Promise<void> {
+    if (!actorId || !guild.members.me?.permissions.has('BanMembers')) return;
+    const logs = await guild.fetchAuditLogs({ type: 22, limit: 20 }).catch(() => null);
+    if (!logs) return;
+    const cutoff = Date.now() - 10 * 60 * 1000;
+    const undone: string[] = [];
+    for (const entry of logs.entries.values()) {
+      if (entry.executorId !== actorId) continue;
+      if (entry.createdTimestamp < cutoff) continue;
+      const targetId = entry.targetId;
+      if (!targetId) continue;
+      const ok = await guild.members.unban(targetId, `Onyx Core: reversing ban issued by ${actorId}`).catch(() => null);
+      if (ok) undone.push(targetId);
+    }
+    if (undone.length) {
+      this.store.addEvent({
+        guildId: guild.id,
+        level: 'info',
+        module: 'antinuke',
+        message: `Rollback: reversed ${undone.length} ban(s) issued by the punished account`,
+        meta: { undone },
+      });
+    }
+  }
+}

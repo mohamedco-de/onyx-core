@@ -1,0 +1,18 @@
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Menu"><%- icon('menu') %></button>
+  <div class="titles">
+    <h1><%= title %></h1>
+    <%
+      const labels = { overview: 'Protection overview', modules: 'Modules', automod: 'AutoMod', cases: 'Cases', whitelist: 'Whitelist', lab: 'Dry run lab', settings: 'Settings', admin: 'Operator panel' };
+      const crumbText = typeof guild !== 'undefined' && guild ? `${guild.name} · ${labels[active] || ''}` : 'Onyx Core';
+    %>
+    <div class="crumb"><%= crumbText %></div>
+  </div>
+  <div class="spacer"></div>
+  <% if (typeof stats !== 'undefined' && stats) { %>
+    <span class="pill <%= stats.posture === 'Exposed' || stats.posture === 'Partial' ? 'danger' : '' %>">
+      <span class="dot"></span><%= stats.posture %> · <%= stats.score %>/100
+    </span>
+  <% } %>
+  <% if (demo) { %><span class="pill hide-sm"><%- icon('server', 13) %> Demo data</span><% } %>
+</header>

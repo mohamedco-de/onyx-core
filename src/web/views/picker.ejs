@@ -1,0 +1,34 @@
+<%- include('partials/head') %>
+<div class="picker">
+  <div class="brand-lg reveal" style="margin-bottom:36px">
+    <img class="brand-mark" src="/static/img/mark.svg" alt="">
+    <span class="brand-word"><b>ONYX</b><span>CORE</span></span>
+  </div>
+  <h1 class="reveal" style="--i:1">Choose a server</h1>
+  <p class="reveal" style="--i:2">Servers you manage. Onyx Core only shows a dashboard where it has been deployed.</p>
+
+  <div class="pick-list">
+    <% guilds.forEach(function (g, i) { %>
+      <a class="pick reveal" style="--i:<%= i + 3 %>" href="/app/<%= g.id %>">
+        <%- include('partials/avatar', { name: g.name, src: g.icon, size: 'lg' }) %>
+        <span class="meta">
+          <span class="name"><%= g.name %></span>
+          <span class="sub">
+            <% if (g.deployed) { %><%= g.members ? g.members.toLocaleString('en-US') + ' members' : 'Deployed' %> · score <%= g.score %>/100<% } else { %>Onyx Core is not in this server<% } %>
+          </span>
+        </span>
+        <% if (g.deployed) { %><span class="tag ok">Protected</span><% } else { %><span class="tag off">Not deployed</span><% } %>
+        <%- icon('chevron', 16) %>
+      </a>
+    <% }); %>
+    <% if (!guilds.length) { %>
+      <div class="empty">No servers to show. Invite Onyx Core to a server you manage, then reload.</div>
+    <% } %>
+  </div>
+
+  <div style="margin-top:26px;font-size:11.5px;color:var(--muted)"><%= brand.copyright %></div>
+</div>
+<div class="toast" id="toast"></div>
+<script type="module" src="/static/js/onyx.js"></script>
+</body>
+</html>

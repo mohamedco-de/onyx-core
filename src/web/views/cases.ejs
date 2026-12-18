@@ -1,0 +1,61 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<div class="card reveal" style="--i:0">
+  <div class="card-head">
+    <h2>Cases</h2>
+    <span class="sub"><%= total %> matching</span>
+    <span class="spacer"></span>
+    <form method="get" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <select class="input" name="module" style="width:130px" onchange="this.form.submit()">
+        <option value="">All modules</option>
+        <% Object.keys(moduleMeta).forEach(function (k) { %>
+          <option value="<%= k %>" <%= query.module === k ? 'selected' : '' %>><%= moduleMeta[k].label %></option>
+        <% }); %>
+      </select>
+      <select class="input" name="severity" style="width:120px" onchange="this.form.submit()">
+        <option value="">Any severity</option>
+        <% ['critical','high','medium','low'].forEach(function (s) { %>
+          <option value="<%= s %>" <%= query.severity === s ? 'selected' : '' %>><%= s %></option>
+        <% }); %>
+      </select>
+      <select class="input" name="status" style="width:120px" onchange="this.form.submit()">
+        <option value="">Any status</option>
+        <option value="open" <%= query.status === 'open' ? 'selected' : '' %>>Open</option>
+        <option value="resolved" <%= query.status === 'resolved' ? 'selected' : '' %>>Resolved</option>
+      </select>
+      <input class="input" name="q" value="<%= query.q || '' %>" placeholder="Search case, actor, target" style="width:210px">
+    </form>
+  </div>
+  <div class="card-body" style="padding-top:6px">
+    <table>
+      <thead><tr><th>Case</th><th>Incident</th><th>Actor</th><th>Module</th><th>Severity</th><th>Action</th><th>Status</th><th>When</th></tr></thead>
+      <tbody>
+        <% cases.forEach(function (c) { %>
+          <tr style="cursor:pointer" data-case='<%= JSON.stringify(c) %>' data-open-case="<%= c.id %>">
+            <td class="mono"><%= c.id %><% if (c.dryRun) { %> <span class="tag low" style="margin-left:6px">DRY</span><% } %></td>
+            <td><%= c.title %></td>
+            <td><span class="mono"><%= c.actorTag || c.actorId || '—' %></span></td>
+            <td><span class="tag off"><%= c.module %></span></td>
+            <td><span class="tag <%= c.severity %>"><%= c.severity %></span></td>
+            <td><%= c.action %></td>
+            <td><span class="tag <%= c.status === 'open' ? 'medium' : 'ok' %>"><%= c.status %></span></td>
+            <td style="color:var(--muted)"><%= ago(c.createdAt) %></td>
+          </tr>
+        <% }); %>
+        <% if (!cases.length) { %><tr><td colspan="8" class="empty">No cases match those filters.</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="drawer-backdrop" id="caseBackdrop"></div>
+<aside class="drawer" id="caseDrawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div>
+      <h3 id="caseTitle">Case</h3>
+      <div class="sub" id="caseSub">—</div>
+    </div>
+    <button class="btn ghost sm close" id="caseClose"><%- icon('close', 14) %></button>
+  </div>
+  <div class="drawer-body" id="caseBody"></div>
+</aside>
+<%- include('partials/foot') %>

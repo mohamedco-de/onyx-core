@@ -1,0 +1,67 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<div class="grid split">
+  <div class="card reveal" style="--i:0">
+    <div class="card-head">
+      <h2>Whitelist</h2>
+      <span class="sub">Exempt from punishment, never from the log</span>
+      <span class="spacer"></span>
+      <span class="tag ok"><%= cfg.whitelist.length %> accounts</span>
+    </div>
+    <div class="card-body" style="padding-top:6px">
+      <table>
+        <thead><tr><th>Account</th><th>User ID</th><th>Note</th><th>Added</th><th></th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="who"><%- include('partials/avatar', { name: 'Owner', src: null }) %><span>Server owner</span></span></td>
+            <td class="mono"><%= cfg.ownerId || '—' %></td>
+            <td style="color:var(--muted)">Always exempt</td>
+            <td style="color:var(--muted)">—</td>
+            <td><span class="tag low">LOCKED</span></td>
+          </tr>
+          <% cfg.whitelist.filter(function (w) { return w.userId !== cfg.ownerId; }).forEach(function (w) { %>
+            <tr data-whitelist-row="<%= w.userId %>">
+              <td><span class="who"><%- include('partials/avatar', { name: w.tag || w.userId, src: null }) %><span><%= w.tag || 'Unknown' %></span></span></td>
+              <td class="mono"><%= w.userId %></td>
+              <td style="color:var(--muted)"><%= w.note || '—' %></td>
+              <td style="color:var(--muted)"><%= ago(w.addedAt) %></td>
+              <td style="text-align:right"><button class="btn sm danger" data-whitelist-remove="<%= w.userId %>">Remove</button></td>
+            </tr>
+          <% }); %>
+          <% if (cfg.whitelist.filter(function (w) { return w.userId !== cfg.ownerId; }).length === 0) { %>
+            <tr><td colspan="5" class="empty">Only the owner is exempt. Add the accounts that run the server.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="card reveal" style="--i:1">
+      <div class="card-head"><h2>Add an account</h2></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+        <div class="field">
+          <label>Discord user ID</label>
+          <input class="input" id="wlUser" placeholder="1251047404636078112" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>Note</label>
+          <input class="input" id="wlNote" placeholder="Head moderator, night shift">
+        </div>
+        <button class="btn primary" id="wlAdd"><%- icon('plus', 14) %> Whitelist account</button>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.6">
+          Whitelisted accounts can still trigger an alert, but Onyx Core never punishes them.
+          Anything they do is written to the case log with the rest.
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" style="--i:2">
+      <div class="card-head"><h2>Why this matters</h2></div>
+      <div class="card-body" style="font-size:12px;color:var(--text-dim);line-height:1.75">
+        A compromised admin is the most common way a server dies. Onyx Core does not exempt admins by role,
+        only by this list, so a stolen admin account hits the same limits as everyone else.
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('partials/foot') %>

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-test/
+data/
+src/web/public/js/
+*.log
+.env
+.DS_Store

@@ -1,0 +1,6 @@
+<%- include('head') %>
+<div class="shell">
+  <%- include('sidebar', { active: active, guild: typeof guild !== 'undefined' ? guild : null, user: user }) %>
+  <main class="main">
+    <%- include('topbar', { title: title, crumb: typeof crumb !== 'undefined' ? crumb : (guild ? guild.name : 'Onyx Core'), stats: typeof stats !== 'undefined' ? stats : null }) %>
+    <div class="content">

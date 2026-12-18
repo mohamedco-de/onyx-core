@@ -1,0 +1,47 @@
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="/app">
+    <img class="brand-mark" src="/static/img/mark.svg" alt="">
+    <span class="brand-word"><b>ONYX</b><span>CORE</span></span>
+  </a>
+
+  <% if (typeof guild !== 'undefined' && guild) { %>
+    <a class="guild-switch" href="/app" title="Switch server">
+      <%- include('avatar', { name: guild.name, src: guild.icon, size: 'sm' }) %>
+      <span class="meta">
+        <span class="name"><%= guild.name %></span>
+        <span class="sub"><%= guild.memberCount ? guild.memberCount.toLocaleString('en-US') + ' members' : 'Server' %></span>
+      </span>
+      <span class="chev">⇄</span>
+    </a>
+  <% } %>
+
+  <nav class="nav">
+    <div class="nav-label">Protection</div>
+    <% const base = (typeof guild !== 'undefined' && guild) ? '/app/' + guild.id : '/app'; %>
+    <a href="<%= base %>" class="<%= active === 'overview' ? 'active' : '' %>"><%- icon('grid') %>Overview</a>
+    <a href="<%= base %>/modules" class="<%= active === 'modules' ? 'active' : '' %>"><%- icon('shield') %>Modules</a>
+    <a href="<%= base %>/automod" class="<%= active === 'automod' ? 'active' : '' %>"><%- icon('filter') %>AutoMod</a>
+    <a href="<%= base %>/cases" class="<%= active === 'cases' ? 'active' : '' %>"><%- icon('cases') %>Cases</a>
+    <a href="<%= base %>/whitelist" class="<%= active === 'whitelist' ? 'active' : '' %>"><%- icon('users') %>Whitelist</a>
+    <a href="<%= base %>/lab" class="<%= active === 'lab' ? 'active' : '' %>"><%- icon('bolt') %>Dry run lab</a>
+    <div class="nav-label">Server</div>
+    <a href="<%= base %>/settings" class="<%= active === 'settings' ? 'active' : '' %>"><%- icon('settings') %>Settings</a>
+    <% if (user && user.isAdmin) { %>
+      <a href="/admin" class="<%= active === 'admin' ? 'active' : '' %>"><%- icon('admin') %>Admin panel</a>
+    <% } %>
+  </nav>
+
+  <div class="sidebar-foot">
+    <% if (user) { %>
+      <div class="user-chip">
+        <%- include('avatar', { name: user.username, src: user.avatar, size: 'sm' }) %>
+        <span class="meta" style="flex:1;min-width:0">
+          <span class="name" style="display:block"><%= user.username %></span>
+          <span class="sub"><%= user.isAdmin ? 'Operator' : 'Manager' %></span>
+        </span>
+        <form method="post" action="/auth/logout"><button class="btn ghost sm" type="submit" title="Sign out"><%- icon('logout', 14) %></button></form>
+      </div>
+    <% } %>
+  </div>
+</aside>
+<div class="drawer-backdrop" id="navBackdrop"></div>

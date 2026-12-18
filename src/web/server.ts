@@ -1,0 +1,632 @@
+import path from 'node:path';
+import express, { type NextFunction, type Request, type Response, type Router } from 'express';
+import session from 'express-session';
+
+import config from '../config';
+import { icon } from './icons';
+import { FileStore } from './session-store';
+import * as auth from './auth';
+import { MODULE_META, moduleList, postureLabel, protectionScore } from '../core/insights';
+import { SCENARIOS, runScenario } from '../core/protection/scenarios';
+import { deployNativeRules, rulesFor } from '../core/protection/native-automod';
+import { scoped } from '../logger';
+import type { GuildConfig, GuildStats, ModuleKey, SessionUser } from '../types';
+import type { Store } from '../db/store';
+import type { ModuleView } from '../core/insights';
+import type { BotHandle } from '../core/client';
+
+const log = scoped('web');
+
+const initials = (name = ''): string =>
+  name
+    .split(/[\s._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+
+function ago(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.round(diff / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.round(hours / 24)}d ago`;
+}
+
+const clock = (iso: string): string => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+interface GuildRequest extends Request {
+  guildCfg?: GuildConfig;
+}
+
+interface GuildView {
+  cfg: GuildConfig;
+  stats: GuildStats;
+  modules: ModuleView[];
+}
+
+export interface ServerDeps {
+  store: Store;
+  bot: BotHandle | null;
+  demoUser: SessionUser | null;
+}
+
+export function createServer(deps: ServerDeps): express.Express {
+  const { store, bot, demoUser } = deps;
+  const app = express();
+
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.set('view engine', 'ejs');
+  app.set('views', path.join(__dirname, 'views'));
+
+  app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '7d', etag: true }));
+  app.use(express.json({ limit: '128kb' }));
+  app.use(express.urlencoded({ extended: false }));
+  app.use(
+    session({
+      name: 'onyx.sid',
+      secret: config.sessionSecret,
+      resave: false,
+      saveUninitialized: false,
+      store: new FileStore(path.join(config.dataDir, 'sessions.json')),
+      cookie: {
+        httpOnly: true,
+        sameSite: 'lax',
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+        secure: config.baseUrl.startsWith('https'),
+      },
+    }),
+  );
+
+  app.locals.icon = icon;
+  app.locals.brand = config.brand;
+  app.locals.ago = ago;
+  app.locals.clock = clock;
+  app.locals.initials = initials;
+  app.locals.demo = config.demo;
+  app.locals.moduleMeta = MODULE_META;
+
+  app.use((req, res, next) => {
+    if (config.demo && demoUser && !req.session.user) req.session.user = demoUser;
+    res.locals.user = req.session.user ?? null;
+    res.locals.path = req.path;
+    res.locals.title = 'Onyx Core';
+    next();
+  });
+
+  /* ------------------------------------------------------------------ auth */
+
+  app.get('/', (req, res) => {
+    if (req.session.user) return res.redirect('/app');
+    res.render('login', {
+      error: typeof req.query.error === 'string' ? req.query.error : null,
+      configured: Boolean(config.clientId && config.clientSecret),
+    });
+  });
+
+  app.get('/auth/login', (req, res) => {
+    if (!config.clientId || !config.clientSecret) {
+      return res.redirect('/?error=Discord+OAuth+is+not+configured.+Set+DISCORD_CLIENT_ID+and+DISCORD_CLIENT_SECRET.');
+    }
+    const state = auth.newState();
+    req.session.oauthState = state;
+    res.redirect(auth.loginUrl(state));
+  });
+
+  app.get('/auth/callback', async (req, res) => {
+    try {
+      const { code, state } = req.query;
+      if (typeof code !== 'string' || state !== req.session.oauthState) {
+        throw new Error('State mismatch. Start the sign-in again.');
+      }
+      const token = await auth.exchangeCode(code);
+      const me = await auth.fetchMe(token.access_token);
+      const guilds = await auth.fetchGuilds(token.access_token);
+      req.session.user = {
+        id: me.id,
+        username: me.global_name ?? me.username,
+        handle: me.username,
+        avatar: auth.avatarUrl(me.id, me.avatar),
+        isAdmin: config.ownerIds.includes(me.id),
+        guilds,
+      };
+      delete req.session.oauthState;
+      res.redirect('/app');
+    } catch (err) {
+      log.warn('oauth callback failed', { error: (err as Error).message });
+      res.redirect(`/?error=${encodeURIComponent((err as Error).message)}`);
+    }
+  });
+
+  app.post('/auth/logout', (req, res) => {
+    req.session.destroy(() => res.redirect('/'));
+  });
+
+  /* ------------------------------------------------------------- middleware */
+
+  const requireAuth = (req: Request, res: Response, next: NextFunction): void => {
+    if (!req.session.user) {
+      res.redirect('/');
+      return;
+    }
+    next();
+  };
+
+  const loadGuild = (req: GuildRequest, res: Response, next: NextFunction): void => {
+    const cfg = store.getGuild(req.params.guildId as string);
+    const user = req.session.user;
+    if (!cfg) {
+      res.status(404).render('error', {
+        title: 'Server not found',
+        message: 'Onyx Core is not in that server yet. Invite the bot, then reload.',
+        back: '/app',
+      });
+      return;
+    }
+    if (!auth.canManage(user, cfg.id, cfg)) {
+      res.status(403).render('error', {
+        title: 'No access',
+        message: 'You need Manage Server on this server to open its dashboard.',
+        back: '/app',
+      });
+      return;
+    }
+    req.guildCfg = cfg;
+    res.locals.guild = cfg;
+    next();
+  };
+
+  const requireAdmin = (req: Request, res: Response, next: NextFunction): void => {
+    if (!req.session.user?.isAdmin) {
+      res.status(403).render('error', {
+        title: 'Admins only',
+        message: 'This panel is limited to the Onyx Core operators.',
+        back: '/app',
+      });
+      return;
+    }
+    next();
+  };
+
+  const guildView = (guildId: string): GuildView => {
+    const cfg = store.getGuild(guildId) as GuildConfig;
+    const stats = store.stats(guildId, 24 * 60 * 60 * 1000);
+    stats.score = protectionScore(cfg, stats);
+    stats.posture = postureLabel(stats.score);
+    return { cfg, stats, modules: moduleList(cfg) };
+  };
+
+  /* -------------------------------------------------------------- dashboard */
+
+  app.get('/app', requireAuth, (req, res) => {
+    const user = req.session.user as SessionUser;
+    const managed = user.guilds
+      .filter((guild) => {
+        if (user.isAdmin) return true;
+        if (guild.owner) return true;
+        try {
+          return (BigInt(guild.permissions) & 0x20n) === 0x20n;
+        } catch {
+          return false;
+        }
+      })
+      .map((guild) => {
+        const cfg = store.getGuild(guild.id);
+        return {
+          id: guild.id,
+          name: guild.name,
+          icon: guild.icon ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=64` : null,
+          deployed: Boolean(cfg),
+          members: cfg?.memberCount ?? 0,
+          score: cfg ? protectionScore(cfg, store.stats(guild.id)) : null,
+        };
+      })
+      .sort((a, b) => Number(b.deployed) - Number(a.deployed));
+
+    if (managed.length === 1) return res.redirect(`/app/${managed[0]?.id ?? ''}`);
+    res.render('picker', { title: 'Choose a server', guilds: managed });
+  });
+
+  app.get('/app/:guildId', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats, modules } = guildView(req.params.guildId as string);
+    const events = store.listEvents({ guildId: cfg.id, limit: 12 });
+    const { rows: cases, total } = store.listCases({ guildId: cfg.id, limit: 7 });
+    const attack = modules
+      .map((module) => ({ name: module.label, count: stats.byModule[module.key] ?? 0 }))
+      .sort((a, b) => b.count - a.count);
+    res.render('overview', {
+      title: cfg.name,
+      active: 'overview',
+      stats,
+      modules,
+      events,
+      cases,
+      total,
+      attack,
+      maxAttack: Math.max(1, ...attack.map((entry) => entry.count)),
+      botOnline: Boolean(bot?.client.isReady()),
+    });
+  });
+
+  app.get('/app/:guildId/modules', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats, modules } = guildView(req.params.guildId as string);
+    res.render('modules', { title: 'Protection', active: 'modules', stats, modules, cfg });
+  });
+
+  app.get('/app/:guildId/automod', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats, modules } = guildView(req.params.guildId as string);
+    const nativeRules = rulesFor(cfg, cfg.logChannelId).map((rule) => rule.name);
+    res.render('automod', { title: 'AutoMod', active: 'automod', stats, modules, cfg, nativeRules });
+  });
+
+  app.get('/app/:guildId/whitelist', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    res.render('whitelist', { title: 'Whitelist', active: 'whitelist', stats, cfg });
+  });
+
+  app.get('/app/:guildId/cases', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    const query = req.query as Record<string, string | undefined>;
+    const { rows, total } = store.listCases({
+      guildId: cfg.id,
+      module: query.module,
+      severity: query.severity,
+      status: query.status,
+      q: query.q,
+      limit: 60,
+    });
+    res.render('cases', { title: 'Cases', active: 'cases', stats, cfg, cases: rows, total, query });
+  });
+
+  app.get('/app/:guildId/lab', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    const results = store
+      .listCases({ guildId: cfg.id, limit: 12 })
+      .rows.filter((record) => record.dryRun);
+    res.render('lab', { title: 'Dry run lab', active: 'lab', stats, cfg, scenarios: SCENARIOS, results });
+  });
+
+  app.get('/app/:guildId/settings', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    res.render('settings', { title: 'Settings', active: 'settings', stats, cfg });
+  });
+
+  /* ------------------------------------------------------------------ admin */
+
+  app.get('/admin', requireAuth, requireAdmin, (_req, res) => {
+    const guilds = store.listGuilds().map((guild) => {
+      const stats = store.stats(guild.id);
+      return {
+        id: guild.id,
+        name: guild.name,
+        icon: guild.icon,
+        memberCount: guild.memberCount,
+        enabled: guild.enabled,
+        score: protectionScore(guild, stats),
+        cases: stats.total,
+        open: stats.open,
+        whitelist: guild.whitelist.length,
+        updatedAt: guild.updatedAt,
+      };
+    });
+    const health = {
+      online: Boolean(bot?.client.isReady()),
+      tag: bot?.client.user?.tag ?? null,
+      guilds: bot?.client.guilds.cache.size ?? 0,
+      ping: bot?.client.ws.ping ?? null,
+      uptime: process.uptime(),
+      memory: process.memoryUsage().rss,
+      node: process.version,
+      demo: config.demo,
+    };
+    res.render('admin', {
+      title: 'Admin',
+      active: 'admin',
+      guilds,
+      health,
+      actions: store.listAdminActions(40),
+      totals: {
+        guilds: guilds.length,
+        cases: guilds.reduce((sum, guild) => sum + guild.cases, 0),
+        open: guilds.reduce((sum, guild) => sum + guild.open, 0),
+        armed: guilds.filter((guild) => guild.enabled).length,
+      },
+    });
+  });
+
+  /* -------------------------------------------------------------------- api */
+
+  const api = express.Router();
+  api.use((req: Request, res: Response, next: NextFunction) => {
+    if (!req.session.user) {
+      res.status(401).json({ error: 'not signed in' });
+      return;
+    }
+    next();
+  });
+
+  const apiGuild = (req: GuildRequest, res: Response, next: NextFunction): void => {
+    const cfg = store.getGuild(req.params.guildId as string);
+    if (!cfg) {
+      res.status(404).json({ error: 'unknown guild' });
+      return;
+    }
+    if (!auth.canManage(req.session.user, cfg.id, cfg)) {
+      res.status(403).json({ error: 'no access' });
+      return;
+    }
+    req.guildCfg = cfg;
+    next();
+  };
+
+  api.post('/guilds/:guildId/modules', apiGuild, (req: GuildRequest, res) => {
+    const { key, enabled, patch } = (req.body ?? {}) as {
+      key?: ModuleKey;
+      enabled?: boolean;
+      patch?: Record<string, unknown>;
+    };
+    if (!key || !MODULE_META[key]) {
+      res.status(400).json({ error: 'unknown module' });
+      return;
+    }
+    const update: Record<string, unknown> = { ...(patch ?? {}) };
+    if (typeof enabled === 'boolean') update.enabled = enabled;
+    const cfg = store.upsertGuild(req.params.guildId as string, {
+      modules: { [key]: update } as never,
+    });
+    store.addEvent({
+      guildId: cfg.id,
+      level: 'info',
+      module: key,
+      message: `${MODULE_META[key].label} ${update.enabled === false ? 'disarmed' : update.enabled === true ? 'armed' : 'updated'} by ${req.session.user?.username ?? 'operator'}`,
+    });
+    res.json({ ok: true, module: cfg.modules[key] });
+  });
+
+  api.post('/guilds/:guildId/whitelist', apiGuild, (req: GuildRequest, res) => {
+    const { userId, tag, note } = (req.body ?? {}) as { userId?: string; tag?: string; note?: string };
+    if (!/^\d{5,25}$/.test(String(userId ?? ''))) {
+      res.status(400).json({ error: 'Enter a valid Discord user ID.' });
+      return;
+    }
+    const result = store.addWhitelist(req.params.guildId as string, {
+      userId: String(userId),
+      tag: tag ?? null,
+      note: note ?? '',
+      addedBy: req.session.user?.username ?? null,
+    });
+    if (!result.ok) {
+      res.status(409).json({ error: 'That account is already whitelisted.' });
+      return;
+    }
+    store.addEvent({
+      guildId: req.params.guildId as string,
+      level: 'info',
+      module: 'whitelist',
+      message: `${tag ?? userId} whitelisted by ${req.session.user?.username ?? 'operator'}`,
+    });
+    res.json({ ok: true, entry: result.entry });
+  });
+
+  api.delete('/guilds/:guildId/whitelist/:userId', apiGuild, (req: GuildRequest, res) => {
+    const result = store.removeWhitelist(req.params.guildId as string, req.params.userId as string);
+    if (!result.ok) {
+      res.status(404).json({ error: 'Not on the whitelist.' });
+      return;
+    }
+    store.addEvent({
+      guildId: req.params.guildId as string,
+      level: 'info',
+      module: 'whitelist',
+      message: `${req.params.userId} removed from whitelist by ${req.session.user?.username ?? 'operator'}`,
+    });
+    res.json({ ok: true });
+  });
+
+  api.post('/guilds/:guildId/lockdown', apiGuild, async (req: GuildRequest, res) => {
+    const on = Boolean((req.body as { on?: boolean } | undefined)?.on);
+    const guild = bot?.client.guilds.cache.get(req.params.guildId as string);
+    if (guild && bot) {
+      await bot.executor.lockdown(guild, on);
+    } else {
+      const cfg = store.getGuild(req.params.guildId as string);
+      if (cfg) {
+        cfg.raidMode = { active: on, since: on ? new Date().toISOString() : null };
+        store.save();
+      }
+    }
+    store.addCase({
+      guildId: req.params.guildId as string,
+      module: 'antiraid',
+      severity: on ? 'critical' : 'low',
+      title: on ? 'Lockdown engaged manually' : 'Lockdown lifted',
+      detail: `Requested from the dashboard by ${req.session.user?.username ?? 'operator'}.`,
+      actorId: req.session.user?.id ?? null,
+      actorTag: req.session.user?.username ?? null,
+      action: on ? 'lockdown' : 'alert',
+      status: 'resolved',
+    });
+    res.json({ ok: true, active: on });
+  });
+
+  api.post('/guilds/:guildId/settings', apiGuild, (req: GuildRequest, res) => {
+    const { logChannelId, locale, punishmentDefault, escalate } = (req.body ?? {}) as {
+      logChannelId?: string;
+      locale?: 'en' | 'ar';
+      punishmentDefault?: 'ban' | 'kick' | 'timeout';
+      escalate?: boolean;
+    };
+    const patch: Record<string, unknown> = {};
+    if (logChannelId !== undefined) patch.logChannelId = logChannelId || null;
+    if (locale) patch.locale = locale;
+    if (punishmentDefault) patch.punishment = { default: punishmentDefault };
+    if (typeof escalate === 'boolean') {
+      patch.punishment = { ...((patch.punishment as Record<string, unknown>) ?? {}), escalate };
+    }
+    const cfg = store.upsertGuild(req.params.guildId as string, patch as never);
+    res.json({ ok: true, guild: cfg });
+  });
+
+  api.post('/guilds/:guildId/reset', apiGuild, (req: GuildRequest, res) => {
+    const disarm = Boolean((req.body as { disarm?: boolean } | undefined)?.disarm);
+    const cfg = req.guildCfg as GuildConfig;
+    const defaults = store.guildDefaults(cfg.id, { name: cfg.name, ownerId: cfg.ownerId });
+    if (disarm) {
+      for (const key of Object.keys(defaults.modules) as ModuleKey[]) {
+        defaults.modules[key].enabled = false;
+      }
+    }
+    cfg.modules = defaults.modules;
+    cfg.updatedAt = new Date().toISOString();
+    store.save();
+    store.addAdminAction({
+      actorId: req.session.user?.id ?? 'unknown',
+      actorTag: req.session.user?.username ?? null,
+      action: disarm ? 'disarm-all' : 'restore-defaults',
+      scope: cfg.id,
+    });
+    res.json({ ok: true, modules: cfg.modules });
+  });
+
+  api.post('/guilds/:guildId/automod/native', apiGuild, async (req: GuildRequest, res) => {
+    const cfg = req.guildCfg as GuildConfig;
+    const guild = bot?.client.guilds.cache.get(cfg.id);
+    const desired = rulesFor(cfg, cfg.logChannelId).map((rule) => rule.name);
+    if (!guild) {
+      res.json({
+        ok: false,
+        simulated: true,
+        desired,
+        error: 'The bot is offline, so nothing was pushed to Discord. Start the bot and run this again.',
+      });
+      return;
+    }
+    try {
+      const result = await deployNativeRules(guild, cfg);
+      store.addAdminAction({
+        actorId: req.session.user?.id ?? 'unknown',
+        actorTag: req.session.user?.username ?? null,
+        action: 'automod-sync',
+        scope: cfg.id,
+        detail: `${result.created.length} created, ${result.updated.length} updated`,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      res.status(400).json({ error: `Discord rejected the rule sync: ${(err as Error).message}` });
+    }
+  });
+
+  api.post('/admin/guilds/:guildId/enabled', (req: Request, res) => {
+    if (!req.session.user?.isAdmin) {
+      res.status(403).json({ error: 'admins only' });
+      return;
+    }
+    const cfg = store.getGuild(req.params.guildId as string);
+    if (!cfg) {
+      res.status(404).json({ error: 'unknown guild' });
+      return;
+    }
+    const enabled = Boolean((req.body as { enabled?: boolean } | undefined)?.enabled);
+    store.upsertGuild(cfg.id, { enabled });
+    store.addAdminAction({
+      actorId: req.session.user.id,
+      actorTag: req.session.user.username,
+      action: enabled ? 'enable-protection' : 'disable-protection',
+      scope: `${cfg.name} (${cfg.id})`,
+    });
+    res.json({ ok: true, enabled });
+  });
+
+  api.post('/cases/:caseId/resolve', (req: Request, res) => {
+    const record = store.getCase(req.params.caseId as string);
+    if (!record) {
+      res.status(404).json({ error: 'unknown case' });
+      return;
+    }
+    if (!auth.canManage(req.session.user, record.guildId, store.getGuild(record.guildId))) {
+      res.status(403).json({ error: 'no access' });
+      return;
+    }
+    res.json({ ok: true, case: store.updateCase(record.id, { status: 'resolved' }) });
+  });
+
+  api.post('/guilds/:guildId/simulate', apiGuild, (req: GuildRequest, res) => {
+    const key = (req.body as { scenario?: string } | undefined)?.scenario;
+    if (!key || !SCENARIOS[key]) {
+      res.status(400).json({ error: 'unknown scenario' });
+      return;
+    }
+    const result = runScenario(store, req.params.guildId as string, key);
+    store.addEvent({
+      guildId: req.params.guildId as string,
+      level: 'info',
+      module: 'lab',
+      message: `Dry run "${result.label}" by ${req.session.user?.username ?? 'operator'}: ${result.decisions.length} verdict(s)`,
+    });
+    res.json({
+      ok: true,
+      scenario: key,
+      label: result.label,
+      steps: result.steps,
+      verdicts: result.decisions.map((decision, index) => ({
+        caseId: result.cases[index]?.id ?? null,
+        module: decision.module,
+        action: decision.action,
+        severity: decision.severity,
+        title: decision.title,
+        detail: decision.detail,
+      })),
+    });
+  });
+
+  api.get('/stream/:guildId', apiGuild, (req: GuildRequest, res) => {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    res.write('event: ready\ndata: {"ok":true}\n\n');
+
+    const guildId = req.params.guildId as string;
+    const onEvent = (event: { guildId: string }): void => {
+      if (event.guildId !== guildId) return;
+      res.write(`event: activity\ndata: ${JSON.stringify(event)}\n\n`);
+    };
+    const onCase = (record: { guildId: string }): void => {
+      if (record.guildId !== guildId) return;
+      res.write(`event: case\ndata: ${JSON.stringify(record)}\n\n`);
+    };
+    store.on('event:new', onEvent);
+    store.on('case:new', onCase);
+
+    const keepAlive = setInterval(() => res.write(': ping\n\n'), 25000);
+    req.on('close', () => {
+      clearInterval(keepAlive);
+      store.off('event:new', onEvent);
+      store.off('case:new', onCase);
+    });
+  });
+
+  app.use('/api', api);
+
+  /* ---------------------------------------------------------------- errors */
+
+  app.use((_req: Request, res: Response) => {
+    res.status(404).render('error', { title: 'Not found', message: 'That page does not exist.', back: '/app' });
+  });
+
+  app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
+    log.error('request failed', { path: req.path, error: err.message });
+    if (req.path.startsWith('/api')) {
+      res.status(500).json({ error: err.message });
+      return;
+    }
+    res.status(500).render('error', { title: 'Something broke', message: err.message, back: '/app' });
+  });
+
+  return app;
+}

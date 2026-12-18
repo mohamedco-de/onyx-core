@@ -1,0 +1,217 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<% const cfg = guild; %>
+<%
+  const vals = stats.buckets && stats.buckets.length ? stats.buckets : [0,0,0,0,0,0,0,0,0,0,0,0];
+  const W = 260, H = 34, vmax = Math.max(1, ...vals);
+  const pts = vals.map((v, i) => [ (i / (vals.length - 1)) * W, H - (v / vmax) * (H - 6) - 2 ]);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const area = line + ` L ${W} ${H} L 0 ${H} Z`;
+  const armed = modules.filter(m => m.enabled).length;
+  const ringOffset = (251 * (1 - stats.score / 100)).toFixed(1);
+%>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="sparkGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="sparkArea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b82f6" stop-opacity="0.28"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div class="grid cols-4">
+  <div class="card stat reveal" style="--i:0">
+    <div class="label"><%- icon('shield', 13) %> Threats blocked · 24h</div>
+    <div class="value" data-count="<%= stats.blocked %>">0</div>
+    <div class="delta"><b><%= stats.total %></b> cases recorded across <%= modules.filter(function (mm) { return (stats.byModule[mm.key] || 0) > 0; }).length %> modules</div>
+    <svg class="spark" viewBox="0 0 260 34" preserveAspectRatio="none">
+      <path class="area" d="<%= area %>"/>
+      <path class="line" d="<%= line %>"/>
+    </svg>
+  </div>
+
+  <div class="card stat reveal" style="--i:1">
+    <div class="label"><%- icon('cases', 13) %> Open cases</div>
+    <div class="value" data-count="<%= stats.open %>">0</div>
+    <div class="delta"><%= stats.bySeverity.critical || 0 %> critical · <%= stats.bySeverity.high || 0 %> high in the last day</div>
+    <svg class="spark" viewBox="0 0 260 34" preserveAspectRatio="none">
+      <path class="area" d="<%= area %>"/>
+      <path class="line" d="<%= line %>" style="animation-delay:.25s"/>
+    </svg>
+  </div>
+
+  <div class="card stat reveal" style="--i:2">
+    <div class="label"><%- icon('pulse', 13) %> Protection score</div>
+    <div class="ring" style="margin-top:8px">
+      <svg viewBox="0 0 92 92">
+        <circle class="track" cx="46" cy="46" r="40" fill="none" stroke-width="6"/>
+        <circle class="bar" cx="46" cy="46" r="40" fill="none" stroke-width="6" style="--offset:<%= ringOffset %>"/>
+      </svg>
+      <div>
+        <div class="num"><%= stats.score %><small>/100</small></div>
+        <div class="delta" style="margin-top:2px"><%= stats.posture %></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card stat reveal" style="--i:3">
+    <div class="label"><%- icon('lock', 13) %> Modules armed</div>
+    <div class="value"><span data-count="<%= armed %>">0</span><small> / <%= modules.length %></small></div>
+    <div class="delta">
+      <% if (armed === modules.length) { %><b>Full coverage</b> — every module is watching<% } else { %><b class="bad"><%= modules.length - armed %></b> module(s) still off<% } %>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:5px">
+      <% modules.forEach(function (m) { %>
+        <span title="<%= m.label %>" style="flex:1;height:5px;border-radius:99px;background:<%= m.enabled ? 'linear-gradient(90deg,#3b82f6,#22d3ee)' : 'rgba(120,160,235,.14)' %>"></span>
+      <% }); %>
+    </div>
+  </div>
+</div>
+
+<div class="grid split">
+  <div class="card reveal" style="--i:4">
+    <div class="card-head">
+      <h2>Protection matrix</h2>
+      <span class="sub">Arm or disarm without leaving the page</span>
+      <span class="spacer"></span>
+      <a class="btn ghost sm" href="/app/<%= guild.id %>/modules">Configure <%- icon('arrow', 13) %></a>
+    </div>
+    <div class="card-body" style="padding-top:4px">
+      <% modules.forEach(function (m) { %>
+        <div class="mod-row <%= m.enabled ? '' : 'off' %>">
+          <span class="mod-ico"><%- icon(m.icon) %></span>
+          <span class="info">
+            <span class="title"><%= m.label %> <span class="tag <%= m.enabled ? '' : 'off' %>"><%= m.enabled ? 'ARMED' : 'OFF' %></span></span>
+            <span class="desc"><%= m.blurb %></span>
+          </span>
+          <button class="switch" role="switch" aria-checked="<%= m.enabled %>" aria-label="<%= m.label %>" data-module-toggle="<%= m.key %>"></button>
+        </div>
+      <% }); %>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="card reveal" style="--i:5">
+      <div class="card-head">
+        <h2>Posture</h2>
+        <span class="spacer"></span>
+        <% if (cfg.raidMode && cfg.raidMode.active) { %><span class="tag critical">RAID MODE</span><% } %>
+      </div>
+      <div class="card-body">
+        <div class="kv">
+          <div class="item"><span>Raid mode</span><b><%= cfg.raidMode && cfg.raidMode.active ? 'ACTIVE' : 'Inactive' %></b></div>
+          <div class="item"><span>Log channel</span><b class="<%= cfg.logChannelId ? 'mono' : '' %>" style="font-size:11.5px"><%= cfg.logChannelId || 'Not set' %></b></div>
+          <div class="item"><span>Whitelisted</span><b><%= cfg.whitelist.length %> accounts</b></div>
+          <div class="item"><span>Default punishment</span><b><%= cfg.punishment.default %></b></div>
+          <div class="item"><span>Gateway</span><b><%= botOnline ? 'Connected' : 'Offline' %></b></div>
+        </div>
+        <button class="btn <%= cfg.raidMode && cfg.raidMode.active ? '' : 'danger' %>" style="width:100%;justify-content:center;margin-top:18px"
+                data-lockdown="<%= cfg.raidMode && cfg.raidMode.active ? 'off' : 'on' %>">
+          <%- icon('lock', 14) %> <%= cfg.raidMode && cfg.raidMode.active ? 'Lift lockdown' : 'Engage lockdown' %>
+        </button>
+      </div>
+    </div>
+
+    <div class="card reveal" style="--i:6">
+      <div class="card-head"><h2>Attack surface</h2><span class="sub">Cases by module</span></div>
+      <div class="card-body">
+        <div class="bar-chart">
+          <% attack.slice(0, 5).forEach(function (row, i) { %>
+            <div class="bar-row">
+              <span class="name"><%= row.name %></span>
+              <span class="track"><span class="fill" style="width:<%= Math.round((row.count / maxAttack) * 100) %>%;animation-delay:<%= 120 + i * 70 %>ms"></span></span>
+              <span class="num"><%= row.count %></span>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid split">
+  <div class="card reveal" style="--i:7">
+    <div class="card-head">
+      <h2>Live activity</h2>
+      <span class="sub">Streaming from the protection engine</span>
+      <span class="spacer"></span>
+      <span class="pill"><span class="dot"></span>Live</span>
+    </div>
+    <div class="card-body" style="padding-top:8px">
+      <div class="feed" id="feed" data-stream="/api/stream/<%= guild.id %>">
+        <% events.forEach(function (e) { %>
+          <div class="feed-item <%= e.level %>">
+            <span class="dot"></span>
+            <span class="msg"><%= e.message %></span>
+            <span class="time" data-ts="<%= e.ts %>"><%= ago(e.ts) %></span>
+          </div>
+        <% }); %>
+        <% if (!events.length) { %><div class="empty">No activity yet. Events appear here the moment the engine decides something.</div><% } %>
+      </div>
+    </div>
+  </div>
+
+  <div class="card reveal" style="--i:8">
+    <div class="card-head">
+      <h2>Severity split</h2>
+      <span class="spacer"></span>
+      <span class="sub">Last 24h</span>
+    </div>
+    <div class="card-body">
+      <%
+        const sev = ['critical','high','medium','low'];
+        const sevTotal = sev.reduce((s, k) => s + (stats.bySeverity[k] || 0), 0) || 1;
+      %>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <% sev.forEach(function (k, i) { const n = stats.bySeverity[k] || 0; const p = Math.round((n / sevTotal) * 100); %>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:6px">
+              <span class="tag <%= k %>"><%= k.toUpperCase() %></span>
+              <span style="color:var(--muted)"><%= n %> · <%= p %>%</span>
+            </div>
+            <div class="track" style="height:5px;border-radius:99px;background:rgba(120,160,235,.1);overflow:hidden">
+              <div style="height:100%;width:<%= p %>%;border-radius:99px;background:<%= k === 'critical' ? 'linear-gradient(90deg,#ef4444,#f87171)' : k === 'high' ? 'linear-gradient(90deg,#f97316,#fdba74)' : k === 'medium' ? 'linear-gradient(90deg,#f59e0b,#fbbf24)' : 'linear-gradient(90deg,#3b82f6,#60a5fa)' %>;animation:grow 900ms var(--ease) <%= 120 + i * 80 %>ms both;transform-origin:left"></div>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+      <div style="margin-top:20px;font-size:11.5px;color:var(--muted);line-height:1.6">
+        Critical cases open automatically and stay open until someone marks them resolved.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card reveal" style="--i:9">
+  <div class="card-head">
+    <h2>Recent cases</h2>
+    <span class="sub"><%= total %> recorded</span>
+    <span class="spacer"></span>
+    <a class="btn ghost sm" href="/app/<%= guild.id %>/cases">All cases <%- icon('arrow', 13) %></a>
+  </div>
+  <div class="card-body" style="padding-top:6px">
+    <table>
+      <thead><tr><th>Case</th><th>Incident</th><th>Module</th><th>Severity</th><th>Action</th><th>When</th></tr></thead>
+      <tbody>
+        <% cases.forEach(function (c) { %>
+          <tr>
+            <td class="mono"><%= c.id %></td>
+            <td><%= c.title %></td>
+            <td><span class="tag off"><%= c.module %></span></td>
+            <td><span class="tag <%= c.severity %>"><%= c.severity %></span></td>
+            <td><%= c.action %></td>
+            <td style="color:var(--muted)"><%= ago(c.createdAt) %></td>
+          </tr>
+        <% }); %>
+        <% if (!cases.length) { %><tr><td colspan="6" class="empty">No cases yet.</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

@@ -1,0 +1,256 @@
+export type Severity = 'critical' | 'high' | 'medium' | 'low';
+export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+
+export type ModuleKey =
+  | 'antinuke'
+  | 'antiraid'
+  | 'antispam'
+  | 'automod'
+  | 'massdelete'
+  | 'webhookguard'
+  | 'botguard';
+
+export type PunishmentAction =
+  | 'ban'
+  | 'kick'
+  | 'timeout'
+  | 'alert'
+  | 'delete-message'
+  | 'delete-webhook'
+  | 'lockdown';
+
+export type EngineEventType =
+  | 'channelCreate'
+  | 'channelDelete'
+  | 'roleCreate'
+  | 'roleDelete'
+  | 'ban'
+  | 'kick'
+  | 'webhookCreate'
+  | 'emojiDelete'
+  | 'memberJoin'
+  | 'message'
+  | 'messageDelete';
+
+export interface Threshold {
+  count: number;
+  windowMs: number;
+}
+
+export interface AntiNukeConfig {
+  enabled: boolean;
+  punishment: 'ban' | 'kick' | 'timeout';
+  thresholds: Record<string, Threshold>;
+  burst: Threshold;
+}
+
+export interface AntiRaidConfig {
+  enabled: boolean;
+  joinRate: Threshold;
+  raidCooldownMs: number;
+  minAccountAgeDays: number;
+  strictNewAccounts: boolean;
+  punishment: 'kick' | 'ban' | 'timeout';
+  lockdown: boolean;
+}
+
+export interface AntiSpamConfig {
+  enabled: boolean;
+  rate: Threshold;
+  duplicate: Threshold;
+  mentionLimit: number;
+  punishment: 'timeout' | 'kick' | 'ban';
+  timeoutMinutes: number;
+  escalateAfter: number;
+}
+
+export interface AutoModFilters {
+  badwords: { enabled: boolean; words: string[]; action: 'delete' | 'timeout' };
+  caps: { enabled: boolean; minLength: number; percent: number };
+  emojis: { enabled: boolean; max: number };
+  newlines: { enabled: boolean; max: number };
+  links: { enabled: boolean; blockLinks: boolean; blockInvites: boolean; allowlist: string[] };
+  phishing: { enabled: boolean; action: 'delete' | 'timeout'; domains: string[] };
+  nsfw: { enabled: boolean; mode: 'native' };
+}
+
+export interface AutoModConfig {
+  enabled: boolean;
+  punishment: 'delete' | 'timeout';
+  timeoutMinutes: number;
+  filters: AutoModFilters;
+}
+
+export interface MassDeleteConfig {
+  enabled: boolean;
+  count: number;
+  windowMs: number;
+  punishment: 'timeout' | 'kick' | 'ban';
+  timeoutMinutes: number;
+}
+
+export interface WebhookGuardConfig {
+  enabled: boolean;
+  action: 'delete' | 'alert';
+}
+
+export interface BotGuardConfig {
+  enabled: boolean;
+  action: 'kick' | 'alert';
+}
+
+export interface GuildModules {
+  antinuke: AntiNukeConfig;
+  antiraid: AntiRaidConfig;
+  antispam: AntiSpamConfig;
+  automod: AutoModConfig;
+  massdelete: MassDeleteConfig;
+  webhookguard: WebhookGuardConfig;
+  botguard: BotGuardConfig;
+}
+
+export interface WhitelistEntry {
+  userId: string;
+  tag: string | null;
+  addedBy: string | null;
+  note: string;
+  addedAt: string;
+}
+
+export interface GuildConfig {
+  id: string;
+  name: string;
+  icon: string | null;
+  ownerId: string | null;
+  memberCount: number;
+  locale: 'en' | 'ar';
+  enabled: boolean;
+  modules: GuildModules;
+  whitelist: WhitelistEntry[];
+  logChannelId: string | null;
+  quarantineRoleId: string | null;
+  punishment: { default: 'ban' | 'kick' | 'timeout'; escalate: boolean; notifyMember: boolean };
+  raidMode: { active: boolean; since: string | null };
+  lockdownSnapshot?: { verificationLevel: number } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Evidence {
+  label: string;
+  value: string;
+}
+
+export interface CaseRecord {
+  id: string;
+  guildId: string;
+  module: ModuleKey | 'system';
+  severity: Severity;
+  title: string;
+  detail: string;
+  actorId: string | null;
+  actorTag: string | null;
+  targetId: string | null;
+  targetTag: string | null;
+  action: string;
+  status: 'open' | 'resolved';
+  dryRun: boolean;
+  evidence: Evidence[];
+  createdAt: string;
+  resolvedAt: string | null;
+  updatedAt?: string;
+}
+
+export interface ActivityEvent {
+  id: number;
+  guildId: string;
+  ts: string;
+  level: 'info' | 'warn' | 'critical';
+  module: string;
+  message: string;
+  meta: Record<string, unknown> | null;
+}
+
+export interface AdminAction {
+  id: string;
+  ts: string;
+  actorId: string;
+  actorTag: string | null;
+  action: string;
+  scope: string | null;
+  detail: string;
+}
+
+export interface EngineEventMeta {
+  content?: string;
+  mentions?: number;
+  channelId?: string;
+  channelName?: string;
+  accountAgeDays?: number;
+  isBot?: boolean;
+  botTag?: string;
+  adderId?: string | null;
+  webhookId?: string;
+  name?: string;
+  count?: number;
+}
+
+export interface EngineEvent {
+  guildId: string;
+  type: EngineEventType;
+  actorId: string | null;
+  actorTag: string | null;
+  targetId?: string | null;
+  targetTag?: string | null;
+  selfId?: string;
+  meta?: EngineEventMeta;
+}
+
+export interface DecisionMeta {
+  actorId?: string | null;
+  targetId?: string | null;
+  targetTag?: string | null;
+  botId?: string;
+  channelId?: string;
+  preview?: string;
+  count?: number;
+  type?: string;
+  raid?: boolean;
+  accountAgeDays?: number | null;
+  webhookId?: string;
+  joinCount?: number;
+}
+
+export interface Decision {
+  module: ModuleKey;
+  severity: Severity;
+  action: PunishmentAction;
+  title: string;
+  detail: string;
+  reason?: string;
+  timeoutMs?: number;
+  escalate?: boolean;
+  evidence: Evidence[];
+  meta?: DecisionMeta;
+}
+
+export interface SessionUser {
+  id: string;
+  username: string;
+  handle: string;
+  avatar: string | null;
+  isAdmin: boolean;
+  guilds: Array<{ id: string; name: string; icon: string | null; owner: boolean; permissions: string }>;
+}
+
+export interface GuildStats {
+  window: number;
+  total: number;
+  blocked: number;
+  open: number;
+  byModule: Record<string, number>;
+  bySeverity: Record<string, number>;
+  buckets: number[];
+  score?: number;
+  posture?: string;
+}
