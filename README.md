@@ -1,5 +1,7 @@
 # Onyx Core
 
+<img src="src/web/public/img/lockup.png" alt="Onyx Core" width="360">
+
 Server protection for Discord: anti-nuke, anti-raid, anti-spam, a full AutoMod layer, a web dashboard and an operator panel. Written in TypeScript, strict mode, no plain JavaScript in the source tree.
 
 ## What it does

@@ -140,7 +140,7 @@ button { font: inherit; color: inherit; }
   padding: 2px 8px 6px;
 }
 
-.brand-mark { width: 34px; height: 34px; flex: none; filter: drop-shadow(0 0 14px rgba(59, 130, 246, 0.45)); }
+.brand-mark { width: auto; height: 36px; flex: none; filter: drop-shadow(0 0 14px rgba(96, 165, 250, 0.22)); }
 
 .brand-word { display: flex; flex-direction: column; line-height: 1; }
 .brand-word b {
@@ -711,7 +711,7 @@ td .who .avatar { width: 24px; height: 24px; border-radius: 7px; font-size: 10px
 .scopes-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 3px; }
 .auth-foot { margin-top: 18px; font-size: 11px; color: var(--muted); text-align: center; line-height: 1.7; }
 .brand-lg { display: flex; align-items: center; gap: 14px; }
-.brand-lg .brand-mark { width: 46px; height: 46px; }
+.brand-lg .brand-mark { width: auto; height: 46px; }
 .brand-lg .brand-word b { font-size: 18px; }
 .brand-lg .brand-word span { font-size: 10px; }
 
