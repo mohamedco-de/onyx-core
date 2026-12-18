@@ -11,6 +11,7 @@ import type {
   GuildStats,
   ModuleKey,
   Severity,
+  UserRecord,
   WhitelistEntry,
 } from '../types';
 
@@ -101,6 +102,7 @@ interface StoreData {
   schema: number;
   meta: { caseSeq: number; eventSeq: number; adminSeq: number; createdAt: string };
   guilds: Record<string, GuildConfig>;
+  users: Record<string, UserRecord>;
   cases: CaseRecord[];
   events: ActivityEvent[];
   adminActions: AdminAction[];
@@ -161,6 +163,7 @@ const emptyData = (): StoreData => ({
   schema: SCHEMA,
   meta: { caseSeq: 1000, eventSeq: 1, adminSeq: 1, createdAt: new Date().toISOString() },
   guilds: {},
+  users: {},
   cases: [],
   events: [],
   adminActions: [],
@@ -309,6 +312,53 @@ export class Store extends EventEmitter {
   removeGuild(id: string): void {
     delete this.data.guilds[id];
     this.save(true);
+  }
+
+  /* ------------------------------------------------------------------ users */
+
+  upsertUser(input: { id: string; username: string; handle: string; avatar: string | null }): {
+    user: UserRecord;
+    firstLogin: boolean;
+  } {
+    const now = new Date(this.now()).toISOString();
+    const existing = this.data.users[input.id];
+    if (!existing) {
+      const created: UserRecord = {
+        id: input.id,
+        username: input.username,
+        handle: input.handle,
+        avatar: input.avatar,
+        createdAt: now,
+        lastLoginAt: now,
+        logins: 1,
+        onboarded: {},
+      };
+      this.data.users[input.id] = created;
+      this.save();
+      return { user: created, firstLogin: true };
+    }
+    existing.username = input.username;
+    existing.handle = input.handle;
+    existing.avatar = input.avatar ?? existing.avatar;
+    existing.lastLoginAt = now;
+    existing.logins += 1;
+    this.save();
+    return { user: existing, firstLogin: false };
+  }
+
+  getUser(id: string): UserRecord | null {
+    return this.data.users[id] ?? null;
+  }
+
+  markOnboarded(userId: string, guildId: string): void {
+    const user = this.data.users[userId];
+    if (!user) return;
+    user.onboarded[guildId] = true;
+    this.save();
+  }
+
+  listUsers(): UserRecord[] {
+    return Object.values(this.data.users).sort((a, b) => (a.lastLoginAt < b.lastLoginAt ? 1 : -1));
   }
 
   /* ------------------------------------------------------------- whitelist */

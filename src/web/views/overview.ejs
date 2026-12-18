@@ -24,6 +24,16 @@
   </defs>
 </svg>
 
+<% if (setupIncomplete) { %>
+  <div class="banner reveal">
+    <div class="banner-text">
+      <b>Setup is not finished.</b>
+      <span><%= !guild.logChannelId ? 'No incident channel yet.' : '' %> <%= guild.whitelist.filter(function (w) { return w.userId !== guild.ownerId; }).length === 0 ? 'Nobody is whitelisted yet, so your own staff will be caught by the thresholds.' : '' %></span>
+    </div>
+    <a class="btn sm primary" href="/app/<%= guild.id %>/welcome">Finish setup</a>
+  </div>
+<% } %>
+
 <div class="grid cols-4">
   <div class="card stat reveal" style="--i:0">
     <div class="label"><%- icon('shield', 13) %> Threats blocked · 24h</div>
@@ -151,7 +161,7 @@
             <span class="time" data-ts="<%= e.ts %>"><%= ago(e.ts) %></span>
           </div>
         <% }); %>
-        <% if (!events.length) { %><div class="empty">No activity yet. Events appear here the moment the engine decides something.</div><% } %>
+        <% if (!events.length) { %><div class="empty">Quiet. Events land here the moment an account crosses a threshold.</div><% } %>
       </div>
     </div>
   </div>
@@ -208,7 +218,7 @@
             <td style="color:var(--muted)"><%= ago(c.createdAt) %></td>
           </tr>
         <% }); %>
-        <% if (!cases.length) { %><tr><td colspan="6" class="empty">No cases yet.</td></tr><% } %>
+        <% if (!cases.length) { %><tr><td colspan="6" class="empty">No cases yet. Run an attack in the Dry run lab to see what gets caught.</td></tr><% } %>
       </tbody>
     </table>
   </div>

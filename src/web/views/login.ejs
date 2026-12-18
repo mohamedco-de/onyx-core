@@ -7,39 +7,49 @@
     </div>
 
     <div class="auth-hero">
-      <h1>Your server,<br><em>held.</em></h1>
+      <h1>A stolen mod account<br>can empty a server<br><em>in four minutes.</em></h1>
       <p>
-        Anti-nuke, anti-raid and anti-spam on top of the Discord audit log. Every action lands in a case
-        you can read, with the actor, the evidence and what Onyx Core did about it.
+        Onyx Core reads the audit log, not just the chat. Deletions, bans, kicks and webhooks are counted per
+        account, and the account that crosses the line loses its access before the next channel goes.
       </p>
       <div class="auth-list">
-        <div class="item"><%- icon('bolt') %><span>Decisions in the same second as the event, not on the next sweep.</span></div>
-        <div class="item"><%- icon('lock') %><span>Whitelist for the accounts you trust. The owner is always exempt.</span></div>
-        <div class="item"><%- icon('cases') %><span>Cases, punishments and rollbacks written down and exportable.</span></div>
+        <div class="item"><%- icon('bolt') %><span>Per-account limits on channel deletes, role deletes, bans and webhooks.</span></div>
+        <div class="item"><%- icon('wave') %><span>Raid mode raises verification, clears invites and removes the wave.</span></div>
+        <div class="item"><%- icon('filter') %><span>AutoMod rules pushed to Discord from the same settings page.</span></div>
+        <div class="item"><%- icon('cases') %><span>Every verdict written to a case with the actor and the outcome.</span></div>
       </div>
     </div>
 
-    <div style="font-size:11px;color:var(--muted);letter-spacing:.04em"><%= brand.copyright %></div>
+    <div class="auth-footline">
+      <span>Built for Discord</span>
+      <span class="dotsep"></span>
+      <span><%= brand.copyright %></span>
+    </div>
   </section>
 
   <section class="auth-right">
     <div class="card auth-card reveal">
       <h2>Sign in</h2>
-      <p>Use the Discord account that manages the server. Onyx Core only asks to read your name and the list of servers you manage.</p>
+      <p>Pick the server you manage. The first sign-in creates your Onyx Core account.</p>
 
       <% if (error) { %>
-        <div class="pill danger" style="margin-bottom:16px;white-space:normal;line-height:1.5"><%- icon('shield', 14) %> <%= error %></div>
+        <div class="notice danger"><%- icon('shield', 14) %> <span><%= error %></span></div>
       <% } %>
 
       <% if (configured || demo) { %>
         <a class="discord-btn" href="/auth/login"><%- icon('discord', 18) %> Continue with Discord</a>
       <% } else { %>
-        <div class="pill danger" style="white-space:normal;line-height:1.5">Discord OAuth is not configured. Set <span class="mono">DISCORD_CLIENT_ID</span> and <span class="mono">DISCORD_CLIENT_SECRET</span> in <span class="mono">.env</span>.</div>
+        <div class="notice danger"><%- icon('key', 14) %> <span>Discord OAuth is not set up yet. Add <span class="mono">DISCORD_CLIENT_ID</span> and <span class="mono">DISCORD_CLIENT_SECRET</span> to <span class="mono">.env</span>, then restart.</span></div>
       <% } %>
 
+      <div class="scopes">
+        <div class="scopes-title">What Onyx Core reads</div>
+        <div>Your username and avatar</div>
+        <div>The servers you manage</div>
+      </div>
+
       <div class="auth-foot">
-        <%= brand.name %> · <%= brand.copyright %><br>
-        Access is limited to accounts with Manage Server.
+        Manage Server is required on the server you open.
       </div>
     </div>
   </section>

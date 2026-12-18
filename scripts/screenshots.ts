@@ -46,6 +46,7 @@ async function main(): Promise<void> {
   };
 
   await shot('01-signin', '/', { full: false });
+  await shot('09-welcome', `/app/${GUILD}/welcome`);
   await shot('02-overview', `/app/${GUILD}`);
   await shot('03-modules', `/app/${GUILD}/modules`);
   await shot('04-automod', `/app/${GUILD}/automod`);

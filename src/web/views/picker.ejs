@@ -5,7 +5,7 @@
     <span class="brand-word"><b>ONYX</b><span>CORE</span></span>
   </div>
   <h1 class="reveal" style="--i:1">Choose a server</h1>
-  <p class="reveal" style="--i:2">Servers you manage. Onyx Core only shows a dashboard where it has been deployed.</p>
+  <p class="reveal" style="--i:2">Servers where you have Manage Server. Onyx Core only lists the ones it is already in.</p>
 
   <div class="pick-list">
     <% guilds.forEach(function (g, i) { %>
@@ -22,7 +22,13 @@
       </a>
     <% }); %>
     <% if (!guilds.length) { %>
-      <div class="empty">No servers to show. Invite Onyx Core to a server you manage, then reload.</div>
+      <div class="card" style="padding:26px">
+        <h2 style="margin:0 0 6px;font-family:'Inter Display',Inter,sans-serif;font-size:15px">No server yet</h2>
+        <p style="color:var(--muted);font-size:12.5px;line-height:1.7;margin:0 0 16px">
+          Onyx Core is not in any server you manage. Add it to one and it shows up here straight away.
+        </p>
+        <a class="btn primary" href="<%= inviteUrl %>" target="_blank" rel="noreferrer">Add Onyx Core</a>
+      </div>
     <% } %>
   </div>
 

@@ -3,7 +3,7 @@
   <div class="titles">
     <h1><%= title %></h1>
     <%
-      const labels = { overview: 'Protection overview', modules: 'Modules', automod: 'AutoMod', cases: 'Cases', whitelist: 'Whitelist', lab: 'Dry run lab', settings: 'Settings', admin: 'Operator panel' };
+      const labels = { overview: 'Protection overview', modules: 'Modules', automod: 'AutoMod', cases: 'Cases', whitelist: 'Whitelist', lab: 'Dry run lab', settings: 'Settings', admin: 'Operator panel', setup: 'Setup' };
       const crumbText = typeof guild !== 'undefined' && guild ? `${guild.name} · ${labels[active] || ''}` : 'Onyx Core';
     %>
     <div class="crumb"><%= crumbText %></div>

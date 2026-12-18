@@ -37,6 +37,32 @@ function ago(iso: string): string {
 
 const clock = (iso: string): string => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
+const BOT_PERMISSIONS = (
+  32n + // Manage Server
+  4n + // Ban Members
+  2n + // Kick Members
+  1099511627776n + // Moderate Members
+  16n + // Manage Channels
+  268435456n + // Manage Roles
+  536870912n + // Manage Webhooks
+  128n + // View Audit Log
+  2048n + // Send Messages
+  16384n // Embed Links
+).toString();
+
+function inviteUrl(guildId?: string): string {
+  const params = new URLSearchParams({
+    client_id: config.clientId || 'CLIENT_ID',
+    permissions: BOT_PERMISSIONS,
+    scope: 'bot applications.commands',
+  });
+  if (guildId) {
+    params.set('guild_id', guildId);
+    params.set('disable_guild_select', 'true');
+  }
+  return `https://discord.com/oauth2/authorize?${params.toString()}`;
+}
+
 interface GuildRequest extends Request {
   guildCfg?: GuildConfig;
 }
@@ -125,14 +151,22 @@ export function createServer(deps: ServerDeps): express.Express {
       const token = await auth.exchangeCode(code);
       const me = await auth.fetchMe(token.access_token);
       const guilds = await auth.fetchGuilds(token.access_token);
-      req.session.user = {
+      const avatar = auth.avatarUrl(me.id, me.avatar);
+      const { user, firstLogin } = store.upsertUser({
         id: me.id,
         username: me.global_name ?? me.username,
         handle: me.username,
-        avatar: auth.avatarUrl(me.id, me.avatar),
+        avatar,
+      });
+      req.session.user = {
+        id: me.id,
+        username: user.username,
+        handle: user.handle,
+        avatar: user.avatar,
         isAdmin: config.ownerIds.includes(me.id),
         guilds,
       };
+      req.session.firstLogin = firstLogin;
       delete req.session.oauthState;
       res.redirect('/app');
     } catch (err) {
@@ -227,7 +261,27 @@ export function createServer(deps: ServerDeps): express.Express {
       .sort((a, b) => Number(b.deployed) - Number(a.deployed));
 
     if (managed.length === 1) return res.redirect(`/app/${managed[0]?.id ?? ''}`);
-    res.render('picker', { title: 'Choose a server', guilds: managed });
+    res.render('picker', { title: 'Choose a server', guilds: managed, inviteUrl: inviteUrl() });
+  });
+
+  app.get('/app/:guildId/welcome', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    const guild = bot?.client.guilds.cache.get(cfg.id);
+    const channels = guild
+      ? guild.channels.cache
+          .filter((channel) => channel.isTextBased() && !channel.isDMBased())
+          .map((channel) => ({ id: channel.id, name: channel.name }))
+          .sort((a, b) => a.name.localeCompare(b.name))
+      : [];
+    res.render('welcome', {
+      title: 'Set up Onyx Core',
+      active: 'setup',
+      stats,
+      cfg,
+      channels,
+      botOnline: Boolean(guild),
+      inviteUrl: inviteUrl(cfg.id),
+    });
   });
 
   app.get('/app/:guildId', requireAuth, loadGuild, (req: GuildRequest, res) => {
@@ -248,6 +302,8 @@ export function createServer(deps: ServerDeps): express.Express {
       attack,
       maxAttack: Math.max(1, ...attack.map((entry) => entry.count)),
       botOnline: Boolean(bot?.client.isReady()),
+      setupIncomplete: !cfg.logChannelId || cfg.whitelist.filter((entry) => entry.userId !== cfg.ownerId).length === 0,
+      inviteUrl: inviteUrl(cfg.id),
     });
   });
 
@@ -328,6 +384,7 @@ export function createServer(deps: ServerDeps): express.Express {
       guilds,
       health,
       actions: store.listAdminActions(40),
+      users: store.listUsers().length,
       totals: {
         guilds: guilds.length,
         cases: guilds.reduce((sum, guild) => sum + guild.cases, 0),
@@ -450,6 +507,12 @@ export function createServer(deps: ServerDeps): express.Express {
       status: 'resolved',
     });
     res.json({ ok: true, active: on });
+  });
+
+  api.post('/guilds/:guildId/onboarded', apiGuild, (req: GuildRequest, res) => {
+    const user = req.session.user;
+    if (user) store.markOnboarded(user.id, req.params.guildId as string);
+    res.json({ ok: true });
   });
 
   api.post('/guilds/:guildId/settings', apiGuild, (req: GuildRequest, res) => {

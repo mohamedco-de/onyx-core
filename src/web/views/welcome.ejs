@@ -1,0 +1,90 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<% const staff = cfg.whitelist.filter(function (w) { return w.userId !== cfg.ownerId; }); %>
+
+<div class="onboard">
+  <header class="onboard-head reveal">
+    <div class="eyebrow">Setup</div>
+    <h1><%= guild.name %></h1>
+    <p>Three steps and the server is covered. Everything here can be changed later in Settings.</p>
+  </header>
+
+  <div class="steps">
+    <section class="card step reveal" style="--i:1">
+      <div class="step-num <%= botOnline ? 'done' : '' %>"><%= botOnline ? '✓' : '1' %></div>
+      <div class="step-body">
+        <h2>Put the bot in the server</h2>
+        <p>
+          <% if (botOnline) { %>
+            Onyx Core is in this server and reading the audit log.
+          <% } else { %>
+            Invite Onyx Core with Manage Server, Ban Members, Kick Members, Moderate Members, Manage Channels, Manage Roles, Manage Webhooks and View Audit Log.
+          <% } %>
+        </p>
+        <% if (!botOnline) { %>
+          <a class="btn primary" href="<%= inviteUrl %>" target="_blank" rel="noreferrer"><%- icon('plus', 14) %> Add Onyx Core</a>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="card step reveal" style="--i:2">
+      <div class="step-num <%= cfg.logChannelId ? 'done' : '' %>"><%= cfg.logChannelId ? '✓' : '2' %></div>
+      <div class="step-body">
+        <h2>Pick the incident channel</h2>
+        <p>Every case is posted here. Native AutoMod alerts point at the same channel.</p>
+        <div class="row">
+          <% if (channels.length) { %>
+            <div class="field">
+              <label>Channel</label>
+              <select class="input" id="obChannel">
+                <option value="">Choose a channel</option>
+                <% channels.forEach(function (c) { %>
+                  <option value="<%= c.id %>" <%= cfg.logChannelId === c.id ? 'selected' : '' %>>#<%= c.name %></option>
+                <% }); %>
+              </select>
+            </div>
+          <% } else { %>
+            <div class="field">
+              <label>Channel ID</label>
+              <input class="input" id="obChannel" value="<%= cfg.logChannelId || '' %>" placeholder="Right-click the channel, Copy ID">
+            </div>
+          <% } %>
+          <button class="btn" id="obSaveChannel"><%- icon('check', 13) %> Save</button>
+        </div>
+        <% if (!botOnline) { %><div class="hint">The bot is offline, so the channel list is empty. Paste the channel ID, or add the bot first.</div><% } %>
+      </div>
+    </section>
+
+    <section class="card step reveal" style="--i:3">
+      <div class="step-num <%= staff.length ? 'done' : '' %>"><%= staff.length ? '✓' : '3' %></div>
+      <div class="step-body">
+        <h2>Name the accounts you trust</h2>
+        <p>
+          Staff on this list can still trip a threshold. They get logged, never banned. You are always exempt as the owner.
+        </p>
+        <div class="row">
+          <div class="field">
+            <label>Discord user ID</label>
+            <input class="input" id="obUser" placeholder="1251047404636078112" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label>Note</label>
+            <input class="input" id="obNote" placeholder="Head moderator">
+          </div>
+          <button class="btn" id="obAddStaff"><%- icon('plus', 13) %> Add</button>
+        </div>
+        <% if (staff.length) { %>
+          <div class="chips">
+            <% staff.forEach(function (w) { %><span class="chip"><%= w.tag || w.userId %></span><% }); %>
+          </div>
+        <% } %>
+      </div>
+    </section>
+  </div>
+
+  <div class="onboard-foot reveal" style="--i:4">
+    <a class="btn primary" id="obDone" href="/app/<%= guild.id %>">Open the dashboard <%- icon('arrow', 14) %></a>
+    <span class="hint">Protection is already running with the default thresholds.</span>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

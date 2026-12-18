@@ -4,5 +4,6 @@ declare module 'express-session' {
   interface SessionData {
     user?: SessionUser;
     oauthState?: string;
+    firstLogin?: boolean;
   }
 }

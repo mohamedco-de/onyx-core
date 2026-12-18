@@ -243,6 +243,17 @@ export interface SessionUser {
   guilds: Array<{ id: string; name: string; icon: string | null; owner: boolean; permissions: string }>;
 }
 
+export interface UserRecord {
+  id: string;
+  username: string;
+  handle: string;
+  avatar: string | null;
+  createdAt: string;
+  lastLoginAt: string;
+  logins: number;
+  onboarded: Record<string, boolean>;
+}
+
 export interface GuildStats {
   window: number;
   total: number;
