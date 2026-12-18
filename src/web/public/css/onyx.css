@@ -291,6 +291,79 @@ button { font: inherit; color: inherit; }
 
 .content { padding: 26px 28px 60px; display: flex; flex-direction: column; gap: 18px; }
 
+/* ---------------------------------------------------------------- backdrop */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.backdrop-bloom {
+  position: absolute;
+  width: 1100px;
+  height: 1100px;
+  right: -280px;
+  top: -460px;
+  background: radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.20), rgba(37, 99, 235, 0) 62%);
+}
+
+.backdrop-mark-wrap {
+  position: absolute;
+  right: -9vw;
+  top: -12vh;
+  width: min(78vw, 940px);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+
+.backdrop-mark {
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 0.085;
+  user-select: none;
+  transform: rotate(-5deg);
+  animation: drift 54s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  will-change: transform;
+}
+
+.backdrop-glow {
+  position: absolute;
+  left: 50%;
+  bottom: -46vh;
+  width: 1200px;
+  height: 820px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 50%, rgba(29, 78, 216, 0.16), rgba(29, 78, 216, 0) 65%);
+}
+
+.backdrop.strong .backdrop-mark-wrap {
+  right: -20vw;
+  top: -14vh;
+  width: min(82vw, 1000px);
+  animation-duration: 64s;
+}
+.backdrop.strong .backdrop-mark { opacity: 0.09; }
+.backdrop.strong .backdrop-bloom {
+  right: -420px;
+  top: -380px;
+  width: 1320px;
+  height: 1320px;
+  background: radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.26), rgba(37, 99, 235, 0) 64%);
+}
+
+@keyframes drift {
+  from { transform: translate3d(-1.6%, 1.2%, 0) rotate(-5deg) scale(1); }
+  to { transform: translate3d(1.8%, -1.4%, 0) rotate(-2deg) scale(1.045); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-mark { animation: none; }
+}
+
 /* ------------------------------------------------------------------- cards */
 
 .card {
@@ -813,6 +886,10 @@ td .who .avatar { width: 24px; height: 24px; border-radius: 7px; font-size: 10px
 }
 
 @media (max-width: 620px) {
+  .backdrop-mark-wrap { width: 128vw; right: -40vw; top: -16vh; }
+  .backdrop-mark { opacity: 0.045; }
+  .backdrop.strong .backdrop-mark-wrap { right: -46vw; width: 150vw; top: -4vh; }
+  .backdrop.strong .backdrop-mark { opacity: 0.08; }
   .grid.cols-4 { grid-template-columns: minmax(0, 1fr); }
   .stat .value { font-size: 28px; }
   .card-head { padding: 14px 16px; }

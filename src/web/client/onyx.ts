@@ -491,3 +491,28 @@ window.setInterval(() => {
 }, 45000);
 
 export {};
+
+// Background mark: slow scroll parallax on the wrapper, drift handled in CSS.
+const backdropWrap = $('.backdrop-mark-wrap');
+if (backdropWrap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  let ticking = false;
+  let target = 0;
+  let current = 0;
+  const settle = (): void => {
+    current += (target - current) * 0.12;
+    backdropWrap.style.transform = `translate3d(0, ${current.toFixed(2)}px, 0)`;
+    if (Math.abs(target - current) > 0.3) requestAnimationFrame(settle);
+    else ticking = false;
+  };
+  window.addEventListener(
+    'scroll',
+    () => {
+      target = Math.max(-160, Math.min(160, window.scrollY * -0.06));
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(settle);
+      }
+    },
+    { passive: true },
+  );
+}
