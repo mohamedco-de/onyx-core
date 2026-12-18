@@ -1,10 +1,10 @@
 <%- include('partials/head') %>
 <%- include('partials/backdrop') %>
 <div class="picker">
-  <div class="brand-lg reveal" style="margin-bottom:36px">
-    <img class="brand-mark" src="/static/img/mark-96.png" alt="">
+  <a class="brand reveal" href="/app">
+    <img class="brand-mark" src="/static/img/mark-136.png" alt="">
     <span class="brand-word"><b>ONYX</b><span>CORE</span></span>
-  </div>
+  </a>
   <h1 class="reveal" style="--i:1">Choose a server</h1>
   <p class="reveal" style="--i:2">Servers where you have Manage Server. Onyx Core only lists the ones it is already in.</p>
 
@@ -15,7 +15,7 @@
         <span class="meta">
           <span class="name"><%= g.name %></span>
           <span class="sub">
-            <% if (g.deployed) { %><%= g.members ? g.members.toLocaleString('en-US') + ' members' : 'Deployed' %> · score <%= g.score %>/100<% } else { %>Onyx Core is not in this server<% } %>
+            <% if (g.deployed) { %><%= g.members ? g.members.toLocaleString('en-US') + ' members' : 'Deployed' %> &middot; score <%= g.score %>/100<% } else { %>Onyx Core is not in this server<% } %>
           </span>
         </span>
         <% if (g.deployed) { %><span class="tag ok">Protected</span><% } else { %><span class="tag off">Not deployed</span><% } %>
@@ -24,8 +24,8 @@
     <% }); %>
     <% if (!guilds.length) { %>
       <div class="card" style="padding:26px">
-        <h2 style="margin:0 0 6px;font-family:'Inter Display',Inter,sans-serif;font-size:15px">No server yet</h2>
-        <p style="color:var(--muted);font-size:12.5px;line-height:1.7;margin:0 0 16px">
+        <h2 style="margin:0 0 8px;font-family:var(--fd);font-size:17px">No server yet</h2>
+        <p style="color:var(--tx3);font-size:13px;line-height:1.7;margin:0 0 16px">
           Onyx Core is not in any server you manage. Add it to one and it shows up here straight away.
         </p>
         <a class="btn primary" href="<%= inviteUrl %>" target="_blank" rel="noreferrer">Add Onyx Core</a>
@@ -33,7 +33,7 @@
     <% } %>
   </div>
 
-  <div style="margin-top:26px;font-size:11.5px;color:var(--muted)"><%= brand.copyright %></div>
+  <div style="margin-top:28px;font-size:11.5px;color:var(--tx3)"><%= brand.copyright %></div>
 </div>
 <div class="toast" id="toast"></div>
 <script type="module" src="/static/js/onyx.js"></script>

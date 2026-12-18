@@ -12,12 +12,6 @@
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <linearGradient id="sparkGrad" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3ee"/>
-    </linearGradient>
-    <linearGradient id="sparkArea" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3b82f6" stop-opacity="0.28"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
-    </linearGradient>
     <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#22d3ee"/>
     </linearGradient>
@@ -34,54 +28,38 @@
   </div>
 <% } %>
 
-<div class="grid cols-4">
-  <div class="card stat reveal" style="--i:0">
-    <div class="label"><%- icon('shield', 13) %> Threats blocked · 24h</div>
-    <div class="value" data-count="<%= stats.blocked %>">0</div>
-    <div class="delta"><b><%= stats.total %></b> cases recorded across <%= modules.filter(function (mm) { return (stats.byModule[mm.key] || 0) > 0; }).length %> modules</div>
-    <svg class="spark" viewBox="0 0 260 34" preserveAspectRatio="none">
-      <path class="area" d="<%= area %>"/>
-      <path class="line" d="<%= line %>"/>
-    </svg>
+<section class="hero reveal">
+  <i class="hero-orb"></i>
+  <i class="hero-ring"></i>
+  <div class="hero-in">
+    <div class="date"><span class="dot"></span><span id="heroDate">Protection overview</span></div>
+    <div class="hero-clock" id="heroClock">--:--<small id="heroSeconds">00</small></div>
+    <h2><%= guild.name %> is <%= armed === modules.length ? 'fully armed' : 'partly exposed' %></h2>
+    <p><%= armed %> of <%= modules.length %> modules watching, <%= stats.total %> cases recorded in the last day across <%= stats.total ? modules.filter(function (mm) { return (stats.byModule[mm.key] || 0) > 0; }).length : 0 %> modules, <%= stats.open %> still open<%= (stats.bySeverity.critical || 0) ? ', ' + stats.bySeverity.critical + ' of them critical' : '' %>.</p>
   </div>
-
-  <div class="card stat reveal" style="--i:1">
-    <div class="label"><%- icon('cases', 13) %> Open cases</div>
-    <div class="value" data-count="<%= stats.open %>">0</div>
-    <div class="delta"><%= stats.bySeverity.critical || 0 %> critical · <%= stats.bySeverity.high || 0 %> high in the last day</div>
-    <svg class="spark" viewBox="0 0 260 34" preserveAspectRatio="none">
-      <path class="area" d="<%= area %>"/>
-      <path class="line" d="<%= line %>" style="animation-delay:.25s"/>
-    </svg>
+  <div class="hero-actions">
+    <a class="btn primary" href="/app/<%= guild.id %>/lab">Run an attack in the lab</a>
+    <a class="btn ghost" href="/app/<%= guild.id %>/cases">Review cases</a>
   </div>
-
-  <div class="card stat reveal" style="--i:2">
-    <div class="label"><%- icon('pulse', 13) %> Protection score</div>
-    <div class="ring" style="margin-top:8px">
-      <svg viewBox="0 0 92 92">
-        <circle class="track" cx="46" cy="46" r="40" fill="none" stroke-width="6"/>
-        <circle class="bar" cx="46" cy="46" r="40" fill="none" stroke-width="6" style="--offset:<%= ringOffset %>"/>
-      </svg>
-      <div>
-        <div class="num"><%= stats.score %><small>/100</small></div>
-        <div class="delta" style="margin-top:2px"><%= stats.posture %></div>
-      </div>
+  <div class="hero-strip">
+    <div class="hcell">
+      <small>Threats blocked &middot; 24h</small>
+      <b data-count="<%= stats.blocked %>">0</b>
+    </div>
+    <div class="hcell">
+      <small>Open cases</small>
+      <b data-count="<%= stats.open %>">0</b>
+    </div>
+    <div class="hcell">
+      <small>Protection score</small>
+      <b><%= stats.score %><em>/100</em></b>
+    </div>
+    <div class="hcell">
+      <small>Modules armed</small>
+      <b class="<%= armed === modules.length ? 'ok-t' : '' %>"><%= armed %><em>/<%= modules.length %></em></b>
     </div>
   </div>
-
-  <div class="card stat reveal" style="--i:3">
-    <div class="label"><%- icon('lock', 13) %> Modules armed</div>
-    <div class="value"><span data-count="<%= armed %>">0</span><small> / <%= modules.length %></small></div>
-    <div class="delta">
-      <% if (armed === modules.length) { %><b>Full coverage</b> — every module is watching<% } else { %><b class="bad"><%= modules.length - armed %></b> module(s) still off<% } %>
-    </div>
-    <div style="margin-top:14px;display:flex;gap:5px">
-      <% modules.forEach(function (m) { %>
-        <span title="<%= m.label %>" style="flex:1;height:5px;border-radius:99px;background:<%= m.enabled ? 'linear-gradient(90deg,#3b82f6,#22d3ee)' : 'rgba(120,160,235,.14)' %>"></span>
-      <% }); %>
-    </div>
-  </div>
-</div>
+</section>
 
 <div class="grid split">
   <div class="card reveal" style="--i:4">

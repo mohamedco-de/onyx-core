@@ -32,6 +32,7 @@
   </nav>
 
   <div class="sidebar-foot">
+    <a class="side-cta" href="/app"><%- icon('chevron', 18) %>Switch server</a>
     <% if (user) { %>
       <div class="user-chip">
         <%- include('avatar', { name: user.username, src: user.avatar, size: 'sm' }) %>

@@ -516,3 +516,23 @@ if (backdropWrap && !window.matchMedia('(prefers-reduced-motion: reduce)').match
     { passive: true },
   );
 }
+
+// Hero clock: the live time and date, same as the reference dashboard's panel.
+const heroClock = $('#heroClock');
+const heroDate = $('#heroDate');
+if (heroClock) {
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  const tick = (): void => {
+    const now = new Date();
+    heroClock.innerHTML = `${pad(now.getHours())}:${pad(now.getMinutes())}<small>${pad(now.getSeconds())}</small>`;
+    if (heroDate) {
+      heroDate.textContent = now.toLocaleDateString(undefined, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+      });
+    }
+  };
+  tick();
+  window.setInterval(tick, 1000);
+}

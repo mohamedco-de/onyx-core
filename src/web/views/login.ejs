@@ -1,25 +1,31 @@
 <%- include('partials/head') %>
 <%- include('partials/backdrop', { strong: true }) %>
-<div class="auth-wrap">
-  <section class="auth-left">
-    <div class="brand-lg">
-      <img class="brand-mark" src="/static/img/mark-96.png" alt="">
+<div class="login-wrap">
+  <section class="login-hero">
+    <div class="brand">
+      <img class="brand-mark" src="/static/img/mark-136.png" alt="">
       <span class="brand-word"><b>ONYX</b><span>CORE</span></span>
+      <em>v1</em>
     </div>
 
-    <div class="auth-hero">
-      <h1>A stolen mod account<br>can empty a server<br><em>in four minutes.</em></h1>
-      <p>
-        Onyx Core reads the audit log, not just the chat. Deletions, bans, kicks and webhooks are counted per
-        account, and the account that crosses the line loses its access before the next channel goes.
-      </p>
-      <div class="auth-list">
-        <div class="item"><%- icon('bolt') %><span>Per-account limits on channel deletes, role deletes, bans and webhooks.</span></div>
-        <div class="item"><%- icon('wave') %><span>Raid mode raises verification, clears invites and removes the wave.</span></div>
-        <div class="item"><%- icon('filter') %><span>AutoMod rules pushed to Discord from the same settings page.</span></div>
-        <div class="item"><%- icon('cases') %><span>Every verdict written to a case with the actor and the outcome.</span></div>
-      </div>
+    <h1>A stolen mod account<br>can empty a server<br><span class="grad">in four minutes.</span></h1>
+    <p>
+      Onyx Core reads the audit log, not just the chat. Deletions, bans, kicks and webhooks are counted per
+      account, and the account that crosses the line loses its access before the next channel goes.
+    </p>
+
+    <ul class="feats">
+      <li><i><%- icon('bolt', 20) %></i><div><b>Per-account thresholds</b><span>Deletes, role deletes, bans and webhooks counted per account.</span></div></li>
+      <li><i><%- icon('wave', 20) %></i><div><b>Raid mode</b><span>Raises verification, clears invites and removes the wave.</span></div></li>
+      <li><i><%- icon('filter', 20) %></i><div><b>AutoMod pushed to Discord</b><span>Bad words, caps, invites and phishing, from one page.</span></div></li>
+    </ul>
+
+    <div class="stats">
+      <div><b>7</b><span>protection modules</span></div>
+      <div><b>24/7</b><span>audit log watch</span></div>
+      <div><b>&lt;1s</b><span>to a verdict</span></div>
     </div>
+
 
     <div class="auth-footline">
       <span>Built for Discord</span>
@@ -28,31 +34,30 @@
     </div>
   </section>
 
-  <section class="auth-right">
-    <div class="card auth-card reveal">
-      <h2>Sign in</h2>
-      <p>Pick the server you manage. The first sign-in creates your Onyx Core account.</p>
+  <section class="login-card">
+    <div class="lc-gem"><i></i><img class="lc-mark" src="/static/img/mark-136.png" alt="Onyx Core"></div>
+    <h2>Sign in</h2>
+    <p class="sub">Pick the server you manage. The first sign-in creates your Onyx Core account.</p>
 
-      <% if (error) { %>
-        <div class="notice danger"><%- icon('shield', 14) %> <span><%= error %></span></div>
-      <% } %>
+    <% if (error) { %>
+      <div class="notice danger" style="margin-top:18px"><%- icon('shield', 14) %> <span><%= error %></span></div>
+    <% } %>
 
-      <% if (configured || demo) { %>
-        <a class="discord-btn" href="/auth/login"><%- icon('discord', 18) %> Continue with Discord</a>
-      <% } else { %>
-        <div class="notice danger"><%- icon('key', 14) %> <span>Discord OAuth is not set up yet. Add <span class="mono">DISCORD_CLIENT_ID</span> and <span class="mono">DISCORD_CLIENT_SECRET</span> to <span class="mono">.env</span>, then restart.</span></div>
-      <% } %>
-
-      <div class="scopes">
-        <div class="scopes-title">What Onyx Core reads</div>
-        <div>Your username and avatar</div>
-        <div>The servers you manage</div>
+    <% if (configured || demo) { %>
+      <div class="stack">
+        <a class="oauth dc" href="/auth/login"><%- icon('discord', 19) %> Continue with Discord</a>
       </div>
+    <% } else { %>
+      <div class="notice danger" style="margin-top:18px"><%- icon('key', 14) %> <span>Discord OAuth is not set up yet. Add <span class="mono">DISCORD_CLIENT_ID</span> and <span class="mono">DISCORD_CLIENT_SECRET</span> to <span class="mono">.env</span>, then restart.</span></div>
+    <% } %>
 
-      <div class="auth-foot">
-        Manage Server is required on the server you open.
-      </div>
+    <div class="scopes">
+      <div class="scopes-title">What Onyx Core reads</div>
+      <div>Your username and avatar</div>
+      <div>The servers you manage</div>
     </div>
+
+    <p class="fine">Manage Server is required on the server you open.</p>
   </section>
 </div>
 <div class="toast" id="toast"></div>
