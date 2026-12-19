@@ -179,7 +179,7 @@ export function createServer(deps: ServerDeps): express.Express {
 
   app.use((req, res, next) => {
     if (config.demo && demoUser && !req.session.user) req.session.user = demoUser;
-    const lang = normalizeLang(req.session.lang);
+    const lang = normalizeLang(req.session.lang ?? config.defaultLang);
     res.locals.lang = lang;
     res.locals.dir = textDir(lang);
     const t = translator(lang);
