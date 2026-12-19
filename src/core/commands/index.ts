@@ -32,6 +32,11 @@ const tAr = translator('ar');
 /** Discord shows these in the reader's own client language. */
 // Discord rejects locale keys outside its own enum, so the command surface stays
 // English and every reply and embed is translated at runtime instead.
+// Discord's Locale enum has no Arabic entry (v10 Locale: id, en-US, en-GB, bg, zh-CN,
+// zh-TW, hr, cs, da, nl, fi, fr, de, el, hi, hu, it, ja, ko, lt, no, pl, pt-BR, ro, ru,
+// es-ES, es-419, sv-SE, th, tr, uk, vi), so localisations cannot carry Arabic and the
+// API rejects them. The command surface stays English; every reply, embed and case is
+// translated at runtime from the guild's language instead.
 const describe = <T>(builder: T, key: string): T => {
   (builder as unknown as { setDescription(value: string): unknown }).setDescription(tEn(key));
   return builder;
@@ -112,6 +117,22 @@ export function buildCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody
           ),
         )
         .addSubcommand((sub) => describe(sub.setName('cases'), 'bot.cmd.cases'))
+        .addSubcommand((sub) =>
+          describe(
+            sub
+              .setName('setlang')
+              .addStringOption((opt) =>
+                describe(
+                  opt
+                    .setName('language')
+                    .setRequired(true)
+                    .addChoices({ name: 'العربية', value: 'ar' }, { name: 'English', value: 'en' }),
+                  'bot.cmd.language',
+                ),
+              ),
+            'bot.cmd.setlang',
+          ),
+        )
         .addSubcommand((sub) => describe(sub.setName('automod'), 'bot.cmd.automod'))
         .addSubcommand((sub) => describe(sub.setName('status'), 'bot.cmd.status')),
       'bot.cmd.onyx',
@@ -301,6 +322,13 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       } catch (err) {
         await interaction.editReply({ content: t('bot.automod.failed', [(err as Error).message]) });
       }
+      return;
+    }
+    case 'setlang': {
+      const language = interaction.options.getString('language', true) === 'en' ? 'en' : 'ar';
+      ctx.store.upsertGuild(guild.id, { locale: language } as never);
+      const reply = translator(language)('bot.reply.lang-set', [translator(language)(language === 'ar' ? 'lang.ar' : 'lang.en')]);
+      await interaction.reply({ content: reply, flags: MessageFlags.Ephemeral });
       return;
     }
     case 'status': {
