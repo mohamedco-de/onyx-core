@@ -1763,3 +1763,36 @@ div.pick:hover { transform: none; box-shadow: none; }
   .empty { font-size: 12px; padding: 14px; }
   .toast { left: 10px; right: 10px; bottom: 10px; font-size: 12px; padding: 10px 12px; }
 }
+
+/* phone header: controls on the first row, the title on its own row */
+@media (max-width: 560px) {
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 8px;
+    column-gap: 8px;
+    padding: 10px 12px 9px;
+  }
+  .topbar .menu-btn { order: 1; }
+  .topbar .titles {
+    order: 5;
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+  .topbar .titles h1 {
+    display: block;
+    max-width: 100%;
+    font-size: 17px;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar .crumb { display: none; }
+  .topbar .spacer { order: 4; flex: 1 1 0; min-width: 0; }
+  .topbar .pill { order: 2; }
+  .topbar .lang-switch { order: 3; }
+}
