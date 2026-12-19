@@ -14,6 +14,9 @@ const log = scoped('automod');
 const PREFIX = 'Onyx Core';
 
 export function rulesFor(cfg: GuildConfig, alertChannelId: string | null): AutoModerationRuleCreateOptions[] {
+  // a module that is switched off deploys nothing, whatever its filters say.
+  // Without this a sync pushes live filters onto a server that never armed them.
+  if (!cfg.modules.automod.enabled) return [];
   const filters = cfg.modules.automod.filters;
   const actions: AutoModerationActionOptions[] = [
     {
