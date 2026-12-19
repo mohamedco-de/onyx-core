@@ -107,6 +107,8 @@ export function createServer(deps: ServerDeps): express.Express {
     }),
   );
 
+  // changes on every restart, so a deploy busts the browser's 7-day css cache
+  app.locals.assetVersion = Date.now().toString(36);
   app.locals.icon = icon;
   app.locals.brand = config.brand;
   app.locals.ago = ago;
