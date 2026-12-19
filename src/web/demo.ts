@@ -167,26 +167,26 @@ const CASES: DemoCase[] = [
   },
 ];
 
-const ACTIVITY: Array<{ hoursAgo: number; level: 'info' | 'warn' | 'critical'; module: string; message: string }> = [
-  { hoursAgo: 0.4, level: 'info', module: 'system', message: 'Heartbeat — audit log listener healthy, 0 dropped events' },
-  { hoursAgo: 1.2, level: 'critical', module: 'antinuke', message: 'Nuke pattern detected — vex.control banned, 2 bans rolled back' },
-  { hoursAgo: 2.4, level: 'warn', module: 'antispam', message: 'Spam blocked — promo.nexus timed out 10m for invite spam' },
-  { hoursAgo: 3.1, level: 'warn', module: 'antiraid', message: 'New account blocked — 1-day-old account kicked during raid mode' },
-  { hoursAgo: 4.6, level: 'warn', module: 'webhookguard', message: 'Webhook deleted — "alerts" created outside the whitelist' },
-  { hoursAgo: 5.1, level: 'critical', module: 'automod', message: 'Phishing link blocked — discord-gift.ru removed, member timed out' },
-  { hoursAgo: 5.9, level: 'info', module: 'antiraid', message: 'Lockdown lifted — verification level restored to High' },
-  { hoursAgo: 6.2, level: 'critical', module: 'antiraid', message: 'Raid detected — 10 joins in 30s, lockdown engaged' },
-  { hoursAgo: 7.3, level: 'warn', module: 'automod', message: 'AutoMod blocked a message — 100% caps in #general' },
-  { hoursAgo: 8.4, level: 'warn', module: 'massdelete', message: 'Mass deletion stopped — 14 messages purged in #general' },
-  { hoursAgo: 9.8, level: 'warn', module: 'antinuke', message: 'Mass channel deletion — 4 channels deleted by vex.control' },
-  { hoursAgo: 11.3, level: 'warn', module: 'botguard', message: 'Unauthorised bot removed — verify-helper kicked' },
-  { hoursAgo: 13.1, level: 'info', module: 'automod', message: 'Invite link removed in #general' },
-  { hoursAgo: 15.6, level: 'warn', module: 'antiraid', message: 'Raid join removed — 3 accounts from the same wave' },
-  { hoursAgo: 16.4, level: 'info', module: 'automod', message: 'Emoji flood removed — 14 emojis in #media' },
-  { hoursAgo: 18.2, level: 'info', module: 'antinuke', message: 'Whitelisted action spike — owner deleted 3 channels, no punishment' },
-  { hoursAgo: 19.4, level: 'info', module: 'whitelist', message: 'sara.ops whitelisted by Mohamed' },
-  { hoursAgo: 21.5, level: 'warn', module: 'antispam', message: 'Mention spam blocked — 14 mentions in one message' },
-  { hoursAgo: 23.1, level: 'info', module: 'system', message: 'Onyx Core deployed to Onyx Labs' },
+const ACTIVITY: Array<{ hoursAgo: number; level: 'info' | 'warn' | 'critical'; module: string; message: string; messageKey?: string }> = [
+  { hoursAgo: 0.4, level: 'info', module: 'system', messageKey: 'demo.act.1', message: 'Heartbeat — audit log listener healthy, 0 dropped events' },
+  { hoursAgo: 1.2, level: 'critical', module: 'antinuke', messageKey: 'demo.act.2', message: 'Nuke pattern detected — vex.control banned, 2 bans rolled back' },
+  { hoursAgo: 2.4, level: 'warn', module: 'antispam', messageKey: 'demo.act.3', message: 'Spam blocked — promo.nexus timed out 10m for invite spam' },
+  { hoursAgo: 3.1, level: 'warn', module: 'antiraid', messageKey: 'demo.act.4', message: 'New account blocked — 1-day-old account kicked during raid mode' },
+  { hoursAgo: 4.6, level: 'warn', module: 'webhookguard', messageKey: 'demo.act.5', message: 'Webhook deleted — "alerts" created outside the whitelist' },
+  { hoursAgo: 5.1, level: 'critical', module: 'automod', messageKey: 'demo.act.6', message: 'Phishing link blocked — discord-gift.ru removed, member timed out' },
+  { hoursAgo: 5.9, level: 'info', module: 'antiraid', messageKey: 'demo.act.7', message: 'Lockdown lifted — verification level restored to High' },
+  { hoursAgo: 6.2, level: 'critical', module: 'antiraid', messageKey: 'demo.act.8', message: 'Raid detected — 10 joins in 30s, lockdown engaged' },
+  { hoursAgo: 7.3, level: 'warn', module: 'automod', messageKey: 'demo.act.9', message: 'AutoMod blocked a message — 100% caps in #general' },
+  { hoursAgo: 8.4, level: 'warn', module: 'massdelete', messageKey: 'demo.act.10', message: 'Mass deletion stopped — 14 messages purged in #general' },
+  { hoursAgo: 9.8, level: 'warn', module: 'antinuke', messageKey: 'demo.act.11', message: 'Mass channel deletion — 4 channels deleted by vex.control' },
+  { hoursAgo: 11.3, level: 'warn', module: 'botguard', messageKey: 'demo.act.12', message: 'Unauthorised bot removed — verify-helper kicked' },
+  { hoursAgo: 13.1, level: 'info', module: 'automod', messageKey: 'demo.act.13', message: 'Invite link removed in #general' },
+  { hoursAgo: 15.6, level: 'warn', module: 'antiraid', messageKey: 'demo.act.14', message: 'Raid join removed — 3 accounts from the same wave' },
+  { hoursAgo: 16.4, level: 'info', module: 'automod', messageKey: 'demo.act.15', message: 'Emoji flood removed — 14 emojis in #media' },
+  { hoursAgo: 18.2, level: 'info', module: 'antinuke', messageKey: 'demo.act.16', message: 'Whitelisted action spike — owner deleted 3 channels, no punishment' },
+  { hoursAgo: 19.4, level: 'info', module: 'whitelist', messageKey: 'demo.act.17', message: 'sara.ops whitelisted by Mohamed' },
+  { hoursAgo: 21.5, level: 'warn', module: 'antispam', messageKey: 'demo.act.18', message: 'Mention spam blocked — 14 mentions in one message' },
+  { hoursAgo: 23.1, level: 'info', module: 'system', messageKey: 'demo.act.19', message: 'Onyx Core deployed to Onyx Labs' },
 ];
 
 export function seed(store: Store): SessionUser {
@@ -240,6 +240,7 @@ export function seed(store: Store): SessionUser {
         level: item.level,
         module: item.module,
         message: item.message,
+        messageKey: item.messageKey,
       });
     }
   }

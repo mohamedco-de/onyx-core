@@ -172,6 +172,8 @@ export interface ActivityEvent {
   level: 'info' | 'warn' | 'critical';
   module: string;
   message: string;
+  messageKey?: string;
+  messageVars?: Array<string | number>;
   meta: Record<string, unknown> | null;
 }
 

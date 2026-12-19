@@ -134,7 +134,7 @@
         <% events.forEach(function (e) { %>
           <div class="feed-item <%= e.level %>">
             <span class="dot"></span>
-            <span class="msg"><%= e.message %></span>
+            <span class="msg"><%- e.messageKey ? t(e.messageKey, e.messageVars) : e.message %></span>
             <span class="time" data-ts="<%= e.ts %>"><%= ago(e.ts) %></span>
           </div>
         <% }); %>

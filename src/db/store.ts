@@ -150,6 +150,8 @@ export interface EventInput {
   level?: 'info' | 'warn' | 'critical';
   module?: string;
   message: string;
+  messageKey?: string;
+  messageVars?: Array<string | number>;
   meta?: Record<string, unknown> | null;
 }
 
@@ -486,6 +488,7 @@ export class Store extends EventEmitter {
       level: input.level ?? 'info',
       module: input.module ?? 'system',
       message: input.message,
+      ...(input.messageKey ? { messageKey: input.messageKey, messageVars: input.messageVars } : {}),
       meta: input.meta ?? null,
     };
     this.data.events.unshift(record);
