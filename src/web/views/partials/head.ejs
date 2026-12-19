@@ -4,6 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#04060c">
+  <% const ogData = typeof og !== 'undefined' ? og : null; %>
+  <% if (ogData) { %>
+  <meta name="description" content="<%= ogData.description %>">
+  <link rel="canonical" href="<%= ogData.url %>">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="<%= ogData.site %>">
+  <meta property="og:title" content="<%= ogData.title %>">
+  <meta property="og:description" content="<%= ogData.description %>">
+  <meta property="og:url" content="<%= ogData.url %>">
+  <meta property="og:image" content="<%= ogData.image %>">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="<%= ogData.imageWidth %>">
+  <meta property="og:image:height" content="<%= ogData.imageHeight %>">
+  <meta property="og:image:alt" content="<%= ogData.title %>">
+  <meta property="og:locale" content="<%= ogData.locale %>">
+  <meta property="og:locale:alternate" content="<%= ogData.alternate %>">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= ogData.title %>">
+  <meta name="twitter:description" content="<%= ogData.description %>">
+  <meta name="twitter:image" content="<%= ogData.image %>">
+  <% } %>
   <title><%- t('p.head.0-onyx-core', [title]) %></title>
   <link rel="icon" href="/static/img/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32.png">

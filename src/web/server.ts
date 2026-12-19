@@ -174,6 +174,18 @@ export function createServer(deps: ServerDeps): express.Express {
       return value;
     };
     res.locals.user = req.session.user ?? null;
+    // link previews: Discord and friends read these without a session
+    res.locals.og = {
+      site: t('og.site'),
+      title: t('og.title'),
+      description: t('og.description'),
+      image: `${config.baseUrl}/static/img/og-cover.png`,
+      imageWidth: 1200,
+      imageHeight: 630,
+      url: `${config.baseUrl}${req.path}`,
+      locale: lang === 'ar' ? 'ar_SA' : 'en_US',
+      alternate: lang === 'ar' ? 'en_US' : 'ar_SA',
+    };
     res.locals.path = req.path;
     res.locals.title = 'Onyx Core';
     next();
