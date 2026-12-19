@@ -7,6 +7,7 @@ import { normalizeLang, textDir, translator } from '../i18n';
 import enKeys from '../i18n/en.json';
 import { icon } from './icons';
 import { componentEmbed } from './og';
+import { renderBanner, fallbackBanner, safeHost } from './banner';
 import { FileStore } from './session-store';
 import * as auth from './auth';
 import { MODULE_META, moduleList, moduleMeta, postureKey, protectionScore } from '../core/insights';
@@ -77,6 +78,17 @@ const BOT_PERMISSIONS = (
   16384n // Embed Links                -> formatted case notices
 ).toString();
 
+/** The address this request actually came in on, behind the proxy or not. */
+function requestBase(req: Request): string {
+  const proto = ((req.get('x-forwarded-proto') ?? '').split(',')[0] || req.protocol || 'http').trim();
+  const raw = ((req.get('x-forwarded-host') ?? '').split(',')[0] || req.get('host') || '').trim();
+  const host = raw.toLowerCase();
+  const clean = /^[a-z0-9.\-:[\]]{1,80}$/.test(host) ? host : new URL(config.baseUrl).host;
+  // drop the default port so the address reads the way people type it
+  const trimmed = clean.replace(proto === 'https' ? /:443$/ : /:80$/, '');
+  return `${proto}://${trimmed}`;
+}
+
 function inviteUrl(guildId?: string, state?: string): string {
   const params = new URLSearchParams({
     client_id: config.clientId || 'CLIENT_ID',
@@ -123,6 +135,21 @@ export function createServer(deps: ServerDeps): express.Express {
   app.set('views', path.join(__dirname, 'views'));
 
   app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '7d', etag: true }));
+  // link-preview banner, drawn for whichever host asked for it; no session needed
+  app.get('/og/banner.png', (req, res) => {
+    const host = safeHost(((req.get('x-forwarded-host') ?? '').split(',')[0] || req.get('host') || '').trim());
+    try {
+      const png = renderBanner(host);
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      return res.send(png);
+    } catch (error) {
+      console.error('banner render failed, serving the plain one', error);
+      res.setHeader('Content-Type', 'image/png');
+      return res.send(fallbackBanner());
+    }
+  });
+
   app.use(express.json({ limit: '128kb' }));
   app.use(express.urlencoded({ extended: false }));
   app.use(
@@ -175,20 +202,22 @@ export function createServer(deps: ServerDeps): express.Express {
       return value;
     };
     res.locals.user = req.session.user ?? null;
-    // link previews: Discord and friends read these without a session
+    // link previews: Discord and friends read these without a session, and every
+    // address in them is built from the host this request arrived on
+    const base = requestBase(req);
     res.locals.og = {
       site: t('og.site'),
       title: t('og.title'),
       description: t('og.description'),
-      image: `${config.baseUrl}/static/img/og-cover.png`,
+      image: `${base}/og/banner.png`,
       imageWidth: 1200,
       imageHeight: 630,
-      url: `${config.baseUrl}${req.path}`,
+      url: `${base}${req.path}`,
       locale: lang === 'ar' ? 'ar_SA' : 'en_US',
       alternate: lang === 'ar' ? 'en_US' : 'ar_SA',
     };
     // Discord renders this instead of the plain unfurl; og tags above are the fallback
-    res.locals.ogComponent = componentEmbed(lang, inviteUrl());
+    res.locals.ogComponent = componentEmbed(lang, base, inviteUrl());
     res.locals.path = req.path;
     res.locals.title = 'Onyx Core';
     next();

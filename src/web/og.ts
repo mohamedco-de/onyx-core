@@ -7,7 +7,7 @@ import { translator, type Lang } from '../i18n';
  * the page markup, so it has to be server rendered and in the head.
  * https://docs.discord.com/developers/link-previews/component-embeds
  */
-export function componentEmbed(lang: Lang, inviteUrl?: string): string {
+export function componentEmbed(lang: Lang, base: string, inviteUrl?: string): string {
   const t = translator(lang);
   // the card carries both languages, the page's own first: same shape as the reference card
   const other = translator(lang === 'ar' ? 'en' : 'ar');
@@ -24,7 +24,7 @@ export function componentEmbed(lang: Lang, inviteUrl?: string): string {
           type: 12,
           items: [
             {
-              media: { url: `${config.baseUrl}/static/img/og-cover.png` },
+              media: { url: `${base}/og/banner.png` },
               description: t('og.imageAlt'),
             },
           ],
@@ -36,7 +36,7 @@ export function componentEmbed(lang: Lang, inviteUrl?: string): string {
               type: 2,
               style: 5,
               label: t('bot.button.dashboard'),
-              url: `${config.baseUrl}/app`,
+              url: `${base}/app`,
             },
             ...(inviteUrl
               ? [
@@ -52,7 +52,7 @@ export function componentEmbed(lang: Lang, inviteUrl?: string): string {
               type: 2,
               style: 5,
               label: t('bot.button.site'),
-              url: config.baseUrl,
+              url: base,
             },
           ],
         },

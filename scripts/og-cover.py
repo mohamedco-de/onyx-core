@@ -5,12 +5,20 @@ mark, the wordmark lifted out of the banner card (luminance to alpha, so it
 keeps Anton's exact letterforms on a transparent background), and a real
 dashboard screenshot.
 
+The address line is deliberately NOT baked in: the server draws the host it is
+being served on at request time. So this script also writes the blank base
+image, a glyph sheet for that line, and the metrics the server needs.
+
 Run: python3 scripts/og-cover.py <dashboard-screenshot> [out.png]
 """
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import json
 import sys
 
 OUT = sys.argv[2] if len(sys.argv) > 2 else 'src/web/public/img/og-cover.png'
+BASE = 'src/web/public/img/og-banner-base.png'
+GLYPHS = 'src/web/public/img/og-glyphs.png'
+METRICS = 'src/web/public/img/og-banner.json'
 SHOT = sys.argv[1] if len(sys.argv) > 1 else '/downloads/onyx-lang3/overview-ar.png'
 BANNER = 'src/web/public/img/card-banner.png'
 MARK = 'src/web/public/img/mark-512.png'
@@ -89,7 +97,45 @@ canvas.paste(tag, (left_x, y), tag)
 y += tag.height + 32
 draw.text((left_x + 2, y), ar_text, font=ar_font, fill=(147, 180, 232), direction='rtl', language='ar')
 y += 48
-draw.text((left_x + 2, y), 'onyx.capy-hub.space', font=dom_font, fill=(100, 116, 139))
+# where the address line goes; the server draws the host there, we only save where
+dom_x, dom_y = left_x + 2, y
+dom_color = (100, 116, 139)
 
 canvas.save(OUT, 'PNG', optimize=True)
+canvas.save(BASE, 'PNG', optimize=True)
+
+# glyph sheet: every character a host can contain, rendered once at the same
+# size and colour-free, so the server can compose any address without a font.
+CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789.-:_ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+ascent, descent = dom_font.getmetrics()
+cell_h = ascent + descent + 2
+glyphs = {}
+x = 0
+for ch in CHARS:
+    x0, y0, x1, y1 = dom_font.getbbox(ch)
+    w, h = max(1, x1 - x0), max(1, y1 - y0)
+    glyphs[ch] = {'x': x, 'w': w, 'h': h, 'ox': x0, 'oy': y0, 'adv': dom_font.getlength(ch)}
+    x += w + 1
+sheet = Image.new('RGBA', (x, cell_h), (0, 0, 0, 0))
+sdraw = ImageDraw.Draw(sheet)
+for ch, g in glyphs.items():
+    # draw at the glyph's own bounding box so the mask is tight
+    sdraw.text((g['x'] - g['ox'], -g['oy']), ch, font=dom_font, fill=(255, 255, 255, 255))
+sheet.save(GLYPHS, 'PNG', optimize=True)
+
+with open(METRICS, 'w', encoding='utf-8') as fh:
+    json.dump({
+        'font': 'DejaVuSans.ttf',
+        'size': 20,
+        'x': dom_x,
+        'y': dom_y,
+        'color': list(dom_color),
+        'maxWidth': 430,
+        'sheetHeight': cell_h,
+        'glyphs': glyphs,
+    }, fh, ensure_ascii=False, sort_keys=True, indent=1)
+
 print(OUT, canvas.size)
+print(BASE, 'base without the address line')
+print(GLYPHS, sheet.size, 'glyph sheet')
+print(METRICS, len(glyphs), 'glyphs')
