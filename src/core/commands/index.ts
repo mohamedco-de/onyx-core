@@ -228,10 +228,15 @@ export function buildCommands(lang: Lang = 'en'): RESTPostAPIChatInputApplicatio
   return json;
 }
 
-/** Global surface stays English; each guild gets its own surface in its language. */
-export async function registerCommands(client: Client): Promise<void> {
+/**
+ * A server-protection bot has no use for DM commands, and a global surface would
+ * show up beside every guild's own copy (two /onyx entries in the picker). So the
+ * global set is cleared, not registered: each guild carries its own surface in its
+ * own language, written on join, on login and whenever setlang changes it.
+ */
+export async function clearGlobalCommands(client: Client): Promise<void> {
   if (!client.application) throw new Error('application unavailable');
-  await client.application.commands.set(buildCommands('en'));
+  await client.application.commands.set([]);
 }
 
 export async function syncGuildCommands(client: Client, guildId: string, lang: Lang): Promise<void> {

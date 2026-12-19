@@ -16,7 +16,7 @@ import type { Store } from '../db/store';
 import type { EngineEventType } from '../types';
 import { ProtectionEngine } from './protection/engine';
 import { Executor } from './executor';
-import { handleCommand, handleComponent, registerCommands, syncAllGuildCommands } from './commands';
+import { clearGlobalCommands, handleCommand, handleComponent, syncAllGuildCommands, syncGuildCommands } from './commands';
 
 const log = scoped('bot');
 
@@ -71,19 +71,23 @@ function wire(input: { client: Client; store: Store; engine: ProtectionEngine; e
         memberCount: guild.memberCount,
       });
     }
-    await registerCommands(client).catch((err: Error) => log.error('command registration failed', { error: err.message }));
+    await clearGlobalCommands(client).catch((err: Error) => log.error('global command clear failed', { error: err.message }));
     // each guild gets its own command surface in its own language
     const langs = new Map(store.listGuilds().map((g) => [g.id, g.locale] as [string, 'en' | 'ar']));
     await syncAllGuildCommands(client, langs).catch((err: Error) => log.error('guild command sync failed', { error: err.message }));
   });
 
   client.on(Events.GuildCreate, (guild) => {
-    store.ensureGuild(guild.id, {
+    const cfg = store.ensureGuild(guild.id, {
       name: guild.name,
       icon: guild.iconURL({ size: 128 }),
       ownerId: guild.ownerId,
       memberCount: guild.memberCount,
     });
+    // a new guild gets its surface immediately, in the language it was set up with
+    void syncGuildCommands(client, guild.id, cfg.locale).catch((err: Error) =>
+      log.error('guild command sync failed', { guild: guild.id, error: err.message }),
+    );
     store.addEvent({ guildId: guild.id, level: 'info', module: 'system', message: `Onyx Core deployed to ${guild.name}` });
     log.info(`joined ${guild.name} (${guild.id})`);
   });
