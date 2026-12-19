@@ -16,7 +16,7 @@ import type { ModuleKey } from '../../types';
 import type { Store } from '../../db/store';
 import type { ProtectionEngine } from '../protection/engine';
 import type { Executor } from '../executor';
-import { caseEmbed, dashboardCard } from '../ui/embeds';
+import { caseEmbed, dashboardCard, isolateNum } from '../ui/embeds';
 import { MODULE_KEYS, moduleList, moduleLabel, postureKey, protectionScore } from '../insights';
 import { deployNativeRules } from '../protection/native-automod';
 
@@ -297,8 +297,8 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       const armed = modules.filter((module) => module.enabled).length;
       const body = [
         `## ${guild.name}`,
-        t('bot.panel.summary', [armed, modules.length, stats.score]),
-        t('bot.panel.traffic', [stats.blocked, stats.open]),
+        t('bot.panel.summary', [isolateNum(`${armed}/${modules.length}`, lang), isolateNum(`${stats.score}/100`, lang)]),
+        t('bot.panel.traffic', [isolateNum(stats.blocked, lang), isolateNum(stats.open, lang)]),
         '',
         modules.map((module) => `${module.enabled ? '`' + t('status.armed') + '`' : '`' + t('status.off') + '`'} · **${module.label}**`).join('\n'),
       ].join('\n');
@@ -474,9 +474,15 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       const modules = moduleList(cfg, lang);
       const body = [
         `## ${guild.name} — ${t(`posture.${postureKey(score)}`)}`,
-        t('bot.status.line1', [score, modules.filter((module) => module.enabled).length, modules.length]),
-        t('bot.status.line2', [stats.total, stats.blocked, stats.open]),
-        t('bot.status.line3', [t(cfg.raidMode.active ? 'status.active' : 'status.inactive'), cfg.whitelist.length]),
+        t('bot.status.line1', [
+          isolateNum(`${score}/100`, lang),
+          isolateNum(`${modules.filter((module) => module.enabled).length}/${modules.length}`, lang),
+        ]),
+        t('bot.status.line2', [isolateNum(stats.total, lang), isolateNum(stats.blocked, lang), isolateNum(stats.open, lang)]),
+        t('bot.status.line3', [
+          isolateNum(t(cfg.raidMode.active ? 'status.active' : 'status.inactive'), lang),
+          isolateNum(cfg.whitelist.length, lang),
+        ]),
         '',
         modules.map((module) => `${module.enabled ? '`' + t('status.armed') + '`' : '`' + t('status.off') + '`'} · **${module.label}**`).join('\n'),
       ].join('\n');

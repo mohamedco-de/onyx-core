@@ -34,6 +34,16 @@ const ACTION_KEYS: Record<string, string> = {
   alert: 'bot.action.alert',
 };
 
+/**
+ * Fence a number off from the surrounding text so bidi cannot reorder it.
+ * Arabic lines mix LTR digits with RTL words, and without an isolate the
+ * digits and their separators jump around ("0/7" reading as "7/0").
+ */
+export function isolateNum(value: string | number, lang: Lang): string {
+  const text = String(value);
+  return lang === 'ar' ? `\u2068${text}\u2069` : text;
+}
+
 export function actionLabel(action: string, lang: Lang = 'en'): string {
   const key = ACTION_KEYS[action];
   return key ? translator(lang)(key) : action;
@@ -112,7 +122,8 @@ export function panelEmbed(input: {
   modules: ModuleView[];
   lang?: Lang;
 }): EmbedBuilder {
-  const t = translator(input.lang ?? 'en');
+  const lang = input.lang ?? 'en';
+  const t = translator(lang);
   const armed = input.modules.filter((module) => module.enabled).length;
   return new EmbedBuilder()
     .setColor(config.brand.color)
@@ -121,8 +132,11 @@ export function panelEmbed(input: {
     .setThumbnail(input.guild.iconURL({ size: 128 }) ?? null)
     .setDescription(
       [
-        t('bot.panel.summary', [armed, input.modules.length, input.stats.score ?? 0]),
-        t('bot.panel.traffic', [input.stats.blocked, input.stats.open]),
+        t('bot.panel.summary', [
+          isolateNum(`${armed}/${input.modules.length}`, lang),
+          isolateNum(`${input.stats.score ?? 0}/100`, lang),
+        ]),
+        t('bot.panel.traffic', [isolateNum(input.stats.blocked, lang), isolateNum(input.stats.open, lang)]),
       ].join('\n'),
     )
     .addFields(
