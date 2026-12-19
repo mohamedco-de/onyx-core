@@ -94,7 +94,7 @@
           <div class="item"><span><%- t('login.raid-mode') %></span><b><%- cfg.raidMode && cfg.raidMode.active ? t('status.active') : t('status.inactive') %></b></div>
           <div class="item"><span><%- t('overview.log-channel') %></span><b class="<%= cfg.logChannelId ? 'mono' : '' %>" style="font-size:11.5px"><%- cfg.logChannelId || t('status.not-set') %></b></div>
           <div class="item"><span><%- t('overview.whitelisted') %></span><b><%- t('overview.0-accounts', [cfg.whitelist.length]) %></b></div>
-          <div class="item"><span><%- t('overview.default-punishment') %></span><b><%= cfg.punishment.default %></b></div>
+          <div class="item"><span><%- t('overview.default-punishment') %></span><b><%- caseValue('punish', cfg.punishment.default) %></b></div>
           <div class="item"><span><%- t('admin.gateway') %></span><b><%- botOnline ? t('status.connected') : t('status.offline') %></b></div>
         </div>
         <button class="btn <%= cfg.raidMode && cfg.raidMode.active ? '' : 'danger' %>" style="width:100%;justify-content:center;margin-top:18px"

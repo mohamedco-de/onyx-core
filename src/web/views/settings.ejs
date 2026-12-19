@@ -12,7 +12,7 @@
           <div class="field">
             <label><%- t('overview.default-punishment') %></label>
             <select class="input" id="setPunishment">
-              <% ['ban','kick','timeout'].forEach(function (p) { %><option value="<%= p %>" <%= cfg.punishment.default === p ? 'selected' : '' %>><%= p %></option><% }); %>
+              <% ['ban','kick','timeout'].forEach(function (p) { %><option value="<%= p %>" <%= cfg.punishment.default === p ? 'selected' : '' %>><%- caseValue('punish', p) %></option><% }); %>
             </select>
           </div>
         </div>
