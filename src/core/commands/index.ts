@@ -16,7 +16,7 @@ import type { ModuleKey } from '../../types';
 import type { Store } from '../../db/store';
 import type { ProtectionEngine } from '../protection/engine';
 import type { Executor } from '../executor';
-import { caseEmbed, panelButtons, panelEmbed } from '../ui/embeds';
+import { caseEmbed, dashboardCard } from '../ui/embeds';
 import { MODULE_KEYS, moduleList, moduleLabel, postureKey, protectionScore } from '../insights';
 import { deployNativeRules } from '../protection/native-automod';
 
@@ -293,8 +293,19 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
     case 'panel': {
       const stats = ctx.store.stats(guild.id);
       stats.score = protectionScore(cfg, stats);
-      const embed = panelEmbed({ guild, stats, modules: moduleList(cfg, lang), lang });
-      await interaction.reply({ embeds: [embed], components: [panelButtons(lang)] });
+      const modules = moduleList(cfg, lang);
+      const armed = modules.filter((module) => module.enabled).length;
+      const body = [
+        `## ${guild.name}`,
+        t('bot.panel.summary', [armed, modules.length, stats.score]),
+        t('bot.panel.traffic', [stats.blocked, stats.open]),
+        '',
+        modules.map((module) => `${module.enabled ? '`' + t('status.armed') + '`' : '`' + t('status.off') + '`'} · **${module.label}**`).join('\n'),
+      ].join('\n');
+      await interaction.reply({
+        components: [dashboardCard({ lang, body, guildId: guild.id })],
+        flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
+      });
       return;
     }
     case 'setup': {
@@ -461,29 +472,18 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       const stats = ctx.store.stats(guild.id);
       const score = protectionScore(cfg, stats);
       const modules = moduleList(cfg, lang);
-      const embed = new EmbedBuilder()
-        .setColor(config.brand.color)
-        .setAuthor({ name: t('bot.author.posture') })
-        .setTitle(`${guild.name} — ${t(`posture.${postureKey(score)}`)}`)
-        .setDescription(
-          [
-            t('bot.status.line1', [score, modules.filter((module) => module.enabled).length, modules.length]),
-            t('bot.status.line2', [stats.total, stats.blocked, stats.open]),
-            t('bot.status.line3', [
-              t(cfg.raidMode.active ? 'status.active' : 'status.inactive'),
-              cfg.whitelist.length,
-            ]),
-          ].join('\n'),
-        )
-        .addFields(
-          modules.map((module) => ({
-            name: module.label,
-            value: module.enabled ? `\`${t('status.armed')}\`` : `\`${t('status.off')}\``,
-            inline: true,
-          })),
-        )
-        .setFooter({ text: config.brand.copyright });
-      await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+      const body = [
+        `## ${guild.name} — ${t(`posture.${postureKey(score)}`)}`,
+        t('bot.status.line1', [score, modules.filter((module) => module.enabled).length, modules.length]),
+        t('bot.status.line2', [stats.total, stats.blocked, stats.open]),
+        t('bot.status.line3', [t(cfg.raidMode.active ? 'status.active' : 'status.inactive'), cfg.whitelist.length]),
+        '',
+        modules.map((module) => `${module.enabled ? '`' + t('status.armed') + '`' : '`' + t('status.off') + '`'} · **${module.label}**`).join('\n'),
+      ].join('\n');
+      await interaction.reply({
+        components: [dashboardCard({ lang, body, guildId: guild.id })],
+        flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
+      });
       return;
     }
     default:

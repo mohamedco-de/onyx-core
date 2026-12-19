@@ -120,6 +120,7 @@
  "bot.automod.removed": "Removed: {0}",
  "bot.automod.updated": "Updated: {0}",
  "bot.button.dashboard": "Dashboard",
+ "bot.button.site": "Website",
  "bot.case.automod.detail": "{0}: {1}.",
  "bot.case.automod.title": "AutoMod blocked a message",
  "bot.case.botguard.detail": "{0} added bot {1}.",

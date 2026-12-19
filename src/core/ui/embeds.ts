@@ -1,4 +1,15 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, type Guild } from 'discord.js';
+import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  ContainerBuilder,
+  EmbedBuilder,
+  MediaGalleryBuilder,
+  MediaGalleryItemBuilder,
+  SeparatorBuilder,
+  TextDisplayBuilder,
+  type Guild,
+} from 'discord.js';
 import config from '../../config';
 import { translator, type Lang } from '../../i18n';
 import type { CaseRecord, GuildStats, Severity } from '../../types';
@@ -133,4 +144,25 @@ export function panelButtons(lang: Lang = 'en'): ActionRowBuilder<ButtonBuilder>
     new ButtonBuilder().setCustomId('onyx:whitelist').setLabel(t('nav.whitelist')).setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId('onyx:dashboard').setLabel(t('bot.button.dashboard')).setStyle(ButtonStyle.Primary),
   );
+}
+
+/** Components V2 card: banner, short body, dashboard links as link buttons. */
+export function dashboardCard(input: { lang?: Lang; body: string; guildId?: string }): ContainerBuilder {
+  const t = translator(input.lang ?? 'en');
+  const banner = new MediaGalleryBuilder().addItems(
+    new MediaGalleryItemBuilder().setURL(`${config.baseUrl}/static/img/card-banner.png`).setDescription('Onyx Core'),
+  );
+  const links = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setStyle(ButtonStyle.Link)
+      .setLabel(t('bot.button.dashboard'))
+      .setURL(`${config.baseUrl}/app${input.guildId ? `/${input.guildId}` : ''}`),
+    new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(t('bot.button.site')).setURL(config.baseUrl),
+  );
+  return new ContainerBuilder()
+    .setAccentColor(config.brand.color)
+    .addMediaGalleryComponents(banner)
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(input.body))
+    .addSeparatorComponents(new SeparatorBuilder().setDivider(true))
+    .addActionRowComponents(links);
 }
