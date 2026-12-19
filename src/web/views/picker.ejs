@@ -6,27 +6,40 @@
     <span class="brand-word"><b>ONYX</b><span>CORE</span></span>
   </a>
   <h1 class="reveal" style="--i:1">Choose a server</h1>
-  <p class="reveal" style="--i:2">Servers where you have Manage Server. Onyx Core only lists the ones it is already in.</p>
+  <p class="reveal" style="--i:2">Every server where you have Manage Server. Add Onyx Core to the ones that don't have it yet.</p>
 
   <div class="pick-list">
     <% guilds.forEach(function (g, i) { %>
-      <a class="pick reveal" style="--i:<%= i + 3 %>" href="/app/<%= g.id %>">
-        <%- include('partials/avatar', { name: g.name, src: g.icon, size: 'lg' }) %>
-        <span class="meta">
-          <span class="name"><%= g.name %></span>
-          <span class="sub">
-            <% if (g.deployed) { %><%= g.members ? g.members.toLocaleString('en-US') + ' members' : 'Deployed' %> &middot; score <%= g.score %>/100<% } else { %>Onyx Core is not in this server<% } %>
+      <% if (g.deployed) { %>
+        <a class="pick reveal" style="--i:<%= i + 3 %>" href="/app/<%= g.id %>">
+          <%- include('partials/avatar', { name: g.name, src: g.icon, size: 'lg' }) %>
+          <span class="meta">
+            <span class="name"><%= g.name %></span>
+            <span class="sub">
+              <% if (g.live) { %><%= g.members ? g.members.toLocaleString('en-US') + ' members' : 'Deployed' %><% if (g.score !== null) { %> &middot; score <%= g.score %>/100<% } %><% } else { %>Was in this server, not connected right now<% } %>
+            </span>
           </span>
-        </span>
-        <% if (g.deployed) { %><span class="tag ok">Protected</span><% } else { %><span class="tag off">Not deployed</span><% } %>
-        <%- icon('chevron', 16) %>
-      </a>
+          <span class="tag ok">Protected</span>
+          <%- icon('chevron', 16) %>
+        </a>
+      <% } else { %>
+        <div class="pick reveal" style="--i:<%= i + 3 %>">
+          <%- include('partials/avatar', { name: g.name, src: g.icon, size: 'lg' }) %>
+          <span class="meta">
+            <span class="name"><%= g.name %></span>
+            <span class="sub">Onyx Core is not in this server yet</span>
+          </span>
+          <a class="btn primary sm pick-add" href="<%= g.installUrl %>" title="Opens Discord, then brings you back here">
+            <%- icon('plus', 14) %>Add
+          </a>
+        </div>
+      <% } %>
     <% }); %>
     <% if (!guilds.length) { %>
       <div class="card" style="padding:26px">
         <h2 style="margin:0 0 8px;font-family:var(--fd);font-size:17px">No server yet</h2>
         <p style="color:var(--tx3);font-size:13px;line-height:1.7;margin:0 0 16px">
-          Onyx Core is not in any server you manage. Add it to one and it shows up here straight away.
+          You do not manage any server yet. Once you have Manage Server somewhere, it appears here and you can add Onyx Core to it.
         </p>
         <a class="btn primary" href="<%= inviteUrl %>" target="_blank" rel="noreferrer">Add Onyx Core</a>
       </div>

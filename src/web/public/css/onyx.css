@@ -1283,6 +1283,29 @@ select.input option { background: var(--s1); color: var(--tx); }
   transition: transform 180ms var(--ease), box-shadow 180ms var(--ease);
 }
 .pick:hover { transform: translateY(-2px); box-shadow: 0 18px 50px -24px rgba(50, 110, 255, 0.55); }
+
+/* a server the bot is not in yet: the row is not a link, only the Add button is */
+div.pick { cursor: default; }
+div.pick:hover { transform: none; box-shadow: none; }
+.pick-add {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 13px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pick-add svg { width: 14px; height: 14px; }
+@media (max-width: 520px) {
+  .pick { padding: 13px 14px; gap: 11px; }
+  .pick-add { height: 34px; padding: 0 12px; font-size: 12.5px; }
+  div.pick .meta .sub { font-size: 11px; }
+}
 .pick .avatar { width: 44px; height: 44px; border-radius: 14px; font-size: 15px; }
 .pick .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pick .name { display: block; font-weight: 600; font-size: 14.5px; color: #e8efff; }

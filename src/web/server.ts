@@ -37,20 +37,25 @@ function ago(iso: string): string {
 
 const clock = (iso: string): string => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
+// Least privilege: exactly what the protection modules use, nothing more.
+// No Administrator, no Manage Nicknames, no channel-overwrite powers beyond these.
 const BOT_PERMISSIONS = (
-  32n + // Manage Server
-  4n + // Ban Members
-  2n + // Kick Members
-  1099511627776n + // Moderate Members
-  16n + // Manage Channels
-  268435456n + // Manage Roles
-  536870912n + // Manage Webhooks
-  128n + // View Audit Log
-  2048n + // Send Messages
-  16384n // Embed Links
+  128n + // View Audit Log          -> who did it (anti-nuke attribution)
+  32n + // Manage Server            -> native AutoMod rules, lockdown
+  268435456n + // Manage Roles        -> quarantine role, permission rollback
+  16n + // Manage Channels           -> restore deleted channels, lockdown
+  536870912n + // Manage Webhooks       -> kill webhook spam
+  2n + // Kick Members               -> anti-raid and anti-nuke response
+  4n + // Ban Members                -> anti-raid and anti-nuke response
+  1099511627776n + // Moderate Members  -> timeouts
+  1024n + // View Channels            -> read what is happening
+  65536n + // Read Message History    -> anti-spam context
+  8192n + // Manage Messages          -> delete spam
+  2048n + // Send Messages             -> case notices
+  16384n // Embed Links                -> formatted case notices
 ).toString();
 
-function inviteUrl(guildId?: string): string {
+function inviteUrl(guildId?: string, state?: string): string {
   const params = new URLSearchParams({
     client_id: config.clientId || 'CLIENT_ID',
     permissions: BOT_PERMISSIONS,
@@ -59,6 +64,12 @@ function inviteUrl(guildId?: string): string {
   if (guildId) {
     params.set('guild_id', guildId);
     params.set('disable_guild_select', 'true');
+  }
+  if (state) {
+    // come back to the picker after the install instead of dead-ending in Discord
+    params.set('redirect_uri', `${config.baseUrl}/auth/callback`);
+    params.set('response_type', 'code');
+    params.set('state', state);
   }
   return `https://discord.com/oauth2/authorize?${params.toString()}`;
 }
@@ -239,6 +250,9 @@ export function createServer(deps: ServerDeps): express.Express {
 
   app.get('/app', requireAuth, (req, res) => {
     const user = req.session.user as SessionUser;
+    // one install link per row, all sharing a state that survives the Discord round trip
+    const state = auth.newState();
+    req.session.oauthState = state;
     const managed = user.guilds
       .filter((guild) => {
         if (user.isAdmin) return true;
@@ -251,18 +265,21 @@ export function createServer(deps: ServerDeps): express.Express {
       })
       .map((guild) => {
         const cfg = store.getGuild(guild.id);
+        const live = Boolean(bot?.client.guilds.cache.has(guild.id));
         return {
           id: guild.id,
           name: guild.name,
           icon: guild.icon ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=64` : null,
-          deployed: Boolean(cfg),
-          members: cfg?.memberCount ?? 0,
+          deployed: live || Boolean(cfg),
+          live,
+          members: cfg?.memberCount ?? (live ? bot?.client.guilds.cache.get(guild.id)?.memberCount ?? 0 : 0),
           score: cfg ? protectionScore(cfg, store.stats(guild.id)) : null,
+          installUrl: inviteUrl(guild.id, state),
         };
       })
-      .sort((a, b) => Number(b.deployed) - Number(a.deployed));
+      .sort((a, b) => Number(b.deployed) - Number(a.deployed) || a.name.localeCompare(b.name));
 
-    if (managed.length === 1) return res.redirect(`/app/${managed[0]?.id ?? ''}`);
+    if (managed.length === 1 && managed[0]?.deployed) return res.redirect(`/app/${managed[0]?.id ?? ''}`);
     res.render('picker', { title: 'Choose a server', guilds: managed, inviteUrl: inviteUrl() });
   });
 
