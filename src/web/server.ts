@@ -62,8 +62,9 @@ function inviteUrl(guildId?: string, state?: string): string {
     scope: 'bot applications.commands',
   });
   if (guildId) {
+    // preselect the server, but leave the picker usable: Discord ignores guild_id
+    // for some servers (permission or guild state), and a locked picker then dead-ends.
     params.set('guild_id', guildId);
-    params.set('disable_guild_select', 'true');
   }
   if (state) {
     // come back to the picker after the install instead of dead-ending in Discord
@@ -160,7 +161,10 @@ export function createServer(deps: ServerDeps): express.Express {
   app.get('/auth/install-callback', (req, res) => {
     delete req.session.oauthState;
     if (!req.session.user) return res.redirect('/');
-    res.redirect('/app?installed=1');
+    // Discord returns a code only when the install went through; a cancel comes back
+    // with an error (or nothing), so do not claim success in that case.
+    const installed = !req.query.error && typeof req.query.code === 'string';
+    res.redirect(installed ? '/app?installed=1' : '/app');
   });
 
   app.get('/auth/callback', async (req, res) => {
