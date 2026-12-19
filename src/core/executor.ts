@@ -5,6 +5,9 @@ import type {
   GuildMember,
   Message,
 } from 'discord.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import config from '../config';
 import type { CaseRecord, Decision, GuildConfig } from '../types';
 import type { Store } from '../db/store';
 import type { ProtectionEngine } from './protection/engine';
@@ -109,6 +112,48 @@ export class Executor {
     }
   }
 
+
+  /* ------------------------------------------------ lockdown level snapshot */
+
+  private snapshotPath(): string {
+    return path.join(config.dataDir, 'lockdown-levels.json');
+  }
+
+  private writeLockdownSnapshot(guildId: string, level: number): void {
+    try {
+      const file = this.snapshotPath();
+      const current = fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, number>) : {};
+      current[guildId] = level;
+      fs.writeFileSync(file, JSON.stringify(current, null, 1));
+    } catch (err) {
+      log.warn('could not write lockdown snapshot', { error: (err as Error).message });
+    }
+  }
+
+  private readLockdownSnapshot(guildId: string): number | null {
+    try {
+      const file = this.snapshotPath();
+      if (!fs.existsSync(file)) return null;
+      const all = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, number>;
+      const level = all[guildId];
+      return typeof level === 'number' ? level : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private clearLockdownSnapshot(guildId: string): void {
+    try {
+      const file = this.snapshotPath();
+      if (!fs.existsSync(file)) return;
+      const all = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, number>;
+      delete all[guildId];
+      fs.writeFileSync(file, JSON.stringify(all, null, 1));
+    } catch {
+      /* best effort */
+    }
+  }
+
   async lockdown(guild: Guild, on: boolean): Promise<GuildConfig> {
     const guildCfg = this.store.ensureGuild(guild.id, { name: guild.name, ownerId: guild.ownerId });
     if (on) {
@@ -121,11 +166,26 @@ export class Executor {
           await invite.delete('Onyx Core: raid lockdown').catch(() => null);
         }
       }
+      this.writeLockdownSnapshot(guild.id, guild.verificationLevel);
     } else {
-      const previous = guildCfg.lockdownSnapshot?.verificationLevel ?? 1;
+      // Never lower the level on a guess: prefer the stored snapshot, then the durable
+      // copy on disk, and if neither exists leave verification alone and say so.
+      const stored = guildCfg.lockdownSnapshot?.verificationLevel;
+      const durable = this.readLockdownSnapshot(guild.id);
+      const previous = stored ?? durable;
       guildCfg.raidMode = { active: false, since: null };
       guildCfg.lockdownSnapshot = null;
-      await guild.setVerificationLevel(previous, 'Onyx Core: lockdown lifted').catch(() => null);
+      if (typeof previous === 'number') {
+        await guild.setVerificationLevel(previous, 'Onyx Core: lockdown lifted').catch(() => null);
+      } else {
+        this.store.addEvent({
+          guildId: guild.id,
+          level: 'warn',
+          module: 'antiraid',
+          message: 'Lockdown lifted, but the previous verification level was not recorded — it was left as it is rather than lowered.',
+        });
+      }
+      this.clearLockdownSnapshot(guild.id);
     }
     this.store.save();
     return guildCfg;
