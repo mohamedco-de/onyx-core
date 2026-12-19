@@ -43,17 +43,11 @@ export function componentEmbed(lang: Lang, base: string, inviteUrl?: string): st
                   {
                     type: 2,
                     style: 5,
-                    label: t('og.button.invite'),
+                    label: t('bot.button.invite'),
                     url: inviteUrl,
                   },
                 ]
               : []),
-            {
-              type: 2,
-              style: 5,
-              label: t('bot.button.site'),
-              url: base,
-            },
           ],
         },
       ],

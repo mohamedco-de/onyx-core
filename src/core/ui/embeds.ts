@@ -11,6 +11,7 @@ import {
   type Guild,
 } from 'discord.js';
 import config from '../../config';
+import { inviteUrl } from '../invite';
 import { translator, type Lang } from '../../i18n';
 import type { CaseRecord, GuildStats, Severity } from '../../types';
 import type { ModuleView } from '../insights';
@@ -171,7 +172,7 @@ export function dashboardCard(input: { lang?: Lang; body: string; guildId?: stri
       .setStyle(ButtonStyle.Link)
       .setLabel(t('bot.button.dashboard'))
       .setURL(`${config.baseUrl}/app${input.guildId ? `/${input.guildId}` : ''}`),
-    new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(t('bot.button.site')).setURL(config.baseUrl),
+    new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(t('bot.button.invite')).setURL(inviteUrl()),
   );
   return new ContainerBuilder()
     .setAccentColor(config.brand.color)
