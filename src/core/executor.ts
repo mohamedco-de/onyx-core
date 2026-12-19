@@ -157,7 +157,10 @@ export class Executor {
   async lockdown(guild: Guild, on: boolean): Promise<GuildConfig> {
     const guildCfg = this.store.ensureGuild(guild.id, { name: guild.name, ownerId: guild.ownerId });
     if (on) {
-      guildCfg.lockdownSnapshot = guildCfg.lockdownSnapshot ?? { verificationLevel: guild.verificationLevel };
+      // The cached guild can carry a stale verification level, so read it fresh before
+      // recording it: a stale snapshot is what would later lower the server's level.
+      const fresh = await guild.fetch().catch(() => guild);
+      guildCfg.lockdownSnapshot = guildCfg.lockdownSnapshot ?? { verificationLevel: fresh.verificationLevel };
       guildCfg.raidMode = { active: true, since: new Date().toISOString() };
       await guild.setVerificationLevel(4, 'Onyx Core: raid lockdown').catch(() => null);
       const invites = await guild.invites.fetch().catch(() => null);
@@ -166,7 +169,7 @@ export class Executor {
           await invite.delete('Onyx Core: raid lockdown').catch(() => null);
         }
       }
-      this.writeLockdownSnapshot(guild.id, guild.verificationLevel);
+      this.writeLockdownSnapshot(guild.id, fresh.verificationLevel);
     } else {
       // Never lower the level on a guess: prefer the stored snapshot, then the durable
       // copy on disk, and if neither exists leave verification alone and say so.

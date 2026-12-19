@@ -221,13 +221,9 @@ export function buildCommands(lang: Lang = 'en'): RESTPostAPIChatInputApplicatio
     ),
   ].map((command) => command.toJSON());
 
-  const json = surface.map((command) => {
-    if (lang === 'ar') {
-      command.name = AR_NAMES[command.name] ?? command.name;
-      renameOptions((command as { options?: OptionJson[] }).options);
-    }
-    return command;
-  });
+  // Names stay English on both surfaces (he wants to type /onyx and its subcommands as
+  // they are); only the descriptions carry the guild's language.
+  const json = surface;
   activeLang = 'en';
   return json;
 }
