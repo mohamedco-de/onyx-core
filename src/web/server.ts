@@ -343,7 +343,8 @@ export function createServer(deps: ServerDeps): express.Express {
       const canManageServer = (perms & 0x20n) === 0x20n;
       // Discord only lets a user add a bot where they own the server, are an
       // administrator, or hold Manage Server. Anything else would dead-end.
-      const canAdd = user.isAdmin || isOwner || isAdministrator || canManageServer;
+      // Discord decides: being an app operator does not grant Manage Server on his servers.
+      const canAdd = isOwner || isAdministrator || canManageServer;
       const accessKey = isOwner
         ? 'owner'
         : isAdministrator

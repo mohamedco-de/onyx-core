@@ -358,6 +358,7 @@
  "extra.members": "{0} members",
  "extra.operator": "Operator",
  "extra.server": "Server",
+ "extra.servers": "servers",
  "field.account-age": "Account age",
  "field.action": "Action",
  "field.actor": "Actor",

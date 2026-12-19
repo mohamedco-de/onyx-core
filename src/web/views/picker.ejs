@@ -56,7 +56,7 @@
   <% if (typeof blocked !== 'undefined' && blocked.length) { %>
     <details class="pick-more reveal">
       <summary>
-        <span><%- t('picker.0-more-1-you-are-in-but-cannot-add-it-to', [blocked.length, blocked.length === 1 ? 'server' : 'servers']) %></span>
+        <span><%- t('picker.0-more-1-you-are-in-but-cannot-add-it-to', [blocked.length, blocked.length === 1 ? t('extra.server') : t('extra.servers')]) %></span>
         <span class="hint"><%- t('picker.you-need-manage-server-there') %></span>
       </summary>
       <div class="pick-list" style="margin-top:12px">
