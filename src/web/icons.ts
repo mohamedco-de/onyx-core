@@ -27,6 +27,7 @@ const PATHS: Record<string, string> = {
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  crown: '<path d="M4.5 17.5h15l-1.2-8.4-3.9 2.9L12 6.2 9.6 12l-3.9-2.9z"/><path d="M4.5 20h15"/>',
   globe: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.4 2.4 3.6 5 3.6 8s-1.2 5.6-3.6 8c-2.4-2.4-3.6-5-3.6-8S9.6 6.4 12 4z"/>',
   key: '<circle cx="8" cy="15" r="3.5"/><path d="M10.6 12.4L19 4M15.5 4h3.5v3.5"/>',
   discord: '<path d="M8.5 7.5c2.3-1 4.7-1 7 0M8.5 7.5C6.4 9 5 11.6 4.6 15.4c1.5 1.6 3 2.4 4.6 2.6l1-1.6M15.5 7.5c2.1 1.5 3.5 4.1 3.9 7.9-1.5 1.6-3 2.4-4.6 2.6l-1-1.6"/><circle cx="9.6" cy="13" r=".9"/><circle cx="14.4" cy="13" r=".9"/>',

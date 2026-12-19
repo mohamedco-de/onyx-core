@@ -265,36 +265,62 @@ export function createServer(deps: ServerDeps): express.Express {
     // one install link per row, all sharing a state that survives the Discord round trip
     const state = auth.newState();
     req.session.oauthState = state;
-    const managed = user.guilds
-      .filter((guild) => {
-        if (user.isAdmin) return true;
-        if (guild.owner) return true;
-        try {
-          return (BigInt(guild.permissions) & 0x20n) === 0x20n;
-        } catch {
-          return false;
-        }
-      })
-      .map((guild) => {
-        const cfg = store.getGuild(guild.id);
-        const live = Boolean(bot?.client.guilds.cache.has(guild.id));
-        return {
-          id: guild.id,
-          name: guild.name,
-          icon: guild.icon ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=64` : null,
-          deployed: live || Boolean(cfg),
-          live,
-          members: cfg?.memberCount ?? (live ? bot?.client.guilds.cache.get(guild.id)?.memberCount ?? 0 : 0),
-          score: cfg ? protectionScore(cfg, store.stats(guild.id)) : null,
-          installUrl: inviteUrl(guild.id, state),
-        };
-      })
-      .sort((a, b) => Number(b.deployed) - Number(a.deployed) || a.name.localeCompare(b.name));
 
-    if (managed.length === 1 && managed[0]?.deployed) return res.redirect(`/app/${managed[0]?.id ?? ''}`);
+    const rows = user.guilds.map((guild) => {
+      const cfg = store.getGuild(guild.id);
+      const live = Boolean(bot?.client.guilds.cache.has(guild.id));
+      let perms = 0n;
+      try {
+        perms = BigInt(guild.permissions);
+      } catch {
+        perms = 0n;
+      }
+      const isOwner = Boolean(guild.owner);
+      const isAdministrator = (perms & 0x8n) === 0x8n;
+      const canManageServer = (perms & 0x20n) === 0x20n;
+      // Discord only lets a user add a bot where they own the server, are an
+      // administrator, or hold Manage Server. Anything else would dead-end.
+      const canAdd = user.isAdmin || isOwner || isAdministrator || canManageServer;
+      const access = isOwner
+        ? 'Owner'
+        : isAdministrator
+          ? 'Administrator'
+          : canManageServer
+            ? 'Manage Server'
+            : 'Member';
+      return {
+        id: guild.id,
+        name: guild.name,
+        icon: guild.icon ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=64` : null,
+        deployed: live || Boolean(cfg),
+        live,
+        members: cfg?.memberCount ?? (live ? bot?.client.guilds.cache.get(guild.id)?.memberCount ?? 0 : 0),
+        score: cfg ? protectionScore(cfg, store.stats(guild.id)) : null,
+        installUrl: inviteUrl(guild.id, state),
+        owner: isOwner,
+        access,
+        canAdd,
+        canManage: canAdd,
+      };
+    });
+
+    const addable = rows
+      .filter((row) => row.canAdd)
+      .sort(
+        (a, b) =>
+          Number(b.deployed) - Number(a.deployed) ||
+          Number(b.owner) - Number(a.owner) ||
+          a.name.localeCompare(b.name),
+      );
+    const blocked = rows.filter((row) => !row.canAdd).sort((a, b) => a.name.localeCompare(b.name));
+
+    if (addable.length === 1 && addable[0]?.deployed && !blocked.length) {
+      return res.redirect(`/app/${addable[0]?.id ?? ''}`);
+    }
     res.render('picker', {
       title: 'Choose a server',
-      guilds: managed,
+      guilds: addable,
+      blocked,
       inviteUrl: inviteUrl(),
       installed: req.query.installed === '1',
     });

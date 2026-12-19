@@ -20,11 +20,12 @@
         <a class="pick reveal" style="--i:<%= i + 3 %>" href="/app/<%= g.id %>">
           <%- include('partials/avatar', { name: g.name, src: g.icon, size: 'lg' }) %>
           <span class="meta">
-            <span class="name"><%= g.name %></span>
+            <span class="name"><%= g.name %><% if (g.owner) { %><span class="crown" title="You own this server"><%- icon('crown', 14) %></span><% } %></span>
             <span class="sub">
               <% if (g.live) { %><%= g.members ? g.members.toLocaleString('en-US') + ' members' : 'Deployed' %><% if (g.score !== null) { %> &middot; score <%= g.score %>/100<% } %><% } else { %>Was in this server, not connected right now<% } %>
             </span>
           </span>
+          <span class="access"><%= g.access %></span>
           <span class="tag ok">Protected</span>
           <%- icon('chevron', 16) %>
         </a>
@@ -32,9 +33,10 @@
         <div class="pick reveal" style="--i:<%= i + 3 %>">
           <%- include('partials/avatar', { name: g.name, src: g.icon, size: 'lg' }) %>
           <span class="meta">
-            <span class="name"><%= g.name %></span>
+            <span class="name"><%= g.name %><% if (g.owner) { %><span class="crown" title="You own this server"><%- icon('crown', 14) %></span><% } %></span>
             <span class="sub">Onyx Core is not in this server yet</span>
           </span>
+          <span class="access"><%= g.access %></span>
           <a class="btn primary sm pick-add" href="<%= g.installUrl %>" title="Opens Discord, then brings you back here">
             <%- icon('plus', 14) %>Add
           </a>
@@ -45,12 +47,32 @@
       <div class="card" style="padding:26px">
         <h2 style="margin:0 0 8px;font-family:var(--fd);font-size:17px">No server yet</h2>
         <p style="color:var(--tx3);font-size:13px;line-height:1.7;margin:0 0 16px">
-          You do not manage any server yet. Once you have Manage Server somewhere, it appears here and you can add Onyx Core to it.
+          You are not an owner or administrator anywhere yet, so there is nothing to add Onyx Core to. Create a server, or ask for Manage Server in one.
         </p>
-        <a class="btn primary" href="<%= inviteUrl %>" target="_blank" rel="noreferrer">Add Onyx Core</a>
       </div>
     <% } %>
   </div>
+
+  <% if (typeof blocked !== 'undefined' && blocked.length) { %>
+    <details class="pick-more reveal">
+      <summary>
+        <span><%= blocked.length %> more <%= blocked.length === 1 ? 'server' : 'servers' %> you are in but cannot add it to</span>
+        <span class="hint">You need Manage Server there</span>
+      </summary>
+      <div class="pick-list" style="margin-top:12px">
+        <% blocked.forEach(function (g) { %>
+          <div class="pick muted">
+            <%- include('partials/avatar', { name: g.name, src: g.icon, size: 'lg' }) %>
+            <span class="meta">
+              <span class="name"><%= g.name %></span>
+              <span class="sub">You do not have Manage Server here, so you cannot add Onyx Core</span>
+            </span>
+            <span class="access"><%= g.access %></span>
+          </div>
+        <% }); %>
+      </div>
+    </details>
+  <% } %>
 
   <div style="margin-top:28px;font-size:11.5px;color:var(--tx3)"><%= brand.copyright %></div>
 </div>
