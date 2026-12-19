@@ -33,7 +33,6 @@
   <i class="hero-ring"></i>
   <div class="hero-in">
     <div class="date"><span class="dot"></span><span id="heroDate">Protection overview</span></div>
-    <div class="hero-clock" id="heroClock">--:--<small id="heroSeconds">00</small></div>
     <h2><%= guild.name %> is <%= armed === modules.length ? 'fully armed' : 'partly exposed' %></h2>
     <p><%= armed %> of <%= modules.length %> modules watching, <%= stats.total %> cases recorded in the last day across <%= stats.total ? modules.filter(function (mm) { return (stats.byModule[mm.key] || 0) > 0; }).length : 0 %> modules, <%= stats.open %> still open<%= (stats.bySeverity.critical || 0) ? ', ' + stats.bySeverity.critical + ' of them critical' : '' %>.</p>
   </div>
@@ -183,7 +182,7 @@
     <a class="btn ghost sm" href="/app/<%= guild.id %>/cases">All cases <%- icon('arrow', 13) %></a>
   </div>
   <div class="card-body" style="padding-top:6px">
-    <table>
+    <table class="table-cards">
       <thead><tr><th>Case</th><th>Incident</th><th>Module</th><th>Severity</th><th>Action</th><th>When</th></tr></thead>
       <tbody>
         <% cases.forEach(function (c) { %>

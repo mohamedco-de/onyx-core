@@ -501,6 +501,9 @@ svg { flex: none; }
   padding: 8px 26px 44px;
 }
 .content > * { animation: rise 0.55s var(--ease) both; }
+/* the case drawer and its backdrop are children of .content but must keep their own
+   hidden state: the entrance animation ends at opacity 1 and would expose them */
+.content > .drawer, .content > .drawer-backdrop { animation: none; }
 .content > *:nth-child(2) { animation-delay: 0.06s; }
 .content > *:nth-child(3) { animation-delay: 0.12s; }
 .content > *:nth-child(4) { animation-delay: 0.18s; }
@@ -602,17 +605,6 @@ svg { flex: none; }
 .hero .date .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px rgba(39, 224, 160, 0.8); }
 .hero .sp { flex: 1; }
 .hero-actions { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.hero-clock {
-  font-family: var(--fm);
-  font-size: clamp(38px, 5vw, 58px);
-  font-weight: 500;
-  letter-spacing: -2px;
-  line-height: 1;
-  color: #fff;
-  margin-top: 6px;
-  font-variant-numeric: tabular-nums;
-}
-.hero-clock small { font-size: 0.42em; letter-spacing: 0; color: #6f86bd; margin-left: 6px; }
 
 .hero-orb {
   position: absolute;
@@ -1490,4 +1482,94 @@ div.pick:hover { transform: none; box-shadow: none; }
 @media (max-height: 700px) {
   .guild-switch { display: none; }
   .nav a { min-height: 36px; }
+}
+
+/* phone: comfortable tap targets */
+@media (max-width: 720px) {
+  .switch { width: 50px; height: 30px; }
+  .switch::after { width: 22px; height: 22px; }
+  .switch[aria-checked='true']::after { transform: translateX(20px); }
+  .mod-row .link, .link-inline, a.link { padding: 6px 2px; display: inline-block; }
+  .topbar .crumb { max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* phone: dense tables become stacked cards instead of clipping at the edge */
+@media (max-width: 720px) {
+  table.table-cards, table.table-cases, table.table-whitelist, table.table-admin { display: block; width: 100%; }
+  table.table-cards thead, table.table-cases thead, table.table-whitelist thead, table.table-admin thead { display: none; }
+  table.table-cards tbody, table.table-cases tbody, table.table-whitelist tbody, table.table-admin tbody { display: block; }
+  table.table-cards tr, table.table-cases tr, table.table-whitelist tr, table.table-admin tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 7px 12px;
+    padding: 14px 2px;
+    border-bottom: 1px solid var(--line);
+  }
+  table.table-cards td, table.table-cases td, table.table-whitelist td, table.table-admin td {
+    display: block;
+    border: 0;
+    padding: 0;
+    white-space: normal;
+    text-align: left;
+  }
+  table.table-cases tr { grid-template-columns: minmax(0, 1fr) auto auto; }
+  table.table-cases td:nth-child(1) { grid-column: 1; grid-row: 1; }
+  table.table-cases td:nth-child(5) { grid-column: 3; grid-row: 1; justify-self: end; }
+  table.table-cases td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; font-size: 14.5px; line-height: 1.35; }
+  table.table-cases td:nth-child(3) { grid-column: 1 / 3; grid-row: 3; }
+  table.table-cases td:nth-child(4) { grid-column: 3; grid-row: 3; justify-self: end; }
+  table.table-cases td:nth-child(6) { grid-column: 1; grid-row: 4; font-size: 12.5px; color: var(--tx3); }
+  table.table-cases td:nth-child(7) { grid-column: 2; grid-row: 4; }
+  table.table-cases td:nth-child(8) { grid-column: 3; grid-row: 4; justify-self: end; font-size: 12px; color: var(--tx3); }
+  table.table-whitelist td:nth-child(1), table.table-admin td:nth-child(1) { grid-column: 1 / -1; }
+  table.table-whitelist td:nth-child(3) { grid-column: 1 / -1; }
+  table.table-whitelist td:nth-child(5), table.table-admin td:last-child { justify-self: end; }
+
+  /* filters: two per row, full width, compact */
+  .card-head form { width: 100%; display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .card-head form .input, .card-head form select.input { width: 100% !important; min-width: 0; }
+  .card-head form input.input { grid-column: 1 / -1; }
+}
+
+/* phone: admin table keeps its column meaning, and stat cards go two-up */
+@media (max-width: 720px) {
+  .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid.cols-4 .stat, .grid.cols-4 > .card { padding: 14px 14px 12px; }
+  table.table-admin tr { grid-template-columns: minmax(0, 1fr) auto auto; row-gap: 8px; }
+  table.table-admin td:nth-child(2),
+  table.table-admin td:nth-child(3),
+  table.table-admin td:nth-child(4),
+  table.table-admin td:nth-child(5) {
+    display: flex; align-items: center; gap: 6px;
+  }
+  table.table-admin td:nth-child(2)::before { content: 'Score'; }
+  table.table-admin td:nth-child(3)::before { content: 'Cases'; }
+  table.table-admin td:nth-child(4)::before { content: 'Open'; }
+  table.table-admin td:nth-child(5)::before { content: 'Whitelist'; }
+  table.table-admin td:nth-child(2)::before,
+  table.table-admin td:nth-child(3)::before,
+  table.table-admin td:nth-child(4)::before,
+  table.table-admin td:nth-child(5)::before {
+    font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7ba8;
+  }
+  table.table-admin td:nth-child(6) { grid-column: 2; justify-self: end; }
+  table.table-admin td:nth-child(7) { grid-column: 3; justify-self: end; }
+  table.table-whitelist td:nth-child(2)::before { content: 'ID '; font-size: 10px; color: #6b7ba8; letter-spacing: .08em; }
+  table.table-whitelist td:nth-child(4)::before { content: 'Added '; font-size: 10px; color: #6b7ba8; letter-spacing: .08em; }
+}
+
+/* phone: the sign-in card comes first, the pitch follows */
+@media (max-width: 720px) {
+  .login-wrap { display: flex; flex-direction: column; gap: 22px; padding: 22px 16px 40px; }
+  .login-card { order: -1; width: 100%; max-width: 440px; margin: 0 auto; padding: 24px 20px 22px; border-radius: 24px; }
+  .login-hero { padding: 0 4px; max-width: 100%; }
+  .login-hero .brand { margin-bottom: 14px; }
+  .login-hero h1 { font-size: 27px; line-height: 1.15; letter-spacing: -0.6px; }
+  .login-hero > p { font-size: 13.5px; line-height: 1.65; }
+  .feats { margin-top: 18px; gap: 10px; }
+  .feats li span { font-size: 12.5px; }
+  .stats { margin-top: 18px; gap: 16px; }
+  .stats b { font-size: 22px; }
+  .auth-footline { margin-top: 20px; }
 }
