@@ -8,6 +8,12 @@
   <h1 class="reveal" style="--i:1">Choose a server</h1>
   <p class="reveal" style="--i:2">Every server where you have Manage Server. Add Onyx Core to the ones that don't have it yet.</p>
 
+  <% if (typeof installed !== 'undefined' && installed) { %>
+    <div class="card reveal" style="padding:14px 18px;margin:0 0 16px;border-color:rgba(80,200,140,.35)">
+      <strong style="font-size:13.5px">Onyx Core was added.</strong>
+      <span style="color:var(--tx3);font-size:12.5px"> Give it a few seconds to show up as protected, then open the server.</span>
+    </div>
+  <% } %>
   <div class="pick-list">
     <% guilds.forEach(function (g, i) { %>
       <% if (g.deployed) { %>

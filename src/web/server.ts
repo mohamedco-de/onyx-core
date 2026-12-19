@@ -67,7 +67,7 @@ function inviteUrl(guildId?: string, state?: string): string {
   }
   if (state) {
     // come back to the picker after the install instead of dead-ending in Discord
-    params.set('redirect_uri', `${config.baseUrl}/auth/callback`);
+    params.set('redirect_uri', `${config.baseUrl}/auth/install-callback`);
     params.set('response_type', 'code');
     params.set('state', state);
   }
@@ -153,6 +153,14 @@ export function createServer(deps: ServerDeps): express.Express {
     const state = auth.newState();
     req.session.oauthState = state;
     res.redirect(auth.loginUrl(state));
+  });
+
+  // Discord sends the install result here. The bot was added (or not) on Discord's
+  // side; there is no user token to exchange, so just come back to the picker.
+  app.get('/auth/install-callback', (req, res) => {
+    delete req.session.oauthState;
+    if (!req.session.user) return res.redirect('/');
+    res.redirect('/app?installed=1');
   });
 
   app.get('/auth/callback', async (req, res) => {
@@ -280,7 +288,12 @@ export function createServer(deps: ServerDeps): express.Express {
       .sort((a, b) => Number(b.deployed) - Number(a.deployed) || a.name.localeCompare(b.name));
 
     if (managed.length === 1 && managed[0]?.deployed) return res.redirect(`/app/${managed[0]?.id ?? ''}`);
-    res.render('picker', { title: 'Choose a server', guilds: managed, inviteUrl: inviteUrl() });
+    res.render('picker', {
+      title: 'Choose a server',
+      guilds: managed,
+      inviteUrl: inviteUrl(),
+      installed: req.query.installed === '1',
+    });
   });
 
   app.get('/app/:guildId/welcome', requireAuth, loadGuild, (req: GuildRequest, res) => {
