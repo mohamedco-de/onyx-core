@@ -10,6 +10,7 @@ import {
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
 } from 'discord.js';
 import config from '../../config';
+import { scoped } from '../../logger';
 import { translator, type Lang } from '../../i18n';
 import type { ModuleKey } from '../../types';
 import type { Store } from '../../db/store';
@@ -26,20 +27,98 @@ export interface CommandContext {
   executor: Executor;
 }
 
+const log = scoped('commands');
 const tEn = translator('en');
 const tAr = translator('ar');
 
-/** Discord shows these in the reader's own client language. */
-// Discord rejects locale keys outside its own enum, so the command surface stays
-// English and every reply and embed is translated at runtime instead.
-// Discord's Locale enum has no Arabic entry (v10 Locale: id, en-US, en-GB, bg, zh-CN,
-// zh-TW, hr, cs, da, nl, fi, fr, de, el, hi, hu, it, ja, ko, lt, no, pl, pt-BR, ro, ru,
-// es-ES, es-419, sv-SE, th, tr, uk, vi), so localisations cannot carry Arabic and the
-// API rejects them. The command surface stays English; every reply, embed and case is
-// translated at runtime from the guild's language instead.
+/* Discord has no Arabic slot in its locale enum, so localisations cannot carry Arabic.
+   What it does allow is a guild-scoped command surface with Arabic names: the name
+   regex accepts Unicode letters (verified against the live API). A guild whose
+   language is ar therefore gets its own Arabic /اونكس command, which overrides the
+   global English /onyx inside that guild. */
+
+const NAME = {
+  command: { en: 'onyx', ar: 'اونكس' },
+  panel: { en: 'panel', ar: 'لوحة' },
+  setup: { en: 'setup', ar: 'اعداد' },
+  module: { en: 'module', ar: 'وحدة' },
+  whitelist: { en: 'whitelist', ar: 'قائمة' },
+  wlAdd: { en: 'add', ar: 'اضافة' },
+  wlRemove: { en: 'remove', ar: 'ازالة' },
+  wlList: { en: 'list', ar: 'عرض' },
+  lockdown: { en: 'lockdown', ar: 'قفل' },
+  case: { en: 'case', ar: 'حالة' },
+  cases: { en: 'cases', ar: 'حالات' },
+  setlang: { en: 'setlang', ar: 'لغة' },
+  automod: { en: 'automod', ar: 'اوتومود' },
+  status: { en: 'status', ar: 'جاهزية' },
+  optModule: { en: 'name', ar: 'الوحدة' },
+  optEnabled: { en: 'enabled', ar: 'مفعّل' },
+  optUser: { en: 'user', ar: 'المستخدم' },
+  optNote: { en: 'note', ar: 'ملاحظة' },
+  optId: { en: 'id', ar: 'المعرّف' },
+  optLog: { en: 'log_channel', ar: 'قناة_السجل' },
+  optLanguage: { en: 'language', ar: 'اللغة' },
+  optOn: { en: 'on', ar: 'تشغيل' },
+} as const;
+
+const name = (key: keyof typeof NAME, lang: Lang): string => NAME[key][lang];
+
+/** Arabic subcommand name -> canonical key, so one handler serves both surfaces. */
+const SUB_KEYS: Record<string, string> = {};
+for (const [key, value] of Object.entries(NAME)) {
+  if (['command', 'optModule', 'optEnabled', 'optUser', 'optNote', 'optId', 'optLog', 'optLanguage', 'optOn', 'wlAdd', 'wlRemove', 'wlList'].includes(key)) continue;
+  SUB_KEYS[value.en] = key;
+  SUB_KEYS[value.ar] = key;
+}
+SUB_KEYS[name('wlAdd', 'ar')] = 'whitelist';
+SUB_KEYS[name('wlAdd', 'en')] = 'whitelist';
+let activeLang: Lang = 'en';
+
 const describe = <T>(builder: T, key: string): T => {
-  (builder as unknown as { setDescription(value: string): unknown }).setDescription(tEn(key));
+  const text = activeLang === 'ar' ? tAr(key) : tEn(key);
+  (builder as unknown as { setDescription(value: string): unknown }).setDescription(text);
   return builder;
+};
+
+/** discord.js validates names against an ASCII-only pattern, but the API itself accepts
+ *  Arabic (verified against the live endpoint). So the surface is built with the English
+ *  names it will validate, then the names are swapped for the guild's language. */
+const AR_NAMES: Record<string, string> = {
+  onyx: 'اونكس',
+  panel: 'لوحة',
+  setup: 'اعداد',
+  module: 'وحدة',
+  whitelist: 'قائمة',
+  add: 'اضافة',
+  remove: 'ازالة',
+  list: 'عرض',
+  lockdown: 'قفل',
+  case: 'حالة',
+  cases: 'حالات',
+  setlang: 'لغة',
+  automod: 'اوتومود',
+  status: 'جاهزية',
+  name: 'الوحدة',
+  enabled: 'مفعّل',
+  user: 'المستخدم',
+  note: 'ملاحظة',
+  id: 'المعرّف',
+  log_channel: 'قناة_السجل',
+  language: 'اللغة',
+  on: 'تشغيل',
+};
+
+type OptionJson = { name: string; type?: number; options?: OptionJson[]; description?: string };
+
+/** Discord accepts Arabic for the command and subcommand names but its option-name
+ *  regex rejects non-ASCII, so only SUB_COMMAND nodes (type 1) are renamed. */
+const renameOptions = (options: OptionJson[] | undefined): void => {
+  if (!options) return;
+  for (const option of options) {
+    if (option.type === 1 || option.type === 2) option.name = AR_NAMES[option.name] ?? option.name;
+    renameOptions(option.options);
+  }
 };
 
 const MODULE_CHOICES = MODULE_KEYS.map((key) => ({
@@ -47,19 +126,24 @@ const MODULE_CHOICES = MODULE_KEYS.map((key) => ({
   value: key,
 })) as unknown as Array<{ name: string; value: string }>;
 
-export function buildCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
-  return [
+export function buildCommands(lang: Lang = 'en'): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
+  activeLang = lang;
+  // builders keep the English names (their validator is ASCII-only); Arabic names are
+  // applied to the JSON afterwards, which is what the API actually receives.
+  const n = (key: keyof typeof NAME): string => name(key, 'en');
+  const choices = MODULE_KEYS.map((key) => ({ name: moduleLabel(key, lang), value: key }));
+  const surface = [
     describe(
       new SlashCommandBuilder()
-        .setName('onyx')
+        .setName(n('command'))
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-        .addSubcommand((sub) => describe(sub.setName('panel'), 'bot.cmd.panel'))
+        .addSubcommand((sub) => describe(sub.setName(n('panel')), 'bot.cmd.panel'))
         .addSubcommand((sub) =>
           describe(
             sub
-              .setName('setup')
+              .setName(n('setup'))
               .addChannelOption((opt) =>
-                describe(opt.setName('log_channel').addChannelTypes(ChannelType.GuildText), 'bot.cmd.log-channel'),
+                describe(opt.setName(n('optLog')).addChannelTypes(ChannelType.GuildText), 'bot.cmd.log-channel'),
               ),
             'bot.cmd.setup',
           ),
@@ -67,64 +151,62 @@ export function buildCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody
         .addSubcommand((sub) =>
           describe(
             sub
-              .setName('module')
+              .setName(n('module'))
               .addStringOption((opt) =>
-                describe(opt.setName('name').setRequired(true).addChoices(...MODULE_CHOICES), 'bot.cmd.module-name'),
+                describe(opt.setName(n('optModule')).setRequired(true).addChoices(...choices), 'bot.cmd.module-name'),
               )
-              .addBooleanOption((opt) => describe(opt.setName('enabled').setRequired(true), 'bot.cmd.module-enabled')),
+              .addBooleanOption((opt) => describe(opt.setName(n('optEnabled')).setRequired(true), 'bot.cmd.module-enabled')),
             'bot.cmd.module',
           ),
         )
         .addSubcommandGroup((group) =>
           describe(
             group
-              .setName('whitelist')
+              .setName(n('whitelist'))
               .addSubcommand((sub) =>
                 describe(
                   sub
-                    .setName('add')
-                    .addUserOption((opt) => describe(opt.setName('user').setRequired(true), 'bot.cmd.member'))
-                    .addStringOption((opt) => describe(opt.setName('note'), 'bot.cmd.note')),
+                    .setName(n('wlAdd'))
+                    .addUserOption((opt) => describe(opt.setName(n('optUser')).setRequired(true), 'bot.cmd.member'))
+                    .addStringOption((opt) => describe(opt.setName(n('optNote')), 'bot.cmd.note')),
                   'bot.cmd.whitelist-add',
                 ),
               )
               .addSubcommand((sub) =>
                 describe(
                   sub
-                    .setName('remove')
-                    .addUserOption((opt) => describe(opt.setName('user').setRequired(true), 'bot.cmd.member')),
+                    .setName(n('wlRemove'))
+                    .addUserOption((opt) => describe(opt.setName(n('optUser')).setRequired(true), 'bot.cmd.member')),
                   'bot.cmd.whitelist-remove',
                 ),
               )
-              .addSubcommand((sub) => describe(sub.setName('list'), 'bot.cmd.whitelist-list')),
+              .addSubcommand((sub) => describe(sub.setName(n('wlList')), 'bot.cmd.whitelist-list')),
             'bot.cmd.whitelist',
           ),
         )
         .addSubcommand((sub) =>
           describe(
             sub
-              .setName('lockdown')
-              .addBooleanOption((opt) => describe(opt.setName('on').setRequired(true), 'bot.cmd.lockdown-on')),
+              .setName(n('lockdown'))
+              .addBooleanOption((opt) => describe(opt.setName(n('optOn')).setRequired(true), 'bot.cmd.lockdown-on')),
             'bot.cmd.lockdown',
           ),
         )
         .addSubcommand((sub) =>
           describe(
-            sub
-              .setName('case')
-              .addStringOption((opt) => describe(opt.setName('id').setRequired(true), 'bot.cmd.case-id')),
+            sub.setName(n('case')).addStringOption((opt) => describe(opt.setName(n('optId')).setRequired(true), 'bot.cmd.case-id')),
             'bot.cmd.case',
           ),
         )
-        .addSubcommand((sub) => describe(sub.setName('cases'), 'bot.cmd.cases'))
+        .addSubcommand((sub) => describe(sub.setName(n('cases')), 'bot.cmd.cases'))
         .addSubcommand((sub) =>
           describe(
             sub
-              .setName('setlang')
+              .setName(n('setlang'))
               .addStringOption((opt) =>
                 describe(
                   opt
-                    .setName('language')
+                    .setName(n('optLanguage'))
                     .setRequired(true)
                     .addChoices({ name: 'العربية', value: 'ar' }, { name: 'English', value: 'en' }),
                   'bot.cmd.language',
@@ -133,16 +215,44 @@ export function buildCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody
             'bot.cmd.setlang',
           ),
         )
-        .addSubcommand((sub) => describe(sub.setName('automod'), 'bot.cmd.automod'))
-        .addSubcommand((sub) => describe(sub.setName('status'), 'bot.cmd.status')),
+        .addSubcommand((sub) => describe(sub.setName(n('automod')), 'bot.cmd.automod'))
+        .addSubcommand((sub) => describe(sub.setName(n('status')), 'bot.cmd.status')),
       'bot.cmd.onyx',
     ),
   ].map((command) => command.toJSON());
+
+  const json = surface.map((command) => {
+    if (lang === 'ar') {
+      command.name = AR_NAMES[command.name] ?? command.name;
+      renameOptions((command as { options?: OptionJson[] }).options);
+    }
+    return command;
+  });
+  activeLang = 'en';
+  return json;
 }
 
+/** Global surface stays English; each guild gets its own surface in its language. */
 export async function registerCommands(client: Client): Promise<void> {
   if (!client.application) throw new Error('application unavailable');
-  await client.application.commands.set(buildCommands());
+  await client.application.commands.set(buildCommands('en'));
+}
+
+export async function syncGuildCommands(client: Client, guildId: string, lang: Lang): Promise<void> {
+  if (!client.application) return;
+  const guild = client.guilds.cache.get(guildId) ?? (await client.guilds.fetch(guildId).catch(() => null));
+  if (!guild) return;
+  await guild.commands.set(buildCommands(lang));
+}
+
+/** Sync every guild the bot is actually in, from the cache, right after login. */
+export async function syncAllGuildCommands(client: Client, langs: Map<string, Lang>): Promise<void> {
+  for (const guild of client.guilds.cache.values()) {
+    const lang = langs.get(guild.id) ?? 'en';
+    await guild.commands
+      .set(buildCommands(lang))
+      .catch((err: Error) => log.error('guild command sync failed', { guild: guild.id, error: err.message }));
+  }
 }
 
 export async function handleCommand(interaction: ChatInputCommandInteraction, ctx: CommandContext): Promise<void> {
@@ -153,6 +263,16 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
     await interaction.reply({ content: t('bot.reply.guild-only'), flags: MessageFlags.Ephemeral });
     return;
   }
+  const opt = {
+    module: (): string | null => interaction.options.getString(name('optModule', lang)) ?? interaction.options.getString('name'),
+    enabled: (): boolean | null => interaction.options.getBoolean(name('optEnabled', lang)) ?? interaction.options.getBoolean('enabled'),
+    user: () => interaction.options.getUser(name('optUser', lang)) ?? interaction.options.getUser('user'),
+    note: (): string | null => interaction.options.getString(name('optNote', lang)) ?? interaction.options.getString('note'),
+    id: (): string | null => interaction.options.getString(name('optId', lang)) ?? interaction.options.getString('id'),
+    channel: () => interaction.options.getChannel(name('optLog', lang)) ?? interaction.options.getChannel('log_channel'),
+    language: (): string | null => interaction.options.getString(name('optLanguage', lang)) ?? interaction.options.getString('language'),
+    on: (): boolean | null => interaction.options.getBoolean(name('optOn', lang)) ?? interaction.options.getBoolean('on'),
+  };
   const cfg = ctx.store.ensureGuild(guild.id, {
     name: guild.name,
     icon: guild.iconURL({ size: 128 }),
@@ -160,9 +280,18 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
     memberCount: guild.memberCount,
   });
 
-  const sub = interaction.options.getSubcommand(true);
-  const group = interaction.options.getSubcommandGroup(false);
-  const key = group ? `${group}:${sub}` : sub;
+  const rawSub = interaction.options.getSubcommand(true);
+  const rawGroup = interaction.options.getSubcommandGroup(false);
+  const sub = SUB_KEYS[rawSub] ?? rawSub;
+  const group = rawGroup ? SUB_KEYS[rawGroup] ?? rawGroup : null;
+  const wlSub = [name('wlAdd', 'en'), name('wlAdd', 'ar')].includes(rawSub)
+    ? 'add'
+    : [name('wlRemove', 'en'), name('wlRemove', 'ar')].includes(rawSub)
+      ? 'remove'
+      : [name('wlList', 'en'), name('wlList', 'ar')].includes(rawSub)
+        ? 'list'
+        : rawSub;
+  const key = group ? `${group}:${wlSub}` : sub;
 
   switch (key) {
     case 'panel': {
@@ -173,7 +302,7 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       return;
     }
     case 'setup': {
-      const channel = interaction.options.getChannel('log_channel');
+      const channel = opt.channel();
       if (channel) ctx.store.upsertGuild(guild.id, { logChannelId: channel.id });
       const stats = ctx.store.stats(guild.id);
       stats.score = protectionScore(cfg, stats);
@@ -200,18 +329,18 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       return;
     }
     case 'module': {
-      const name = interaction.options.getString('name', true) as ModuleKey;
-      const enabled = interaction.options.getBoolean('enabled', true);
-      ctx.store.upsertGuild(guild.id, { modules: { [name]: { enabled } } });
+      const moduleKey = opt.module() as ModuleKey;
+      const enabled = Boolean(opt.enabled());
+      ctx.store.upsertGuild(guild.id, { modules: { [moduleKey]: { enabled } } });
       await interaction.reply({
-        content: t(enabled ? 'bot.reply.module-armed' : 'bot.reply.module-off', [moduleLabel(name, lang)]),
+        content: t(enabled ? 'bot.reply.module-armed' : 'bot.reply.module-off', [moduleLabel(moduleKey, lang)]),
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
     case 'whitelist:add': {
-      const user = interaction.options.getUser('user', true);
-      const note = interaction.options.getString('note') ?? '';
+      const user = opt.user()!;
+      const note = opt.note() ?? '';
       const result = ctx.store.addWhitelist(guild.id, {
         userId: user.id,
         tag: user.tag,
@@ -227,7 +356,7 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       return;
     }
     case 'whitelist:remove': {
-      const user = interaction.options.getUser('user', true);
+      const user = opt.user()!;
       const result = ctx.store.removeWhitelist(guild.id, user.id);
       await interaction.reply({
         content: result.ok
@@ -251,7 +380,7 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       return;
     }
     case 'lockdown': {
-      const on = interaction.options.getBoolean('on', true);
+      const on = Boolean(opt.on());
       await ctx.executor.lockdown(guild, on);
       ctx.store.addCase({
         guildId: guild.id,
@@ -275,7 +404,7 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       return;
     }
     case 'case': {
-      const id = interaction.options.getString('id', true).toUpperCase();
+      const id = (opt.id() ?? '').toUpperCase();
       const record = ctx.store.getCase(id);
       if (!record || record.guildId !== guild.id) {
         await interaction.reply({ content: t('bot.reply.case-missing', [id]), flags: MessageFlags.Ephemeral });
@@ -325,8 +454,9 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       return;
     }
     case 'setlang': {
-      const language = interaction.options.getString('language', true) === 'en' ? 'en' : 'ar';
+      const language: Lang = opt.language() === 'en' ? 'en' : 'ar';
       ctx.store.upsertGuild(guild.id, { locale: language } as never);
+      await syncGuildCommands(ctx.client, guild.id, language).catch(() => undefined);
       const reply = translator(language)('bot.reply.lang-set', [translator(language)(language === 'ar' ? 'lang.ar' : 'lang.en')]);
       await interaction.reply({ content: reply, flags: MessageFlags.Ephemeral });
       return;
