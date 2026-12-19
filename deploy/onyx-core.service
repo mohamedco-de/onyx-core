@@ -1,0 +1,22 @@
+[Unit]
+Description=Onyx Core dashboard and protection bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=onyx
+Group=onyx
+WorkingDirectory=/opt/onyx-core
+EnvironmentFile=/opt/onyx-core/.env
+ExecStart=/usr/bin/node dist/index.js
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/onyx-core/data
+
+[Install]
+WantedBy=multi-user.target
