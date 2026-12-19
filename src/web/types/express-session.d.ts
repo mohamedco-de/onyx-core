@@ -5,5 +5,6 @@ declare module 'express-session' {
     user?: SessionUser;
     oauthState?: string;
     firstLogin?: boolean;
+    lang?: 'en' | 'ar';
   }
 }

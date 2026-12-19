@@ -10,12 +10,13 @@ import {
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
 } from 'discord.js';
 import config from '../../config';
+import { translator, type Lang } from '../../i18n';
 import type { ModuleKey } from '../../types';
 import type { Store } from '../../db/store';
 import type { ProtectionEngine } from '../protection/engine';
 import type { Executor } from '../executor';
 import { caseEmbed, panelButtons, panelEmbed } from '../ui/embeds';
-import { MODULE_META, moduleList, postureLabel, protectionScore } from '../insights';
+import { MODULE_KEYS, moduleList, moduleLabel, postureKey, protectionScore } from '../insights';
 import { deployNativeRules } from '../protection/native-automod';
 
 export interface CommandContext {
@@ -25,69 +26,96 @@ export interface CommandContext {
   executor: Executor;
 }
 
-const MODULE_CHOICES = (Object.keys(MODULE_META) as ModuleKey[]).map((key) => ({
-  name: MODULE_META[key].label,
+const tEn = translator('en');
+const tAr = translator('ar');
+
+/** Discord shows these in the reader's own client language. */
+// Discord rejects locale keys outside its own enum, so the command surface stays
+// English and every reply and embed is translated at runtime instead.
+const describe = <T>(builder: T, key: string): T => {
+  (builder as unknown as { setDescription(value: string): unknown }).setDescription(tEn(key));
+  return builder;
+};
+
+const MODULE_CHOICES = MODULE_KEYS.map((key) => ({
+  name: tEn(`bot.module.${key}.label`),
   value: key,
-}));
+})) as unknown as Array<{ name: string; value: string }>;
 
 export function buildCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
   return [
-    new SlashCommandBuilder()
-      .setName('onyx')
-      .setDescription('Onyx Core protection controls')
-      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-      .addSubcommand((sub) => sub.setName('panel').setDescription('Post the protection panel'))
-      .addSubcommand((sub) =>
-        sub
-          .setName('setup')
-          .setDescription('Finish setup: log channel and module defaults')
-          .addChannelOption((opt) =>
-            opt.setName('log_channel').setDescription('Where incidents are posted').addChannelTypes(ChannelType.GuildText),
+    describe(
+      new SlashCommandBuilder()
+        .setName('onyx')
+        .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+        .addSubcommand((sub) => describe(sub.setName('panel'), 'bot.cmd.panel'))
+        .addSubcommand((sub) =>
+          describe(
+            sub
+              .setName('setup')
+              .addChannelOption((opt) =>
+                describe(opt.setName('log_channel').addChannelTypes(ChannelType.GuildText), 'bot.cmd.log-channel'),
+              ),
+            'bot.cmd.setup',
           ),
-      )
-      .addSubcommand((sub) =>
-        sub
-          .setName('module')
-          .setDescription('Arm or disarm a protection module')
-          .addStringOption((opt) => opt.setName('name').setDescription('Module').setRequired(true).addChoices(...MODULE_CHOICES))
-          .addBooleanOption((opt) => opt.setName('enabled').setDescription('Arm or disarm').setRequired(true)),
-      )
-      .addSubcommandGroup((group) =>
-        group
-          .setName('whitelist')
-          .setDescription('Accounts exempt from punishment')
-          .addSubcommand((sub) =>
+        )
+        .addSubcommand((sub) =>
+          describe(
             sub
-              .setName('add')
-              .setDescription('Whitelist a user')
-              .addUserOption((opt) => opt.setName('user').setDescription('Member').setRequired(true))
-              .addStringOption((opt) => opt.setName('note').setDescription('Why they are trusted')),
-          )
-          .addSubcommand((sub) =>
+              .setName('module')
+              .addStringOption((opt) =>
+                describe(opt.setName('name').setRequired(true).addChoices(...MODULE_CHOICES), 'bot.cmd.module-name'),
+              )
+              .addBooleanOption((opt) => describe(opt.setName('enabled').setRequired(true), 'bot.cmd.module-enabled')),
+            'bot.cmd.module',
+          ),
+        )
+        .addSubcommandGroup((group) =>
+          describe(
+            group
+              .setName('whitelist')
+              .addSubcommand((sub) =>
+                describe(
+                  sub
+                    .setName('add')
+                    .addUserOption((opt) => describe(opt.setName('user').setRequired(true), 'bot.cmd.member'))
+                    .addStringOption((opt) => describe(opt.setName('note'), 'bot.cmd.note')),
+                  'bot.cmd.whitelist-add',
+                ),
+              )
+              .addSubcommand((sub) =>
+                describe(
+                  sub
+                    .setName('remove')
+                    .addUserOption((opt) => describe(opt.setName('user').setRequired(true), 'bot.cmd.member')),
+                  'bot.cmd.whitelist-remove',
+                ),
+              )
+              .addSubcommand((sub) => describe(sub.setName('list'), 'bot.cmd.whitelist-list')),
+            'bot.cmd.whitelist',
+          ),
+        )
+        .addSubcommand((sub) =>
+          describe(
             sub
-              .setName('remove')
-              .setDescription('Remove a user from the whitelist')
-              .addUserOption((opt) => opt.setName('user').setDescription('Member').setRequired(true)),
-          )
-          .addSubcommand((sub) => sub.setName('list').setDescription('Show the whitelist')),
-      )
-      .addSubcommand((sub) =>
-        sub
-          .setName('lockdown')
-          .setDescription('Engage or lift raid lockdown')
-          .addBooleanOption((opt) => opt.setName('on').setDescription('true to lock down, false to lift').setRequired(true)),
-      )
-      .addSubcommand((sub) =>
-        sub
-          .setName('case')
-          .setDescription('Open a case by id')
-          .addStringOption((opt) => opt.setName('id').setDescription('Case id, e.g. C-1042').setRequired(true)),
-      )
-      .addSubcommand((sub) => sub.setName('cases').setDescription('The last 10 cases'))
-      .addSubcommand((sub) =>
-        sub.setName('automod').setDescription("Push this server's AutoMod settings to Discord as native rules"),
-      )
-      .addSubcommand((sub) => sub.setName('status').setDescription('Protection posture for this server')),
+              .setName('lockdown')
+              .addBooleanOption((opt) => describe(opt.setName('on').setRequired(true), 'bot.cmd.lockdown-on')),
+            'bot.cmd.lockdown',
+          ),
+        )
+        .addSubcommand((sub) =>
+          describe(
+            sub
+              .setName('case')
+              .addStringOption((opt) => describe(opt.setName('id').setRequired(true), 'bot.cmd.case-id')),
+            'bot.cmd.case',
+          ),
+        )
+        .addSubcommand((sub) => describe(sub.setName('cases'), 'bot.cmd.cases'))
+        .addSubcommand((sub) => describe(sub.setName('automod'), 'bot.cmd.automod'))
+        .addSubcommand((sub) => describe(sub.setName('status'), 'bot.cmd.status')),
+      'bot.cmd.onyx',
+    ),
   ].map((command) => command.toJSON());
 }
 
@@ -98,8 +126,10 @@ export async function registerCommands(client: Client): Promise<void> {
 
 export async function handleCommand(interaction: ChatInputCommandInteraction, ctx: CommandContext): Promise<void> {
   const guild = interaction.guild;
+  const lang: Lang = guild ? (ctx.store.getGuild(guild.id)?.locale ?? 'en') : 'en';
+  const t = translator(lang);
   if (!guild) {
-    await interaction.reply({ content: 'Onyx Core only works inside a server.', flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: t('bot.reply.guild-only'), flags: MessageFlags.Ephemeral });
     return;
   }
   const cfg = ctx.store.ensureGuild(guild.id, {
@@ -117,8 +147,8 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
     case 'panel': {
       const stats = ctx.store.stats(guild.id);
       stats.score = protectionScore(cfg, stats);
-      const embed = panelEmbed({ guild, stats, modules: moduleList(cfg) });
-      await interaction.reply({ embeds: [embed], components: [panelButtons()] });
+      const embed = panelEmbed({ guild, stats, modules: moduleList(cfg, lang), lang });
+      await interaction.reply({ embeds: [embed], components: [panelButtons(lang)] });
       return;
     }
     case 'setup': {
@@ -126,17 +156,22 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       if (channel) ctx.store.upsertGuild(guild.id, { logChannelId: channel.id });
       const stats = ctx.store.stats(guild.id);
       stats.score = protectionScore(cfg, stats);
+      const logLine = channel
+        ? `<#${channel.id}>`
+        : cfg.logChannelId
+          ? `<#${cfg.logChannelId}>`
+          : t('bot.setup.no-channel');
       const embed = new EmbedBuilder()
         .setColor(config.brand.color)
-        .setAuthor({ name: 'Onyx Core  ·  setup' })
-        .setTitle('Protection is armed')
+        .setAuthor({ name: t('bot.author.setup') })
+        .setTitle(t('bot.setup.title'))
         .setDescription(
           [
-            `Log channel: ${channel ? `<#${channel.id}>` : cfg.logChannelId ? `<#${cfg.logChannelId}>` : '**not set** — run `/onyx setup log_channel:#mod-log`'}`,
-            `Whitelist: **${cfg.whitelist.length}** account(s). The server owner is always exempt.`,
-            `Protection score: **${stats.score}/100** (${postureLabel(stats.score)})`,
+            t('bot.setup.log', [logLine]),
+            t('bot.setup.whitelist', [cfg.whitelist.length]),
+            t('bot.setup.score', [stats.score, t(`posture.${postureKey(stats.score)}`)]),
             '',
-            'Next: `/onyx whitelist add` for your trusted staff, then check `/onyx panel`.',
+            t('bot.setup.next'),
           ].join('\n'),
         )
         .setFooter({ text: config.brand.copyright });
@@ -148,7 +183,7 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       const enabled = interaction.options.getBoolean('enabled', true);
       ctx.store.upsertGuild(guild.id, { modules: { [name]: { enabled } } });
       await interaction.reply({
-        content: `${MODULE_META[name].label} is now **${enabled ? 'armed' : 'off'}**.`,
+        content: t(enabled ? 'bot.reply.module-armed' : 'bot.reply.module-off', [moduleLabel(name, lang)]),
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -164,8 +199,8 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       });
       await interaction.reply({
         content: result.ok
-          ? `${user.tag} is whitelisted. Their destructive actions are logged, never punished.`
-          : `${user.tag} is already on the whitelist.`,
+          ? t('bot.reply.whitelist-added', [user.tag])
+          : t('bot.reply.whitelist-exists', [user.tag]),
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -174,7 +209,9 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       const user = interaction.options.getUser('user', true);
       const result = ctx.store.removeWhitelist(guild.id, user.id);
       await interaction.reply({
-        content: result.ok ? `${user.tag} removed from the whitelist.` : `${user.tag} was not on the whitelist.`,
+        content: result.ok
+          ? t('bot.reply.whitelist-removed', [user.tag])
+          : t('bot.reply.whitelist-missing', [user.tag]),
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -183,10 +220,10 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       const fresh = ctx.store.getGuild(guild.id) ?? cfg;
       const lines = fresh.whitelist.length
         ? fresh.whitelist.map((entry) => `• \`${entry.userId}\` ${entry.tag ?? ''}${entry.note ? ` — ${entry.note}` : ''}`)
-        : ['No whitelisted accounts yet. The server owner is always exempt.'];
+        : [t('bot.whitelist.empty')];
       const embed = new EmbedBuilder()
         .setColor(config.brand.color)
-        .setAuthor({ name: 'Onyx Core  ·  whitelist' })
+        .setAuthor({ name: t('bot.author.whitelist') })
         .setDescription(lines.join('\n').slice(0, 4000))
         .setFooter({ text: config.brand.copyright });
       await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
@@ -199,18 +236,19 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
         guildId: guild.id,
         module: 'antiraid',
         severity: on ? 'critical' : 'low',
-        title: on ? 'Lockdown engaged manually' : 'Lockdown lifted',
-        detail: `Requested by ${interaction.user.tag}.`,
+        title: on ? t('bot.case.lockdown-manual.title') : t('bot.case.lockdown-lifted.title'),
+        detail: t('bot.case.lockdown-manual.detail', [interaction.user.tag]),
+        titleKey: on ? 'bot.case.lockdown-manual.title' : 'bot.case.lockdown-lifted.title',
+        detailKey: 'bot.case.lockdown-manual.detail',
+        detailVars: [interaction.user.tag],
         actorId: interaction.user.id,
         actorTag: interaction.user.tag,
         action: on ? 'lockdown' : 'alert',
         status: 'resolved',
-        evidence: [{ label: 'Operator', value: interaction.user.tag }],
+        evidence: [{ label: t('bot.field.operator'), value: interaction.user.tag }],
       });
       await interaction.reply({
-        content: on
-          ? 'Lockdown engaged: verification level raised and invites cleared. `/onyx lockdown on:false` lifts it.'
-          : 'Lockdown lifted. Verification level restored.',
+        content: on ? t('bot.reply.lockdown-on') : t('bot.reply.lockdown-off'),
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -219,27 +257,27 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       const id = interaction.options.getString('id', true).toUpperCase();
       const record = ctx.store.getCase(id);
       if (!record || record.guildId !== guild.id) {
-        await interaction.reply({ content: `No case ${id} in this server.`, flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: t('bot.reply.case-missing', [id]), flags: MessageFlags.Ephemeral });
         return;
       }
-      await interaction.reply({ embeds: [caseEmbed(record, { guildName: guild.name })] });
+      await interaction.reply({ embeds: [caseEmbed(record, { guildName: guild.name, lang })] });
       return;
     }
     case 'cases': {
       const { rows } = ctx.store.listCases({ guildId: guild.id, limit: 10 });
       const embed = new EmbedBuilder()
         .setColor(config.brand.color)
-        .setAuthor({ name: 'Onyx Core  ·  recent cases' })
+        .setAuthor({ name: t('bot.author.cases') })
         .setDescription(
           rows.length
             ? rows
                 .map(
                   (record) =>
-                    `\`${record.id}\` **${record.title}** · ${record.module} · ${record.action} · <t:${Math.floor(new Date(record.createdAt).getTime() / 1000)}:R>`,
+                    `\`${record.id}\` **${record.titleKey ? t(record.titleKey, record.titleVars) : record.title}** · ${record.module} · ${record.action} · <t:${Math.floor(new Date(record.createdAt).getTime() / 1000)}:R>`,
                 )
                 .join('\n')
                 .slice(0, 4000)
-            : 'No cases recorded yet.',
+            : t('bot.cases.empty'),
         )
         .setFooter({ text: config.brand.copyright });
       await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
@@ -249,43 +287,53 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       try {
         const result = await deployNativeRules(guild, cfg);
+        const none = t('bot.automod.none');
         await interaction.editReply({
           content: [
-            `Native AutoMod synced: **${result.total}** rule(s) desired.`,
-            `Created: ${result.created.length ? result.created.join(', ') : 'none'}`,
-            `Updated: ${result.updated.length ? result.updated.join(', ') : 'none'}`,
-            `Removed: ${result.removed.length ? result.removed.join(', ') : 'none'}`,
+            t('bot.automod.desired', [result.total]),
+            t('bot.automod.created', [result.created.length ? result.created.join(', ') : none]),
+            t('bot.automod.updated', [result.updated.length ? result.updated.join(', ') : none]),
+            t('bot.automod.removed', [result.removed.length ? result.removed.join(', ') : none]),
             '',
-            'Onyx Core keeps its own engine for audit-log destruction; Discord handles content filtering at scale.',
+            t('bot.automod.note'),
           ].join('\n'),
         });
       } catch (err) {
-        await interaction.editReply({ content: `Could not sync AutoMod rules: ${(err as Error).message}` });
+        await interaction.editReply({ content: t('bot.automod.failed', [(err as Error).message]) });
       }
       return;
     }
     case 'status': {
       const stats = ctx.store.stats(guild.id);
       const score = protectionScore(cfg, stats);
-      const modules = moduleList(cfg);
+      const modules = moduleList(cfg, lang);
       const embed = new EmbedBuilder()
         .setColor(config.brand.color)
-        .setAuthor({ name: 'Onyx Core  ·  posture' })
-        .setTitle(`${guild.name} — ${postureLabel(score)}`)
+        .setAuthor({ name: t('bot.author.posture') })
+        .setTitle(`${guild.name} — ${t(`posture.${postureKey(score)}`)}`)
         .setDescription(
           [
-            `Score **${score}/100** · **${modules.filter((module) => module.enabled).length}/${modules.length}** modules armed`,
-            `24h: **${stats.total}** cases, **${stats.blocked}** blocked, **${stats.open}** open`,
-            `Raid mode: **${cfg.raidMode.active ? 'ACTIVE' : 'inactive'}** · Whitelist **${cfg.whitelist.length}**`,
+            t('bot.status.line1', [score, modules.filter((module) => module.enabled).length, modules.length]),
+            t('bot.status.line2', [stats.total, stats.blocked, stats.open]),
+            t('bot.status.line3', [
+              t(cfg.raidMode.active ? 'status.active' : 'status.inactive'),
+              cfg.whitelist.length,
+            ]),
           ].join('\n'),
         )
-        .addFields(modules.map((module) => ({ name: module.label, value: module.enabled ? '`ARMED`' : '`OFF`', inline: true })))
+        .addFields(
+          modules.map((module) => ({
+            name: module.label,
+            value: module.enabled ? `\`${t('status.armed')}\`` : `\`${t('status.off')}\``,
+            inline: true,
+          })),
+        )
         .setFooter({ text: config.brand.copyright });
       await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
       return;
     }
     default:
-      await interaction.reply({ content: 'Unknown subcommand.', flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: t('bot.reply.unknown-subcommand'), flags: MessageFlags.Ephemeral });
   }
 }
 
@@ -293,27 +341,31 @@ export async function handleComponent(interaction: ButtonInteraction, ctx: Comma
   const guild = interaction.guild;
   if (!guild) return;
   const cfg = ctx.store.getGuild(guild.id);
+  const t = translator(cfg?.locale ?? 'en');
   if (!cfg) {
-    await interaction.reply({ content: 'Run `/onyx setup` first.', flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: t('bot.reply.run-setup'), flags: MessageFlags.Ephemeral });
     return;
   }
   const stats = ctx.store.stats(guild.id);
   const score = protectionScore(cfg, stats);
 
   if (interaction.customId === 'onyx:dashboard') {
-    await interaction.reply({ content: `Dashboard: ${config.baseUrl}/app/${guild.id}`, flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: t('bot.reply.dashboard-link', [`${config.baseUrl}/app/${guild.id}`]), flags: MessageFlags.Ephemeral });
     return;
   }
   if (interaction.customId === 'onyx:modules') {
     const embed = new EmbedBuilder()
       .setColor(config.brand.color)
-      .setAuthor({ name: 'Onyx Core  ·  modules' })
+      .setAuthor({ name: t('bot.author.modules') })
       .setDescription(
-        moduleList(cfg)
-          .map((module) => `**${module.label}** · ${module.enabled ? '`ARMED`' : '`OFF`'} — ${module.blurb}`)
+        moduleList(cfg, cfg.locale)
+          .map(
+            (module) =>
+              `**${module.label}** · ${module.enabled ? `\`${t('status.armed')}\`` : `\`${t('status.off')}\``} — ${module.blurb}`,
+          )
           .join('\n'),
       )
-      .setFooter({ text: `Score ${score}/100 · ${config.brand.copyright}` });
+      .setFooter({ text: t('bot.footer.score', [score, config.brand.copyright]) });
     await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
     return;
   }
@@ -321,9 +373,16 @@ export async function handleComponent(interaction: ButtonInteraction, ctx: Comma
     const { rows } = ctx.store.listCases({ guildId: guild.id, limit: 8 });
     const embed = new EmbedBuilder()
       .setColor(config.brand.color)
-      .setAuthor({ name: 'Onyx Core  ·  cases' })
+      .setAuthor({ name: t('bot.author.cases') })
       .setDescription(
-        rows.length ? rows.map((record) => `\`${record.id}\` ${record.title} · ${record.action}`).join('\n') : 'No cases yet.',
+        rows.length
+          ? rows
+              .map(
+                (record) =>
+                  `\`${record.id}\` ${record.titleKey ? t(record.titleKey, record.titleVars) : record.title} · ${record.action}`,
+              )
+              .join('\n')
+          : t('bot.cases.empty'),
       )
       .setFooter({ text: config.brand.copyright });
     await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
@@ -332,15 +391,15 @@ export async function handleComponent(interaction: ButtonInteraction, ctx: Comma
   if (interaction.customId === 'onyx:whitelist') {
     const embed = new EmbedBuilder()
       .setColor(config.brand.color)
-      .setAuthor({ name: 'Onyx Core  ·  whitelist' })
+      .setAuthor({ name: t('bot.author.whitelist') })
       .setDescription(
         cfg.whitelist.length
           ? cfg.whitelist.map((entry) => `• \`${entry.userId}\` ${entry.tag ?? ''}`).join('\n')
-          : 'No whitelisted accounts. The server owner is always exempt.',
+          : t('bot.whitelist.empty'),
       )
       .setFooter({ text: config.brand.copyright });
     await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
     return;
   }
-  await interaction.reply({ content: 'That control is not wired up.', flags: MessageFlags.Ephemeral });
+  await interaction.reply({ content: t('bot.reply.not-wired'), flags: MessageFlags.Ephemeral });
 }

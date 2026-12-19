@@ -1,18 +1,26 @@
 <header class="topbar">
-  <button class="menu-btn" id="menuBtn" aria-label="Menu"><%- icon('menu') %></button>
+  <button class="menu-btn" id="menuBtn" aria-label="<%= t('p.topbar.menu') %>"><%- icon('menu') %></button>
   <div class="titles">
     <h1><%= title %></h1>
     <%
-      const labels = { overview: 'Protection overview', modules: 'Modules', automod: 'AutoMod', cases: 'Cases', whitelist: 'Whitelist', lab: 'Dry run lab', settings: 'Settings', admin: 'Operator panel', setup: 'Setup' };
-      const crumbText = typeof guild !== 'undefined' && guild ? `${guild.name} · ${labels[active] || ''}` : 'Onyx Core';
+      const labelKeys = { overview: 'nav.overview', modules: 'nav.modules', automod: 'nav.automod', cases: 'nav.cases', whitelist: 'nav.whitelist', lab: 'nav.lab', settings: 'nav.settings', admin: 'nav.admin', setup: 'nav.setup' };
+      const crumbLabel = t(labelKeys[active] || 'nav.overview');
+      const crumbText = typeof guild !== 'undefined' && guild ? `${guild.name} · ${crumbLabel}` : 'Onyx Core';
     %>
     <div class="crumb"><%= crumbText %></div>
   </div>
   <div class="spacer"></div>
   <% if (typeof stats !== 'undefined' && stats) { %>
-    <span class="pill <%= stats.posture === 'Exposed' || stats.posture === 'Partial' ? 'danger' : '' %>">
-      <span class="dot"></span><%= stats.posture %> · <%= stats.score %>/100
+    <span class="pill <%= stats.posture === 'exposed' || stats.posture === 'partial' ? 'danger' : '' %>">
+      <span class="dot"></span><%- t('posture.' + String(stats.posture).toLowerCase()) %> · <%= stats.score %>/100
     </span>
   <% } %>
-  <% if (demo) { %><span class="pill hide-sm"><%- icon('server', 13) %> Demo data</span><% } %>
+  <%
+    const langNext = encodeURIComponent(path) + (typeof guild !== 'undefined' && guild ? '&guild=' + guild.id : '');
+  %>
+  <div class="lang-switch" role="group" aria-label="Language / اللغة">
+    <a class="opt <%= lang === 'ar' ? 'on' : '' %>" href="/language/ar?next=<%= langNext %>" hreflang="ar" lang="ar">عربي</a>
+    <a class="opt <%= lang === 'en' ? 'on' : '' %>" href="/language/en?next=<%= langNext %>" hreflang="en" lang="en">EN</a>
+  </div>
+  <% if (demo) { %><span class="pill hide-sm"><%- icon('server', 13) %> <%- t('p.topbar.demo-data') %></span><% } %>
 </header>

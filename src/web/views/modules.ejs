@@ -4,9 +4,9 @@
 <div class="card reveal" style="--i:0">
   <div class="card-body" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
     <div style="flex:1;min-width:240px">
-      <div style="font-family:var(--fd);font-size:15px;font-weight:600">Protection modules</div>
+      <div style="font-family:var(--fd);font-size:15px;font-weight:600"><%- t('modules.protection-modules') %></div>
       <div style="color:var(--muted);font-size:12px;margin-top:4px">
-        <%= armed %> of <%= modules.length %> armed · score <%= stats.score %>/100 · thresholds are per actor, inside the window
+        <%- t('modules.0-of-1-armed-score-2-100-thresholds-are', [armed, modules.length, stats.score]) %>
       </div>
     </div>
     <div style="display:flex;gap:6px">
@@ -33,29 +33,29 @@
         <% if (mod.key === 'antinuke') { %>
           <div class="row">
             <div class="field" style="max-width:180px">
-              <label>Punishment</label>
+              <label><%- t('modules.punishment') %></label>
               <select class="input" data-key="punishment">
                 <% ['ban','kick','timeout'].forEach(function (p) { %><option value="<%= p %>" <%= c.punishment === p ? 'selected' : '' %>><%= p %></option><% }); %>
               </select>
             </div>
             <div class="field" style="max-width:180px">
-              <label>Burst limit</label>
+              <label><%- t('modules.burst-limit') %></label>
               <input class="input" type="number" min="2" max="40" data-key="burst.count" data-type="number" value="<%= c.burst.count %>">
             </div>
             <div class="field" style="max-width:180px">
-              <label>Burst window (s)</label>
+              <label><%- t('modules.burst-window-s') %></label>
               <input class="input" type="number" min="5" max="600" data-key="burst.windowMs" data-type="ms" value="<%= Math.round(c.burst.windowMs / 1000) %>">
             </div>
           </div>
           <div>
-            <label style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Per-action limits</label>
+            <label style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)"><%- t('modules.per-action-limits') %></label>
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px">
-              <% [['channelDelete','Channel delete'],['roleDelete','Role delete'],['ban','Ban'],['kick','Kick'],['webhookCreate','Webhook create'],['roleCreate','Role create']].forEach(function (pair) { const key = pair[0]; const th = c.thresholds[key]; %>
+              <% [['channelDelete',t('audit.channel-delete')],['roleDelete',t('audit.role-delete')],['ban',t('audit.ban')],['kick',t('audit.kick')],['webhookCreate',t('audit.webhook-create')],['roleCreate',t('audit.role-create')]].forEach(function (pair) { const key = pair[0]; const th = c.thresholds[key]; %>
                 <div style="display:flex;align-items:center;gap:8px;background:rgba(8,13,23,.55);border:1px solid var(--line);border-radius:9px;padding:7px 10px">
                   <span style="flex:1;font-size:11.5px;color:var(--text-dim)"><%= pair[1] %></span>
                   <input class="input" style="width:52px;padding:4px 6px;text-align:center" type="number" min="1" max="50"
                          data-key="thresholds.<%= key %>.count" data-type="number" value="<%= th.count %>">
-                  <span style="font-size:10.5px;color:var(--muted)">/ <%= Math.round(th.windowMs / 1000) %>s</span>
+                  <span style="font-size:10.5px;color:var(--muted)"><%- t('modules.0-s', [Math.round(th.windowMs / 1000)]) %></span>
                 </div>
               <% }); %>
             </div>
@@ -64,63 +64,63 @@
 
         <% if (mod.key === 'antiraid') { %>
           <div class="row">
-            <div class="field"><label>Joins per window</label>
+            <div class="field"><label><%- t('modules.joins-per-window') %></label>
               <input class="input" type="number" min="2" max="200" data-key="joinRate.count" data-type="number" value="<%= c.joinRate.count %>"></div>
-            <div class="field"><label>Window (s)</label>
+            <div class="field"><label><%- t('modules.window-s') %></label>
               <input class="input" type="number" min="5" max="600" data-key="joinRate.windowMs" data-type="ms" value="<%= Math.round(c.joinRate.windowMs / 1000) %>"></div>
-            <div class="field"><label>Min account age (d)</label>
+            <div class="field"><label><%- t('modules.min-account-age-d') %></label>
               <input class="input" type="number" min="0" max="90" data-key="minAccountAgeDays" data-type="number" value="<%= c.minAccountAgeDays %>"></div>
           </div>
           <div class="row">
-            <div class="field"><label>Punishment</label>
+            <div class="field"><label><%- t('modules.punishment') %></label>
               <select class="input" data-key="punishment">
                 <% ['kick','ban','timeout'].forEach(function (p) { %><option value="<%= p %>" <%= c.punishment === p ? 'selected' : '' %>><%= p %></option><% }); %>
               </select></div>
-            <div class="field"><label>Lockdown on raid</label>
+            <div class="field"><label><%- t('modules.lockdown-on-raid') %></label>
               <select class="input" data-key="lockdown" data-type="bool">
-                <option value="true" <%= c.lockdown ? 'selected' : '' %>>Engage lockdown</option>
-                <option value="false" <%= !c.lockdown ? 'selected' : '' %>>Alert only</option>
+                <option value="true" <%= c.lockdown ? 'selected' : '' %>><%- t('modules.engage-lockdown') %></option>
+                <option value="false" <%= !c.lockdown ? 'selected' : '' %>><%- t('modules.alert-only') %></option>
               </select></div>
-            <div class="field"><label>Strict new accounts</label>
+            <div class="field"><label><%- t('modules.strict-new-accounts') %></label>
               <select class="input" data-key="strictNewAccounts" data-type="bool">
-                <option value="true" <%= c.strictNewAccounts ? 'selected' : '' %>>Kick new accounts outside raids</option>
-                <option value="false" <%= !c.strictNewAccounts ? 'selected' : '' %>>Only during raids</option>
+                <option value="true" <%= c.strictNewAccounts ? 'selected' : '' %>><%- t('modules.kick-new-accounts-outside-raids') %></option>
+                <option value="false" <%= !c.strictNewAccounts ? 'selected' : '' %>><%- t('modules.only-during-raids') %></option>
               </select></div>
           </div>
         <% } %>
 
         <% if (mod.key === 'antispam') { %>
           <div class="row">
-            <div class="field"><label>Messages</label>
+            <div class="field"><label><%- t('modules.messages') %></label>
               <input class="input" type="number" min="2" max="50" data-key="rate.count" data-type="number" value="<%= c.rate.count %>"></div>
-            <div class="field"><label>Per window (s)</label>
+            <div class="field"><label><%- t('modules.per-window-s') %></label>
               <input class="input" type="number" min="2" max="120" data-key="rate.windowMs" data-type="ms" value="<%= Math.round(c.rate.windowMs / 1000) %>"></div>
-            <div class="field"><label>Duplicates</label>
+            <div class="field"><label><%- t('modules.duplicates') %></label>
               <input class="input" type="number" min="2" max="20" data-key="duplicate.count" data-type="number" value="<%= c.duplicate.count %>"></div>
-            <div class="field"><label>Mention limit</label>
+            <div class="field"><label><%- t('modules.mention-limit') %></label>
               <input class="input" type="number" min="2" max="30" data-key="mentionLimit" data-type="number" value="<%= c.mentionLimit %>"></div>
           </div>
           <div class="row">
-            <div class="field"><label>Punishment</label>
+            <div class="field"><label><%- t('modules.punishment') %></label>
               <select class="input" data-key="punishment">
                 <% ['timeout','kick','ban'].forEach(function (p) { %><option value="<%= p %>" <%= c.punishment === p ? 'selected' : '' %>><%= p %></option><% }); %>
               </select></div>
-            <div class="field"><label>Timeout (min)</label>
+            <div class="field"><label><%- t('automod.timeout-min') %></label>
               <input class="input" type="number" min="1" max="1440" data-key="timeoutMinutes" data-type="number" value="<%= c.timeoutMinutes %>"></div>
-            <div class="field"><label>Escalate after</label>
+            <div class="field"><label><%- t('modules.escalate-after') %></label>
               <input class="input" type="number" min="1" max="10" data-key="escalateAfter" data-type="number" value="<%= c.escalateAfter %>"></div>
           </div>
         <% } %>
 
         <% if (mod.key === 'massdelete') { %>
           <div class="row">
-            <div class="field"><label>Deletions</label>
+            <div class="field"><label><%- t('modules.deletions') %></label>
               <input class="input" type="number" min="3" max="100" data-key="count" data-type="number" value="<%= c.count %>"></div>
-            <div class="field"><label>Window (s)</label>
+            <div class="field"><label><%- t('modules.window-s') %></label>
               <input class="input" type="number" min="5" max="300" data-key="windowMs" data-type="ms" value="<%= Math.round(c.windowMs / 1000) %>"></div>
-            <div class="field"><label>Timeout (min)</label>
+            <div class="field"><label><%- t('automod.timeout-min') %></label>
               <input class="input" type="number" min="1" max="1440" data-key="timeoutMinutes" data-type="number" value="<%= c.timeoutMinutes %>"></div>
-            <div class="field"><label>Punishment</label>
+            <div class="field"><label><%- t('modules.punishment') %></label>
               <select class="input" data-key="punishment">
                 <% ['timeout','kick','ban'].forEach(function (p) { %><option value="<%= p %>" <%= c.punishment === p ? 'selected' : '' %>><%= p %></option><% }); %>
               </select></div>
@@ -129,40 +129,40 @@
 
         <% if (mod.key === 'webhookguard' || mod.key === 'botguard') { %>
           <div class="row">
-            <div class="field" style="max-width:260px"><label>When triggered</label>
+            <div class="field" style="max-width:260px"><label><%- t('modules.when-triggered') %></label>
               <select class="input" data-key="action">
                 <option value="<%= mod.key === 'webhookguard' ? 'delete' : 'kick' %>" <%= c.action === (mod.key === 'webhookguard' ? 'delete' : 'kick') ? 'selected' : '' %>>
-                  <%= mod.key === 'webhookguard' ? 'Delete the webhook' : 'Kick the bot' %>
+                  <%- mod.key === 'webhookguard' ? t('modules.delete-the-webhook') : t('modules.kick-the-bot') %>
                 </option>
-                <option value="alert" <%= c.action === 'alert' ? 'selected' : '' %>>Alert only</option>
+                <option value="alert" <%= c.action === 'alert' ? 'selected' : '' %>><%- t('modules.alert-only') %></option>
               </select></div>
           </div>
           <div style="font-size:11.5px;color:var(--muted)">
-            Whitelisted accounts and the server owner can still <%= mod.key === 'webhookguard' ? 'create webhooks' : 'add bots' %>.
+            <%- t('modules.whitelisted-accounts-and-the-server-owne', [mod.key === 'webhookguard' ? 'create webhooks' : 'add bots']) %>
           </div>
         <% } %>
 
         <% if (mod.key === 'automod') { %>
           <div class="row">
-            <div class="field"><label>Punishment</label>
+            <div class="field"><label><%- t('modules.punishment') %></label>
               <select class="input" data-key="punishment">
-                <option value="delete" <%= c.punishment === 'delete' ? 'selected' : '' %>>Delete the message</option>
-                <option value="timeout" <%= c.punishment === 'timeout' ? 'selected' : '' %>>Delete and time out</option>
+                <option value="delete" <%= c.punishment === 'delete' ? 'selected' : '' %>><%- t('automod.delete-the-message') %></option>
+                <option value="timeout" <%= c.punishment === 'timeout' ? 'selected' : '' %>><%- t('automod.delete-and-time-out') %></option>
               </select></div>
-            <div class="field"><label>Timeout (min)</label>
+            <div class="field"><label><%- t('automod.timeout-min') %></label>
               <input class="input" type="number" min="1" max="1440" data-key="timeoutMinutes" data-type="number" value="<%= c.timeoutMinutes %>"></div>
           </div>
           <div style="font-size:11.5px;color:var(--muted);line-height:1.7">
-            Bad words, caps, emoji floods, phishing links, invites, explicit content.
-            <a href="/app/<%= guild.id %>/automod" style="color:var(--blue-bright)">Open AutoMod settings</a>
+            <%- t('modules.bad-words-caps-emoji-floods-phishing-lin') %>
+            <a href="/app/<%= guild.id %>/automod" style="color:var(--blue-bright)"><%- t('modules.open-automod-settings') %></a>
           </div>
           <div class="save-row">
-            <button class="btn sm" data-module-save="<%= mod.key %>"><%- icon('check', 13) %> Save</button>
+            <button class="btn sm" data-module-save="<%= mod.key %>"><%- icon('check', 13) %> <%- t('automod.save') %></button>
           </div>
         <% } else { %>
 
         <div style="display:flex;justify-content:flex-end;gap:8px">
-          <button class="btn sm" data-module-save="<%= mod.key %>"><%- icon('check', 13) %> Save</button>
+          <button class="btn sm" data-module-save="<%= mod.key %>"><%- icon('check', 13) %> <%- t('automod.save') %></button>
         </div>
         <% } %>
       </div>

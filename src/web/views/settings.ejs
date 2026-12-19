@@ -2,15 +2,15 @@
 <div class="grid split">
   <div style="display:flex;flex-direction:column;gap:16px">
     <div class="card reveal" style="--i:0">
-      <div class="card-head"><h2>Server settings</h2><span class="sub">Applies to every module</span></div>
+      <div class="card-head"><h2><%- t('settings.server-settings') %></h2><span class="sub"><%- t('settings.applies-to-every-module') %></span></div>
       <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
         <div class="row">
           <div class="field">
-            <label>Log channel ID</label>
+            <label><%- t('settings.log-channel-id') %></label>
             <input class="input" id="setLog" value="<%= cfg.logChannelId || '' %>" placeholder="1180000000000000123">
           </div>
           <div class="field">
-            <label>Default punishment</label>
+            <label><%- t('overview.default-punishment') %></label>
             <select class="input" id="setPunishment">
               <% ['ban','kick','timeout'].forEach(function (p) { %><option value="<%= p %>" <%= cfg.punishment.default === p ? 'selected' : '' %>><%= p %></option><% }); %>
             </select>
@@ -18,38 +18,38 @@
         </div>
         <div class="row">
           <div class="field">
-            <label>Escalation</label>
+            <label><%- t('settings.escalation') %></label>
             <select class="input" id="setEscalate">
-              <option value="true" <%= cfg.punishment.escalate ? 'selected' : '' %>>Repeat offenders escalate to a ban</option>
-              <option value="false" <%= !cfg.punishment.escalate ? 'selected' : '' %>>Keep the module's punishment</option>
+              <option value="true" <%= cfg.punishment.escalate ? 'selected' : '' %>><%- t('settings.repeat-offenders-escalate-to-a-ban') %></option>
+              <option value="false" <%= !cfg.punishment.escalate ? 'selected' : '' %>><%- t('settings.keep-the-module-s-punishment') %></option>
             </select>
           </div>
           <div class="field">
-            <label>Language</label>
+            <label><%- t('settings.language') %></label>
             <select class="input" id="setLocale">
-              <option value="en" <%= cfg.locale === 'en' ? 'selected' : '' %>>English</option>
+              <option value="en" <%= cfg.locale === 'en' ? 'selected' : '' %>><%- t('settings.english') %></option>
               <option value="ar" <%= cfg.locale === 'ar' ? 'selected' : '' %>>العربية</option>
             </select>
           </div>
         </div>
-        <div style="display:flex;justify-content:flex-end"><button class="btn primary" id="setSave"><%- icon('check', 14) %> Save settings</button></div>
+        <div style="display:flex;justify-content:flex-end"><button class="btn primary" id="setSave"><%- icon('check', 14) %> <%- t('settings.save-settings') %></button></div>
       </div>
     </div>
 
     <div class="card reveal" style="--i:1">
-      <div class="card-head"><h2>Danger zone</h2></div>
+      <div class="card-head"><h2><%- t('settings.danger-zone') %></h2></div>
       <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
           <div style="flex:1;min-width:220px;font-size:12px;color:var(--muted);line-height:1.6">
-            Restore every module to the shipped defaults. Cases, whitelist and history are kept.
+            <%- t('settings.restore-every-module-to-the-shipped-defa') %>
           </div>
-          <button class="btn danger" id="setReset">Restore defaults</button>
+          <button class="btn danger" id="setReset"><%- t('settings.restore-defaults') %></button>
         </div>
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px">
           <div style="flex:1;min-width:220px;font-size:12px;color:var(--muted);line-height:1.6">
-            Disarm every module for this server. Protection stops immediately.
+            <%- t('settings.disarm-every-module-for-this-server-prot') %>
           </div>
-          <button class="btn danger" id="setDisarm">Disarm all</button>
+          <button class="btn danger" id="setDisarm"><%- t('settings.disarm-all') %></button>
         </div>
       </div>
     </div>
@@ -57,28 +57,27 @@
 
   <div style="display:flex;flex-direction:column;gap:16px">
     <div class="card reveal" style="--i:2">
-      <div class="card-head"><h2>Deployment</h2></div>
+      <div class="card-head"><h2><%- t('settings.deployment') %></h2></div>
       <div class="card-body">
         <div class="kv">
-          <div class="item"><span>Server ID</span><b class="mono"><%= cfg.id %></b></div>
-          <div class="item"><span>Owner ID</span><b class="mono"><%= cfg.ownerId || '—' %></b></div>
-          <div class="item"><span>Members</span><b><%= (cfg.memberCount || 0).toLocaleString('en-US') %></b></div>
-          <div class="item"><span>Deployed</span><b><%= new Date(cfg.createdAt).toLocaleDateString('en-GB') %></b></div>
-          <div class="item"><span>Dashboard</span><b class="mono" style="font-size:10.5px">/app/<%= cfg.id %></b></div>
+          <div class="item"><span><%- t('settings.server-id') %></span><b class="mono"><%= cfg.id %></b></div>
+          <div class="item"><span><%- t('settings.owner-id') %></span><b class="mono"><%= cfg.ownerId || '—' %></b></div>
+          <div class="item"><span><%- t('settings.members') %></span><b><%= (cfg.memberCount || 0).toLocaleString('en-US') %></b></div>
+          <div class="item"><span><%- t('settings.deployed') %></span><b><%= new Date(cfg.createdAt).toLocaleDateString('en-GB') %></b></div>
+          <div class="item"><span><%- t('settings.dashboard') %></span><b class="mono" style="font-size:10.5px"><%- t('settings.app-0', [cfg.id]) %></b></div>
         </div>
         <div style="margin-top:16px;font-size:11.5px;color:var(--muted);line-height:1.7">
-          Commands: <span class="mono">/onyx panel</span>, <span class="mono">setup</span>, <span class="mono">module</span>,
-          <span class="mono">whitelist</span>, <span class="mono">lockdown</span>, <span class="mono">case</span>,
-          <span class="mono">cases</span>, <span class="mono">status</span>.
+          <%- t('settings.commands') %> <span class="mono"><%- t('settings.onyx-panel') %></span>, <span class="mono"><%- t('settings.setup') %></span>, <span class="mono"><%- t('settings.module') %></span>,
+          <span class="mono"><%- t('settings.whitelist') %></span>, <span class="mono"><%- t('settings.lockdown') %></span>, <span class="mono"><%- t('settings.case') %></span>,
+          <span class="mono"><%- t('settings.cases') %></span>, <span class="mono"><%- t('settings.status') %></span>.
         </div>
       </div>
     </div>
 
     <div class="card reveal" style="--i:3">
-      <div class="card-head"><h2>Required permissions</h2></div>
+      <div class="card-head"><h2><%- t('settings.required-permissions') %></h2></div>
       <div class="card-body" style="font-size:12px;color:var(--text-dim);line-height:1.8">
-        Ban Members · Kick Members · Moderate Members · Manage Channels · Manage Roles · Manage Webhooks ·
-        View Audit Log · Manage Server. Without Manage Roles or Ban Members the bot logs the verdict but cannot apply it.
+        <%- t('settings.ban-members-kick-members-moderate-member') %>
       </div>
     </div>
   </div>

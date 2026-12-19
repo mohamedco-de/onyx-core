@@ -7,6 +7,14 @@ const $ = <T extends Element = HTMLElement>(selector: string, root: ParentNode =
 const $$ = <T extends Element = HTMLElement>(selector: string, root: ParentNode = document): T[] =>
   Array.from(root.querySelectorAll<T>(selector));
 
+const STR = ((window as unknown as { ONYX_STR?: Record<string, string> }).ONYX_STR ?? {}) as Record<string, string>;
+
+/** Translate a dashboard string; falls back to the English source. */
+function cs(key: string, ...vars: Array<string | number>): string {
+  const template = STR[key] ?? key;
+  return template.replace(/\{(\d+)\}/g, (_m, i: string) => String(vars[Number(i)] ?? ''));
+}
+
 let toastTimer: number | undefined;
 
 function toast(message: string, isError = false): void {
@@ -114,7 +122,7 @@ $$('[data-module-toggle]').forEach((btn) => {
         method: 'POST',
         body: { key: (btn as HTMLElement).dataset.moduleToggle, enabled: next },
       });
-      toast(`${btn.getAttribute('aria-label') ?? 'Module'} ${next ? 'armed' : 'disarmed'}`);
+      toast(next ? cs('client.armed', btn.getAttribute('aria-label') ?? 'Module') : cs('client.disarmed', btn.getAttribute('aria-label') ?? 'Module'));
       const row = btn.closest('.mod-row');
       if (row) {
         row.classList.toggle('off', !next);
@@ -143,7 +151,7 @@ $$('[data-module-save]').forEach((btn) => {
         method: 'POST',
         body: { key: (btn as HTMLElement).dataset.moduleSave, patch: collectPatch(card) },
       });
-      toast('Thresholds saved');
+      toast(cs('client.thresholds-saved'));
     } catch (err) {
       toast((err as Error).message, true);
     } finally {
@@ -186,7 +194,7 @@ $$('[data-automod-save]').forEach((btn) => {
         method: 'POST',
         body: { key: 'automod', patch: collectPatch(card) },
       });
-      toast('AutoMod settings saved');
+      toast(cs('client.automod-saved'));
     } catch (err) {
       toast((err as Error).message, true);
     } finally {
@@ -205,7 +213,7 @@ $('#automodNative')?.addEventListener('click', async (event) => {
       { method: 'POST' },
     );
     if (data.ok) toast(`Synced: ${data.created?.length ?? 0} created, ${data.updated?.length ?? 0} updated`);
-    else toast(data.error ?? 'Nothing was pushed to Discord', true);
+    else toast(data.error ?? cs('client.nothing-pushed'), true);
   } catch (err) {
     toast((err as Error).message, true);
   } finally {
@@ -219,7 +227,7 @@ $('#wlAdd')?.addEventListener('click', async () => {
   const note = ($('#wlNote') as HTMLInputElement | null)?.value.trim() ?? '';
   try {
     await api(`/api/guilds/${guildId}/whitelist`, { method: 'POST', body: { userId, note } });
-    toast('Account whitelisted');
+    toast(cs('client.whitelisted'));
     window.setTimeout(() => location.reload(), 500);
   } catch (err) {
     toast((err as Error).message, true);
@@ -232,7 +240,7 @@ $$('[data-whitelist-remove]').forEach((btn) => {
     try {
       await api(`/api/guilds/${guildId}/whitelist/${(btn as HTMLElement).dataset.whitelistRemove}`, { method: 'DELETE' });
       btn.closest('tr')?.remove();
-      toast('Removed from the whitelist');
+      toast(cs('client.whitelist-removed'));
     } catch (err) {
       toast((err as Error).message, true);
     }
@@ -246,7 +254,7 @@ $('[data-lockdown]')?.addEventListener('click', async (event) => {
   btn.disabled = true;
   try {
     await api(`/api/guilds/${guildId}/lockdown`, { method: 'POST', body: { on } });
-    toast(on ? 'Lockdown engaged' : 'Lockdown lifted');
+    toast(on ? cs('client.lockdown-on') : cs('client.lockdown-off'));
     window.setTimeout(() => location.reload(), 600);
   } catch (err) {
     toast((err as Error).message, true);
@@ -266,7 +274,7 @@ $('#setSave')?.addEventListener('click', async () => {
         locale: ($('#setLocale') as HTMLSelectElement).value,
       },
     });
-    toast('Settings saved');
+    toast(cs('client.settings-saved'));
   } catch (err) {
     toast((err as Error).message, true);
   }
@@ -276,7 +284,7 @@ $('#setReset')?.addEventListener('click', async () => {
   if (!guildId) return;
   try {
     await api(`/api/guilds/${guildId}/reset`, { method: 'POST' });
-    toast('Defaults restored');
+    toast(cs('client.defaults-restored'));
     window.setTimeout(() => location.reload(), 500);
   } catch (err) {
     toast((err as Error).message, true);
@@ -287,7 +295,7 @@ $('#setDisarm')?.addEventListener('click', async () => {
   if (!guildId) return;
   try {
     await api(`/api/guilds/${guildId}/reset`, { method: 'POST', body: { disarm: true } });
-    toast('All modules disarmed');
+    toast(cs('client.all-disarmed'));
     window.setTimeout(() => location.reload(), 500);
   } catch (err) {
     toast((err as Error).message, true);
@@ -297,6 +305,10 @@ $('#setDisarm')?.addEventListener('click', async () => {
 interface CasePayload {
   id: string;
   title: string;
+  titleKey?: string;
+  titleVars?: Array<string | number>;
+  detailKey?: string;
+  detailVars?: Array<string | number>;
   module: string;
   severity: string;
   status: string;
@@ -325,14 +337,14 @@ function openCase(record: CasePayload): void {
   const title = $('#caseTitle');
   const sub = $('#caseSub');
   const body = $('#caseBody');
-  if (title) title.textContent = record.title;
+  if (title) title.textContent = record.titleKey ? cs(record.titleKey, ...(record.titleVars ?? [])) : record.title;
   if (sub) sub.textContent = `${record.id} · ${record.module} · ${new Date(record.createdAt).toLocaleString('en-GB')}`;
   if (!body) return;
 
   const evidence = record.evidence
     .map(
       (item) =>
-        `<div class="item" style="display:flex;justify-content:space-between;font-size:12px;gap:12px"><span style="color:var(--muted)">${item.label}</span><b style="font-family:'JetBrains Mono',monospace;font-size:11.5px;text-align:right">${String(item.value).replace(/</g, '&lt;')}</b></div>`,
+        `<div class="item" style="display:flex;justify-content:space-between;font-size:12px;gap:12px"><span style="color:var(--muted)">${STR['field.' + item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')] ?? item.label}</span><b style="font-family:'JetBrains Mono',monospace;font-size:11.5px;text-align:right">${String(item.value).replace(/</g, '&lt;')}</b></div>`,
     )
     .join('');
 
@@ -340,16 +352,16 @@ function openCase(record: CasePayload): void {
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <span class="tag ${record.severity}">${record.severity.toUpperCase()}</span>
       <span class="tag ${record.status === 'open' ? 'medium' : 'ok'}">${record.status.toUpperCase()}</span>
-      ${record.dryRun ? '<span class="tag low">DRY RUN</span>' : ''}
+      ${record.dryRun ? `<span class="tag low">${cs('cases.dry')}</span>` : ''}
       <span class="tag off">${record.action}</span>
     </div>
-    <div style="font-size:12.5px;color:var(--text-dim);line-height:1.7">${record.detail}</div>
+    <div style="font-size:12.5px;color:var(--text-dim);line-height:1.7">${record.detailKey ? cs(record.detailKey, ...(record.detailVars ?? [])) : record.detail}</div>
     <div class="card" style="box-shadow:none"><div class="card-body" style="display:flex;flex-direction:column;gap:10px">
-      <div class="item" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--muted)">Actor</span><b class="mono">${record.actorTag ?? record.actorId ?? '—'}</b></div>
-      <div class="item" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--muted)">Target</span><b class="mono">${record.targetTag ?? record.targetId ?? '—'}</b></div>
+      <div class="item" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--muted)">${cs('bot.field.actor')}</span><b class="mono">${record.actorTag ?? record.actorId ?? '—'}</b></div>
+      <div class="item" style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--muted)">${cs('bot.field.target')}</span><b class="mono">${record.targetTag ?? record.targetId ?? '—'}</b></div>
       ${evidence}
     </div></div>
-    ${record.status === 'open' ? '<button class="btn primary" id="caseResolve" style="justify-content:center">Mark resolved</button>' : '<div class="empty">This case is closed.</div>'}
+    ${record.status === 'open' ? `<button class="btn primary" id="caseResolve" style="justify-content:center">${cs('cases.mark-resolved')}</button>` : `<div class="empty">${cs('cases.closed')}</div>`}
   `;
 
   drawer.classList.add('open');
@@ -359,7 +371,7 @@ function openCase(record: CasePayload): void {
   $('#caseResolve')?.addEventListener('click', async () => {
     try {
       await api(`/api/cases/${record.id}/resolve`, { method: 'POST' });
-      toast('Case resolved');
+      toast(cs('client.case-resolved'));
       closeCase();
       window.setTimeout(() => location.reload(), 500);
     } catch (err) {
@@ -373,7 +385,7 @@ $$('[data-open-case]').forEach((row) => {
     try {
       openCase(JSON.parse((row as HTMLElement).dataset.case as string) as CasePayload);
     } catch {
-      toast('Could not read that case', true);
+      toast(cs('client.case-read-failed'), true);
     }
   });
 });
@@ -398,7 +410,7 @@ $$('[data-run-scenario]').forEach((btn) => {
     const status = $('#labStatus');
     const results = $('#labResults');
     if (!guildId || !results) return;
-    if (status) status.textContent = 'Running…';
+    if (status) status.textContent = cs('client.running');
     (btn as HTMLButtonElement).disabled = true;
     try {
       const data = await api<{ steps: number; verdicts: Verdict[]; label: string }>(
@@ -437,7 +449,7 @@ $$('[data-run-scenario]').forEach((btn) => {
       }
       toast(`Dry run complete: ${data.label}`);
     } catch (err) {
-      if (status) status.textContent = 'Failed';
+      if (status) status.textContent = cs('client.failed');
       toast((err as Error).message, true);
     } finally {
       (btn as HTMLButtonElement).disabled = false;
@@ -455,7 +467,7 @@ $$('[data-admin-toggle]').forEach((btn) => {
         method: 'POST',
         body: { enabled: next },
       });
-      toast(next ? 'Protection enabled' : 'Protection disabled');
+      toast(next ? cs('client.protection-on') : cs('client.protection-off'));
     } catch (err) {
       btn.setAttribute('aria-checked', String(!next));
       toast((err as Error).message, true);

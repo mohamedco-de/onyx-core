@@ -10,6 +10,7 @@ import type { Store } from '../db/store';
 import type { ProtectionEngine } from './protection/engine';
 import { caseEmbed, incidentEmbed } from './ui/embeds';
 import { scoped } from '../logger';
+import { translator } from '../i18n';
 
 const log = scoped('executor');
 
@@ -57,22 +58,23 @@ export class Executor {
 
   private async applyPunishment(decision: Decision, ctx: ExecutionContext): Promise<PunishOutcome> {
     const { guild, entry, member, message } = ctx;
+    const t = translator(this.store.getGuild(guild.id)?.locale ?? 'en');
     const actorId = decision.meta?.actorId ?? ctx.actorId ?? null;
     const reason = decision.reason ?? decision.title;
 
     switch (decision.action) {
       case 'ban': {
-        if (!actorId) return { applied: false, note: 'no actor id' };
-        if (guild.ownerId === actorId) return { applied: false, note: 'guild owner is exempt' };
+        if (!actorId) return { applied: false, note: t('bot.outcome.no-actor') };
+        if (guild.ownerId === actorId) return { applied: false, note: t('bot.outcome.owner-exempt') };
         const target = await guild.members.fetch(actorId).catch(() => null);
-        if (target && !target.bannable) return { applied: false, note: 'member is above the bot in hierarchy' };
+        if (target && !target.bannable) return { applied: false, note: t('bot.outcome.hierarchy') };
         await guild.members.ban(actorId, { reason, deleteMessageSeconds: 3600 });
         return { applied: true, note: 'banned' };
       }
       case 'kick': {
         const target = member ?? (actorId ? await guild.members.fetch(actorId).catch(() => null) : null);
         if (!target) return { applied: false, note: 'member not found' };
-        if (!target.kickable) return { applied: false, note: 'member is above the bot in hierarchy' };
+        if (!target.kickable) return { applied: false, note: t('bot.outcome.hierarchy') };
         await target.kick(reason);
         return { applied: true, note: 'kicked' };
       }
@@ -94,16 +96,16 @@ export class Executor {
         return { applied: true, note: 'webhook deleted' };
       }
       case 'delete-message': {
-        if (!message) return { applied: false, note: 'message already gone' };
+        if (!message) return { applied: false, note: t('bot.outcome.message-gone') };
         await message.delete().catch(() => null);
-        return { applied: true, note: 'message deleted' };
+        return { applied: true, note: t('bot.outcome.message-deleted') };
       }
       case 'lockdown': {
         await this.lockdown(guild, true);
-        return { applied: true, note: 'lockdown engaged' };
+        return { applied: true, note: t('bot.outcome.lockdown') };
       }
       default:
-        return { applied: false, note: 'alert only' };
+        return { applied: false, note: t('bot.outcome.alert-only') };
     }
   }
 
@@ -131,6 +133,8 @@ export class Executor {
 
   async handle(decision: Decision, ctx: ExecutionContext): Promise<CaseRecord> {
     const { guild } = ctx;
+    const lang = this.store.getGuild(guild.id)?.locale ?? 'en';
+    const t = translator(lang);
     this.store.ensureGuild(guild.id, { name: guild.name, ownerId: guild.ownerId });
 
     let outcome: PunishOutcome;
@@ -138,7 +142,7 @@ export class Executor {
       outcome = await this.applyPunishment(decision, ctx);
     } catch (err) {
       log.error('punishment failed', { guild: guild.id, action: decision.action, error: (err as Error).message });
-      outcome = { applied: false, note: `failed: ${(err as Error).message}` };
+      outcome = { applied: false, note: t('bot.outcome.failed', [(err as Error).message]) };
     }
 
     const record = this.store.addCase({
@@ -146,13 +150,17 @@ export class Executor {
       module: decision.module,
       severity: decision.severity,
       title: decision.title,
+      titleKey: decision.titleKey,
+      titleVars: decision.titleVars,
       detail: decision.detail,
+      detailKey: decision.detailKey,
+      detailVars: decision.detailVars,
       actorId: decision.meta?.actorId ?? ctx.actorId ?? null,
       actorTag: ctx.actorTag ?? null,
       targetId: decision.meta?.targetId ?? null,
       targetTag: decision.meta?.targetTag ?? null,
       action: outcome.applied ? decision.action : decision.action === 'alert' ? 'alert' : `${decision.action} (not applied)`,
-      evidence: [...decision.evidence, { label: 'Outcome', value: outcome.note }],
+      evidence: [...decision.evidence, { label: t('bot.field.outcome'), value: outcome.note }],
       status: 'open',
     });
 
@@ -160,7 +168,7 @@ export class Executor {
       guildId: guild.id,
       level: decision.severity === 'critical' ? 'critical' : decision.severity === 'low' ? 'info' : 'warn',
       module: decision.module,
-      message: `${decision.title} — ${outcome.applied ? outcome.note : 'alert only'}${ctx.actorTag ? ` (${ctx.actorTag})` : ''}`,
+      message: `${decision.title} — ${outcome.applied ? outcome.note : t('bot.outcome.alert-only')}${ctx.actorTag ? ` (${ctx.actorTag})` : ''}`,
       meta: { caseId: record.id },
     });
 
@@ -170,13 +178,14 @@ export class Executor {
             title: decision.title,
             description: decision.detail,
             severity: decision.severity,
+            lang,
             fields: [
-              { name: 'Module', value: decision.module, inline: true },
-              { name: 'Case', value: record.id, inline: true },
-              { name: 'Outcome', value: outcome.note, inline: true },
+              { name: t('bot.field.module'), value: decision.module, inline: true },
+              { name: t('bot.field.case'), value: record.id, inline: true },
+              { name: t('bot.field.outcome'), value: outcome.note, inline: true },
             ],
           })
-        : caseEmbed(record, { guildName: guild.name });
+        : caseEmbed(record, { guildName: guild.name, lang });
 
     await this.postLog(guild, embed);
 
@@ -189,6 +198,7 @@ export class Executor {
 
   private async undoRecentBans(guild: Guild, actorId: string | null): Promise<void> {
     if (!actorId || !guild.members.me?.permissions.has('BanMembers')) return;
+    const t = translator(this.store.getGuild(guild.id)?.locale ?? 'en');
     const logs = await guild.fetchAuditLogs({ type: 22, limit: 20 }).catch(() => null);
     if (!logs) return;
     const cutoff = Date.now() - 10 * 60 * 1000;
@@ -206,7 +216,7 @@ export class Executor {
         guildId: guild.id,
         level: 'info',
         module: 'antinuke',
-        message: `Rollback: reversed ${undone.length} ban(s) issued by the punished account`,
+        message: t('bot.log.rollback', [undone.length]),
         meta: { undone },
       });
     }

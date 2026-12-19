@@ -147,7 +147,11 @@ export interface CaseRecord {
   module: ModuleKey | 'system';
   severity: Severity;
   title: string;
+  titleKey?: string;
+  titleVars?: Array<string | number>;
   detail: string;
+  detailKey?: string;
+  detailVars?: Array<string | number>;
   actorId: string | null;
   actorTag: string | null;
   targetId: string | null;
@@ -226,7 +230,11 @@ export interface Decision {
   severity: Severity;
   action: PunishmentAction;
   title: string;
+  titleKey?: string;
+  titleVars?: Array<string | number>;
   detail: string;
+  detailKey?: string;
+  detailVars?: Array<string | number>;
   reason?: string;
   timeoutMs?: number;
   escalate?: boolean;

@@ -1,23 +1,23 @@
 <%- include('partials/shell-start', { title: title, active: active, guild: null, stats: null }) %>
 <div class="grid cols-4">
   <div class="card stat reveal" style="--i:0">
-    <div class="label"><%- icon('server', 13) %> Servers</div>
+    <div class="label"><%- icon('server', 13) %> <%- t('admin.servers') %></div>
     <div class="value" data-count="<%= totals.guilds %>">0</div>
-    <div class="delta"><b><%= totals.armed %></b> armed</div>
+    <div class="delta"><b><%= totals.armed %></b> <%- t('admin.armed') %></div>
   </div>
   <div class="card stat reveal" style="--i:1">
-    <div class="label"><%- icon('cases', 13) %> Cases</div>
+    <div class="label"><%- icon('cases', 13) %> <%- t('admin.cases') %></div>
     <div class="value" data-count="<%= totals.cases %>">0</div>
-    <div class="delta">across every server</div>
+    <div class="delta"><%- t('admin.across-every-server') %></div>
   </div>
   <div class="card stat reveal" style="--i:2">
-    <div class="label"><%- icon('pulse', 13) %> Open</div>
+    <div class="label"><%- icon('pulse', 13) %> <%- t('admin.open') %></div>
     <div class="value" data-count="<%= totals.open %>">0</div>
-    <div class="delta">waiting on a decision</div>
+    <div class="delta"><%- t('admin.waiting-on-a-decision') %></div>
   </div>
   <div class="card stat reveal" style="--i:3">
-    <div class="label"><%- icon('bot', 13) %> Gateway</div>
-    <div class="value" style="font-size:22px;margin-top:14px"><%= health.online ? 'Connected' : 'Offline' %></div>
+    <div class="label"><%- icon('bot', 13) %> <%- t('admin.gateway') %></div>
+    <div class="value" style="font-size:22px;margin-top:14px"><%- health.online ? t('status.connected') : t('status.offline') %></div>
     <div class="delta"><%= health.tag || 'bot not signed in' %></div>
   </div>
 </div>
@@ -25,12 +25,12 @@
 <div class="grid split">
   <div class="card reveal" style="--i:4">
     <div class="card-head">
-      <h2>All servers</h2>
-      <span class="sub">Kill switch stops every module instantly</span>
+      <h2><%- t('admin.all-servers') %></h2>
+      <span class="sub"><%- t('admin.kill-switch-stops-every-module-instantly') %></span>
     </div>
     <div class="card-body" style="padding-top:6px">
       <table class="table-admin">
-        <thead><tr><th>Server</th><th>Score</th><th>Cases</th><th>Open</th><th>Whitelist</th><th>Protection</th><th></th></tr></thead>
+        <thead><tr><th><%- t('admin.server') %></th><th><%- t('admin.score') %></th><th><%- t('admin.cases') %></th><th><%- t('admin.open') %></th><th><%- t('admin.whitelist') %></th><th><%- t('admin.protection') %></th><th></th></tr></thead>
         <tbody>
           <% guilds.forEach(function (g) { %>
             <tr>
@@ -57,7 +57,7 @@
               <td>
                 <button class="switch" role="switch" aria-checked="<%= g.enabled %>" data-admin-toggle="<%= g.id %>"></button>
               </td>
-              <td style="text-align:right"><a class="btn ghost sm" href="/app/<%= g.id %>">Open</a></td>
+              <td style="text-align:right"><a class="btn ghost sm" href="/app/<%= g.id %>"><%- t('admin.open') %></a></td>
             </tr>
           <% }); %>
         </tbody>
@@ -67,21 +67,21 @@
 
   <div style="display:flex;flex-direction:column;gap:16px">
     <div class="card reveal" style="--i:5">
-      <div class="card-head"><h2>Runtime</h2></div>
+      <div class="card-head"><h2><%- t('admin.runtime') %></h2></div>
       <div class="card-body">
         <div class="kv">
-          <div class="item"><span>Mode</span><b><%= health.demo ? 'Demo dataset' : 'Live' %></b></div>
-          <div class="item"><span>WebSocket ping</span><b><%= health.ping === null ? '—' : health.ping + ' ms' %></b></div>
-          <div class="item"><span>Guilds on gateway</span><b><%= health.guilds %></b></div>
-          <div class="item"><span>Uptime</span><b><%= Math.floor(health.uptime / 60) %>m <%= Math.floor(health.uptime % 60) %>s</b></div>
-          <div class="item"><span>Memory</span><b><%= Math.round(health.memory / 1048576) %> MB</b></div>
-          <div class="item"><span>Node</span><b class="mono"><%= health.node %></b></div>
+          <div class="item"><span><%- t('admin.mode') %></span><b><%- health.demo ? t('status.demo-dataset') : t('status.live') %></b></div>
+          <div class="item"><span><%- t('admin.websocket-ping') %></span><b><%= health.ping === null ? '—' : health.ping + ' ms' %></b></div>
+          <div class="item"><span><%- t('admin.guilds-on-gateway') %></span><b><%= health.guilds %></b></div>
+          <div class="item"><span><%- t('admin.uptime') %></span><b><%- t('admin.0-m-1-s', [Math.floor(health.uptime / 60), Math.floor(health.uptime % 60)]) %></b></div>
+          <div class="item"><span><%- t('admin.memory') %></span><b><%- t('admin.0-mb', [Math.round(health.memory / 1048576)]) %></b></div>
+          <div class="item"><span><%- t('admin.node') %></span><b class="mono"><%= health.node %></b></div>
         </div>
       </div>
     </div>
 
     <div class="card reveal" style="--i:6">
-      <div class="card-head"><h2>Operator actions</h2></div>
+      <div class="card-head"><h2><%- t('admin.operator-actions') %></h2></div>
       <div class="card-body" style="padding-top:4px">
         <div class="feed">
           <% actions.forEach(function (a) { %>
@@ -91,7 +91,7 @@
               <span class="time"><%= ago(a.ts) %></span>
             </div>
           <% }); %>
-          <% if (!actions.length) { %><div class="empty">No operator actions recorded yet.</div><% } %>
+          <% if (!actions.length) { %><div class="empty"><%- t('admin.no-operator-actions-recorded-yet') %></div><% } %>
         </div>
       </div>
     </div>
@@ -101,7 +101,7 @@
 <div class="card reveal" style="--i:7">
   <div class="card-body" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:11.5px;color:var(--muted)">
     <%- icon('shield', 15) %>
-    <span>Admin panel is limited to the IDs in <span class="mono">OWNER_IDS</span>. Every toggle here is written to the operator log.</span>
+    <span><%- t('admin.admin-panel-is-limited-to-the-ids-in') %> <span class="mono"><%- t('admin.owner-ids') %></span><%- t('admin.every-toggle-here-is-written-to-the-oper') %></span>
     <span class="spacer" style="flex:1"></span>
     <span><%= brand.copyright %></span>
   </div>

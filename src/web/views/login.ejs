@@ -1,34 +1,39 @@
 <%- include('partials/head') %>
 <%- include('partials/backdrop', { strong: true }) %>
+<div class="login-lang">
+  <div class="lang-switch" role="group" aria-label="Language / اللغة">
+    <a class="opt <%= lang === 'ar' ? 'on' : '' %>" href="/language/ar?next=<%= encodeURIComponent(path) %>" hreflang="ar" lang="ar">عربي</a>
+    <a class="opt <%= lang === 'en' ? 'on' : '' %>" href="/language/en?next=<%= encodeURIComponent(path) %>" hreflang="en" lang="en">EN</a>
+  </div>
+</div>
 <div class="login-wrap">
   <section class="login-hero">
     <div class="brand">
       <img class="brand-mark" src="/static/img/mark-136.png" alt="">
       <span class="brand-word"><b>ONYX</b><span>CORE</span></span>
-      <em>v1</em>
+      <em><%- t('login.v1') %></em>
     </div>
 
-    <h1>A stolen mod account<br>can empty a server<br><span class="grad">in four minutes.</span></h1>
+    <h1><%- t('login.a-stolen-mod-account') %><br><%- t('login.can-empty-a-server') %><br><span class="grad"><%- t('login.in-four-minutes') %></span></h1>
     <p>
-      Onyx Core reads the audit log, not just the chat. Deletions, bans, kicks and webhooks are counted per
-      account, and the account that crosses the line loses its access before the next channel goes.
+      <%- t('login.onyx-core-reads-the-audit-log-not-just-t') %>
     </p>
 
     <ul class="feats">
-      <li><i><%- icon('bolt', 20) %></i><div><b>Per-account thresholds</b><span>Deletes, role deletes, bans and webhooks counted per account.</span></div></li>
-      <li><i><%- icon('wave', 20) %></i><div><b>Raid mode</b><span>Raises verification, clears invites and removes the wave.</span></div></li>
-      <li><i><%- icon('filter', 20) %></i><div><b>AutoMod pushed to Discord</b><span>Bad words, caps, invites and phishing, from one page.</span></div></li>
+      <li><i><%- icon('bolt', 20) %></i><div><b><%- t('login.per-account-thresholds') %></b><span><%- t('login.deletes-role-deletes-bans-and-webhooks-c') %></span></div></li>
+      <li><i><%- icon('wave', 20) %></i><div><b><%- t('login.raid-mode') %></b><span><%- t('login.raises-verification-clears-invites-and-r') %></span></div></li>
+      <li><i><%- icon('filter', 20) %></i><div><b><%- t('login.automod-pushed-to-discord') %></b><span><%- t('login.bad-words-caps-invites-and-phishing-from') %></span></div></li>
     </ul>
 
     <div class="stats">
-      <div><b>7</b><span>protection modules</span></div>
-      <div><b>24/7</b><span>audit log watch</span></div>
-      <div><b>&lt;1s</b><span>to a verdict</span></div>
+      <div><b>7</b><span><%- t('login.protection-modules') %></span></div>
+      <div><b>24/7</b><span><%- t('login.audit-log-watch') %></span></div>
+      <div><b><%- t('login.lt-1s') %></b><span><%- t('login.to-a-verdict') %></span></div>
     </div>
 
 
     <div class="auth-footline">
-      <span>Built for Discord</span>
+      <span><%- t('login.built-for-discord') %></span>
       <span class="dotsep"></span>
       <span><%= brand.copyright %></span>
     </div>
@@ -36,8 +41,8 @@
 
   <section class="login-card">
     <div class="lc-gem"><img class="lc-mark" src="/static/img/mark-136.png" alt="Onyx Core"></div>
-    <h2>Sign in</h2>
-    <p class="sub">Pick the server you manage. The first sign-in creates your Onyx Core account.</p>
+    <h2><%- t('login.sign-in') %></h2>
+    <p class="sub"><%- t('login.pick-the-server-you-manage-the-first-sig') %></p>
 
     <% if (error) { %>
       <div class="notice danger" style="margin-top:18px"><%- icon('shield', 14) %> <span><%= error %></span></div>
@@ -45,19 +50,19 @@
 
     <% if (configured || demo) { %>
       <div class="stack">
-        <a class="oauth dc" href="/auth/login"><%- icon('discord', 19) %> Continue with Discord</a>
+        <a class="oauth dc" href="/auth/login"><%- icon('discord', 19) %> <%- t('login.continue-with-discord') %></a>
       </div>
     <% } else { %>
-      <div class="notice danger" style="margin-top:18px"><%- icon('key', 14) %> <span>Discord OAuth is not set up yet. Add <span class="mono">DISCORD_CLIENT_ID</span> and <span class="mono">DISCORD_CLIENT_SECRET</span> to <span class="mono">.env</span>, then restart.</span></div>
+      <div class="notice danger" style="margin-top:18px"><%- icon('key', 14) %> <span><%- t('login.discord-oauth-is-not-set-up-yet-add') %> <span class="mono"><%- t('login.discord-client-id') %></span> <%- t('login.and') %> <span class="mono"><%- t('login.discord-client-secret') %></span> <%- t('login.to') %> <span class="mono"><%- t('login.env') %></span><%- t('login.then-restart') %></span></div>
     <% } %>
 
     <div class="scopes">
-      <div class="scopes-title">What Onyx Core reads</div>
-      <div>Your username and avatar</div>
-      <div>The servers you manage</div>
+      <div class="scopes-title"><%- t('login.what-onyx-core-reads') %></div>
+      <div><%- t('login.your-username-and-avatar') %></div>
+      <div><%- t('login.the-servers-you-manage') %></div>
     </div>
 
-    <p class="fine">Manage Server is required on the server you open.</p>
+    <p class="fine"><%- t('login.manage-server-is-required-on-the-server') %></p>
   </section>
 </div>
 <div class="toast" id="toast"></div>

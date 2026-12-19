@@ -21,10 +21,10 @@
 <% if (setupIncomplete) { %>
   <div class="banner reveal">
     <div class="banner-text">
-      <b>Setup is not finished.</b>
-      <span><%= !guild.logChannelId ? 'No incident channel yet.' : '' %> <%= guild.whitelist.filter(function (w) { return w.userId !== guild.ownerId; }).length === 0 ? 'Nobody is whitelisted yet, so your own staff will be caught by the thresholds.' : '' %></span>
+      <b><%- t('overview.setup-is-not-finished') %></b>
+      <span><%- !guild.logChannelId ? t('overview.no-incident-channel-yet') : '' %> <%- guild.whitelist.filter(function (w) { return w.userId !== guild.ownerId; }).length === 0 ? t('overview.nobody-whitelisted-warning') : '' %></span>
     </div>
-    <a class="btn sm primary" href="/app/<%= guild.id %>/welcome">Finish setup</a>
+    <a class="btn sm primary" href="/app/<%= guild.id %>/welcome"><%- t('overview.finish-setup') %></a>
   </div>
 <% } %>
 
@@ -32,29 +32,29 @@
   <i class="hero-orb"></i>
   <i class="hero-ring"></i>
   <div class="hero-in">
-    <div class="date"><span class="dot"></span><span id="heroDate">Protection overview</span></div>
-    <h2><%= guild.name %> is <%= armed === modules.length ? 'fully armed' : 'partly exposed' %></h2>
-    <p><%= armed %> of <%= modules.length %> modules watching, <%= stats.total %> cases recorded in the last day across <%= stats.total ? modules.filter(function (mm) { return (stats.byModule[mm.key] || 0) > 0; }).length : 0 %> modules, <%= stats.open %> still open<%= (stats.bySeverity.critical || 0) ? ', ' + stats.bySeverity.critical + ' of them critical' : '' %>.</p>
+    <div class="date"><span class="dot"></span><span id="heroDate"><%- t('overview.protection-overview') %></span></div>
+    <h2><%- t('overview.0-is-1', [guild.name, armed === modules.length ? t('overview.fully-armed') : t('overview.partly-exposed')]) %></h2>
+    <p><%- t('overview.0-of-1-modules-watching-2-cases-recorded', [armed, modules.length, stats.total, stats.total ? modules.filter(function (mm) { return (stats.byModule[mm.key] || 0) > 0; }).length : 0, stats.open, (stats.bySeverity.critical || 0) ? t('overview.critical-suffix', [stats.bySeverity.critical]) : '']) %></p>
   </div>
   <div class="hero-actions">
-    <a class="btn primary" href="/app/<%= guild.id %>/lab">Run an attack in the lab</a>
-    <a class="btn ghost" href="/app/<%= guild.id %>/cases">Review cases</a>
+    <a class="btn primary" href="/app/<%= guild.id %>/lab"><%- t('overview.run-an-attack-in-the-lab') %></a>
+    <a class="btn ghost" href="/app/<%= guild.id %>/cases"><%- t('overview.review-cases') %></a>
   </div>
   <div class="hero-strip">
     <div class="hcell">
-      <small>Threats blocked &middot; 24h</small>
+      <small><%- t('overview.threats-blocked-middot-24h') %></small>
       <b data-count="<%= stats.blocked %>">0</b>
     </div>
     <div class="hcell">
-      <small>Open cases</small>
+      <small><%- t('overview.open-cases') %></small>
       <b data-count="<%= stats.open %>">0</b>
     </div>
     <div class="hcell">
-      <small>Protection score</small>
+      <small><%- t('overview.protection-score') %></small>
       <b><%= stats.score %><em>/100</em></b>
     </div>
     <div class="hcell">
-      <small>Modules armed</small>
+      <small><%- t('overview.modules-armed') %></small>
       <b class="<%= armed === modules.length ? 'ok-t' : '' %>"><%= armed %><em>/<%= modules.length %></em></b>
     </div>
   </div>
@@ -63,17 +63,17 @@
 <div class="grid split">
   <div class="card reveal" style="--i:4">
     <div class="card-head">
-      <h2>Protection matrix</h2>
-      <span class="sub">Arm or disarm without leaving the page</span>
+      <h2><%- t('overview.protection-matrix') %></h2>
+      <span class="sub"><%- t('overview.arm-or-disarm-without-leaving-the-page') %></span>
       <span class="spacer"></span>
-      <a class="btn ghost sm" href="/app/<%= guild.id %>/modules">Configure <%- icon('arrow', 13) %></a>
+      <a class="btn ghost sm" href="/app/<%= guild.id %>/modules"><%- t('overview.configure') %> <%- icon('arrow', 13) %></a>
     </div>
     <div class="card-body" style="padding-top:4px">
       <% modules.forEach(function (m) { %>
         <div class="mod-row <%= m.enabled ? '' : 'off' %>">
           <span class="mod-ico"><%- icon(m.icon) %></span>
           <span class="info">
-            <span class="title"><%= m.label %> <span class="tag <%= m.enabled ? '' : 'off' %>"><%= m.enabled ? 'ARMED' : 'OFF' %></span></span>
+            <span class="title"><%= m.label %> <span class="tag <%= m.enabled ? '' : 'off' %>"><%- m.enabled ? t('status.armed') : t('status.off') %></span></span>
             <span class="desc"><%= m.blurb %></span>
           </span>
           <button class="switch" role="switch" aria-checked="<%= m.enabled %>" aria-label="<%= m.label %>" data-module-toggle="<%= m.key %>"></button>
@@ -85,27 +85,27 @@
   <div style="display:flex;flex-direction:column;gap:16px">
     <div class="card reveal" style="--i:5">
       <div class="card-head">
-        <h2>Posture</h2>
+        <h2><%- t('overview.posture') %></h2>
         <span class="spacer"></span>
-        <% if (cfg.raidMode && cfg.raidMode.active) { %><span class="tag critical">RAID MODE</span><% } %>
+        <% if (cfg.raidMode && cfg.raidMode.active) { %><span class="tag critical"><%- t('overview.raid-mode') %></span><% } %>
       </div>
       <div class="card-body">
         <div class="kv">
-          <div class="item"><span>Raid mode</span><b><%= cfg.raidMode && cfg.raidMode.active ? 'ACTIVE' : 'Inactive' %></b></div>
-          <div class="item"><span>Log channel</span><b class="<%= cfg.logChannelId ? 'mono' : '' %>" style="font-size:11.5px"><%= cfg.logChannelId || 'Not set' %></b></div>
-          <div class="item"><span>Whitelisted</span><b><%= cfg.whitelist.length %> accounts</b></div>
-          <div class="item"><span>Default punishment</span><b><%= cfg.punishment.default %></b></div>
-          <div class="item"><span>Gateway</span><b><%= botOnline ? 'Connected' : 'Offline' %></b></div>
+          <div class="item"><span><%- t('login.raid-mode') %></span><b><%- cfg.raidMode && cfg.raidMode.active ? t('status.active') : t('status.inactive') %></b></div>
+          <div class="item"><span><%- t('overview.log-channel') %></span><b class="<%= cfg.logChannelId ? 'mono' : '' %>" style="font-size:11.5px"><%- cfg.logChannelId || t('status.not-set') %></b></div>
+          <div class="item"><span><%- t('overview.whitelisted') %></span><b><%- t('overview.0-accounts', [cfg.whitelist.length]) %></b></div>
+          <div class="item"><span><%- t('overview.default-punishment') %></span><b><%= cfg.punishment.default %></b></div>
+          <div class="item"><span><%- t('admin.gateway') %></span><b><%- botOnline ? t('status.connected') : t('status.offline') %></b></div>
         </div>
         <button class="btn <%= cfg.raidMode && cfg.raidMode.active ? '' : 'danger' %>" style="width:100%;justify-content:center;margin-top:18px"
                 data-lockdown="<%= cfg.raidMode && cfg.raidMode.active ? 'off' : 'on' %>">
-          <%- icon('lock', 14) %> <%= cfg.raidMode && cfg.raidMode.active ? 'Lift lockdown' : 'Engage lockdown' %>
+          <%- icon('lock', 14) %> <%- cfg.raidMode && cfg.raidMode.active ? t('overview.lift-lockdown') : t('overview.engage-lockdown') %>
         </button>
       </div>
     </div>
 
     <div class="card reveal" style="--i:6">
-      <div class="card-head"><h2>Attack surface</h2><span class="sub">Cases by module</span></div>
+      <div class="card-head"><h2><%- t('overview.attack-surface') %></h2><span class="sub"><%- t('overview.cases-by-module') %></span></div>
       <div class="card-body">
         <div class="bar-chart">
           <% attack.slice(0, 5).forEach(function (row, i) { %>
@@ -124,10 +124,10 @@
 <div class="grid split">
   <div class="card reveal" style="--i:7">
     <div class="card-head">
-      <h2>Live activity</h2>
-      <span class="sub">Streaming from the protection engine</span>
+      <h2><%- t('overview.live-activity') %></h2>
+      <span class="sub"><%- t('overview.streaming-from-the-protection-engine') %></span>
       <span class="spacer"></span>
-      <span class="pill"><span class="dot"></span>Live</span>
+      <span class="pill"><span class="dot"></span><%- t('overview.live') %></span>
     </div>
     <div class="card-body" style="padding-top:8px">
       <div class="feed" id="feed" data-stream="/api/stream/<%= guild.id %>">
@@ -138,16 +138,16 @@
             <span class="time" data-ts="<%= e.ts %>"><%= ago(e.ts) %></span>
           </div>
         <% }); %>
-        <% if (!events.length) { %><div class="empty">Quiet. Events land here the moment an account crosses a threshold.</div><% } %>
+        <% if (!events.length) { %><div class="empty"><%- t('overview.quiet-events-land-here-the-moment-an-acc') %></div><% } %>
       </div>
     </div>
   </div>
 
   <div class="card reveal" style="--i:8">
     <div class="card-head">
-      <h2>Severity split</h2>
+      <h2><%- t('overview.severity-split') %></h2>
       <span class="spacer"></span>
-      <span class="sub">Last 24h</span>
+      <span class="sub"><%- t('overview.last-24h') %></span>
     </div>
     <div class="card-body">
       <%
@@ -168,7 +168,7 @@
         <% }); %>
       </div>
       <div style="margin-top:20px;font-size:11.5px;color:var(--muted);line-height:1.6">
-        Critical cases open automatically and stay open until someone marks them resolved.
+        <%- t('overview.critical-cases-open-automatically-and-st') %>
       </div>
     </div>
   </div>
@@ -176,26 +176,26 @@
 
 <div class="card reveal" style="--i:9">
   <div class="card-head">
-    <h2>Recent cases</h2>
-    <span class="sub"><%= total %> recorded</span>
+    <h2><%- t('overview.recent-cases') %></h2>
+    <span class="sub"><%- t('overview.0-recorded', [total]) %></span>
     <span class="spacer"></span>
-    <a class="btn ghost sm" href="/app/<%= guild.id %>/cases">All cases <%- icon('arrow', 13) %></a>
+    <a class="btn ghost sm" href="/app/<%= guild.id %>/cases"><%- t('overview.all-cases') %> <%- icon('arrow', 13) %></a>
   </div>
   <div class="card-body" style="padding-top:6px">
     <table class="table-cards">
-      <thead><tr><th>Case</th><th>Incident</th><th>Module</th><th>Severity</th><th>Action</th><th>When</th></tr></thead>
+      <thead><tr><th><%- t('lab.case') %></th><th><%- t('lab.incident') %></th><th><%- t('lab.module') %></th><th><%- t('cases.severity') %></th><th><%- t('cases.action') %></th><th><%- t('lab.when') %></th></tr></thead>
       <tbody>
         <% cases.forEach(function (c) { %>
           <tr>
             <td class="mono"><%= c.id %></td>
-            <td><%= c.title %></td>
+            <td><%- caseTitle(c) %></td>
             <td><span class="tag off"><%= c.module %></span></td>
             <td><span class="tag <%= c.severity %>"><%= c.severity %></span></td>
             <td><%= c.action %></td>
             <td style="color:var(--muted)"><%= ago(c.createdAt) %></td>
           </tr>
         <% }); %>
-        <% if (!cases.length) { %><tr><td colspan="6" class="empty">No cases yet. Run an attack in the Dry run lab to see what gets caught.</td></tr><% } %>
+        <% if (!cases.length) { %><tr><td colspan="6" class="empty"><%- t('overview.no-cases-yet-run-an-attack-in-the-dry-ru') %></td></tr><% } %>
       </tbody>
     </table>
   </div>

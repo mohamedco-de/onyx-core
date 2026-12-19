@@ -129,7 +129,11 @@ export interface CaseInput {
   module: ModuleKey | 'system';
   severity?: Severity;
   title: string;
+  titleKey?: string;
+  titleVars?: Array<string | number>;
   detail?: string;
+  detailKey?: string;
+  detailVars?: Array<string | number>;
   actorId?: string | null;
   actorTag?: string | null;
   targetId?: string | null;
@@ -246,7 +250,7 @@ export class Store extends EventEmitter {
       icon: extra.icon ?? null,
       ownerId: extra.ownerId ?? null,
       memberCount: extra.memberCount ?? 0,
-      locale: extra.locale ?? 'en',
+      locale: extra.locale ?? 'ar',
       enabled: true,
       modules: clone(DEFAULT_MODULES),
       whitelist: [],
@@ -418,6 +422,8 @@ export class Store extends EventEmitter {
       module: input.module,
       severity: input.severity ?? 'high',
       title: input.title,
+      ...(input.titleKey ? { titleKey: input.titleKey, titleVars: input.titleVars } : {}),
+      ...(input.detailKey ? { detailKey: input.detailKey, detailVars: input.detailVars } : {}),
       detail: input.detail ?? '',
       actorId: input.actorId ?? null,
       actorTag: input.actorTag ?? null,

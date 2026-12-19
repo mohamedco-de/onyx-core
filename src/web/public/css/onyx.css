@@ -54,8 +54,8 @@
 
 :root {
   color-scheme: dark;
-  --f: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  --fd: 'Space Grotesk', 'Inter', sans-serif;
+  --f: 'IBM Plex Sans Arabic', 'Inter', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  --fd: 'Anton', 'Noto Kufi Arabic', 'Space Grotesk', 'IBM Plex Sans Arabic', sans-serif;
   --fw: 'Syne', 'Space Grotesk', sans-serif;
   --fm: 'JetBrains Mono', ui-monospace, Consolas, monospace;
 
@@ -1572,4 +1572,118 @@ div.pick:hover { transform: none; box-shadow: none; }
   .stats { margin-top: 18px; gap: 16px; }
   .stats b { font-size: 22px; }
   .auth-footline { margin-top: 20px; }
+}
+
+/* ---------------------------------------------------------------- language */
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--tx2);
+  font-size: 12.5px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: color 160ms var(--ease), border-color 160ms var(--ease);
+}
+.lang-switch:hover { color: var(--tx); border-color: rgba(96, 165, 250, 0.45); }
+.lang-switch svg { opacity: 0.75; }
+
+/* Arabic type: system stacks that actually carry Arabic glyphs */
+[dir='rtl'] body {
+  font-family: 'Segoe UI', Tahoma, 'Noto Naskh Arabic', 'Geeza Pro', 'Noto Sans Arabic', system-ui, sans-serif;
+}
+[dir='rtl'] .mono, [dir='rtl'] code { font-family: ui-monospace, 'Cascadia Mono', Menlo, monospace; }
+
+/* mirror the shell: nav on the right, drawers from the left */
+[dir='rtl'] .sidebar { margin-inline-start: 0; margin-inline-end: 14px; }
+[dir='rtl'] .drawer { right: auto; left: 0; border-left: 0; border-right: 1px solid var(--line2); transform: translateX(-24px); }
+[dir='rtl'] .drawer.open { transform: translateX(0); }
+[dir='rtl'] .drawer .close { margin-left: 0; margin-right: auto; }
+[dir='rtl'] .toast { right: auto; left: 22px; }
+[dir='rtl'] .hcell { border-left: 0; border-right: 1px solid rgba(90, 130, 230, 0.16); }
+[dir='rtl'] .hcell:first-child { border-right: 0; }
+[dir='rtl'] select.input {
+  padding-right: 13px;
+  padding-left: 34px;
+  background-position: left 12px center;
+}
+[dir='rtl'] .switch::after { left: auto; right: 2px; }
+[dir='rtl'] .switch[aria-checked='true']::after { transform: translateX(-19px); }
+[dir='rtl'] .banner-text b { margin-right: 0; margin-left: 6px; }
+
+@media (max-width: 980px) {
+  [dir='rtl'] .sidebar {
+    left: auto; right: 0;
+    border-radius: var(--r-lg) 0 0 var(--r-lg);
+    transform: translateX(104%);
+    box-shadow: -40px 0 90px -40px rgba(0, 0, 0, 0.9);
+  }
+  [dir='rtl'] .sidebar.open { transform: translateX(0); }
+}
+@media (max-width: 720px) {
+  [dir='rtl'] .switch[aria-checked='true']::after { transform: translateX(-20px); }
+}
+@media (max-width: 520px) {
+  .lang-switch { height: 30px; padding: 0 9px; font-size: 12px; }
+}
+
+/* ------------------------------------------------------------ type & lang */
+
+/* headings use the display face: Anton for Latin, Noto Kufi for Arabic */
+[dir='rtl'] .topbar h1,
+[dir='rtl'] .card-head h2,
+[dir='rtl'] .hero h2,
+[dir='rtl'] .section-title h2,
+[dir='rtl'] .onboard-head h1,
+[dir='rtl'] .login-hero h1,
+[dir='rtl'] .step-body h2 {
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 800;
+  line-height: 1.5;
+}
+[dir='rtl'] .login-hero h1 { line-height: 1.45; font-size: clamp(26px, 3.4vw, 40px); }
+[dir='rtl'] .card-head h2, [dir='rtl'] .topbar h1 { font-size: 17px; }
+[dir='rtl'] .tag, [dir='rtl'] .pill, [dir='rtl'] .nav-label, [dir='rtl'] .access { letter-spacing: 0; }
+
+/* language switch: both options visible, the active one filled */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.035);
+}
+.lang-switch .opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--tx3);
+  text-decoration: none;
+  transition: color 140ms var(--ease), background 140ms var(--ease);
+}
+.lang-switch .opt:hover { color: var(--tx); }
+.lang-switch .opt.on {
+  color: #eaf1ff;
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.9), rgba(37, 99, 235, 0.85));
+  box-shadow: 0 4px 14px -6px rgba(59, 130, 246, 0.9);
+}
+.login-lang { position: fixed; top: 18px; inset-inline-end: 18px; z-index: 40; }
+@media (max-width: 720px) {
+  .lang-switch .opt { min-width: 34px; height: 24px; padding: 0 8px; font-size: 12px; }
+  .login-lang { top: 12px; inset-inline-end: 12px; }
 }

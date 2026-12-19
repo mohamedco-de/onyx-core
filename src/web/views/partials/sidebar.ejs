@@ -5,42 +5,42 @@
   </a>
 
   <% if (typeof guild !== 'undefined' && guild) { %>
-    <a class="guild-switch" href="/app" title="Switch server">
+    <a class="guild-switch" href="/app" title="<%= t('p.sidebar.switch-server') %>">
       <%- include('avatar', { name: guild.name, src: guild.icon, size: 'sm' }) %>
       <span class="meta">
         <span class="name"><%= guild.name %></span>
-        <span class="sub"><%= guild.memberCount ? guild.memberCount.toLocaleString('en-US') + ' members' : 'Server' %></span>
+        <span class="sub"><%= guild.memberCount ? t('extra.members', [guild.memberCount.toLocaleString('en-US')]) : t('extra.server') %></span>
       </span>
       <span class="chev">⇄</span>
     </a>
   <% } %>
 
   <nav class="nav">
-    <div class="nav-label">Protection</div>
+    <div class="nav-label"><%- t('admin.protection') %></div>
     <% const base = (typeof guild !== 'undefined' && guild) ? '/app/' + guild.id : '/app'; %>
-    <a href="<%= base %>" class="<%= active === 'overview' ? 'active' : '' %>"><%- icon('grid') %>Overview</a>
-    <a href="<%= base %>/modules" class="<%= active === 'modules' ? 'active' : '' %>"><%- icon('shield') %>Modules</a>
+    <a href="<%= base %>" class="<%= active === 'overview' ? 'active' : '' %>"><%- icon('grid') %><%- t('p.sidebar.overview') %></a>
+    <a href="<%= base %>/modules" class="<%= active === 'modules' ? 'active' : '' %>"><%- icon('shield') %><%- t('p.sidebar.modules') %></a>
     <a href="<%= base %>/automod" class="<%= active === 'automod' ? 'active' : '' %>"><%- icon('filter') %>AutoMod</a>
-    <a href="<%= base %>/cases" class="<%= active === 'cases' ? 'active' : '' %>"><%- icon('cases') %>Cases</a>
-    <a href="<%= base %>/whitelist" class="<%= active === 'whitelist' ? 'active' : '' %>"><%- icon('users') %>Whitelist</a>
-    <a href="<%= base %>/lab" class="<%= active === 'lab' ? 'active' : '' %>"><%- icon('bolt') %>Dry run lab</a>
-    <div class="nav-label">Server</div>
-    <a href="<%= base %>/settings" class="<%= active === 'settings' ? 'active' : '' %>"><%- icon('settings') %>Settings</a>
+    <a href="<%= base %>/cases" class="<%= active === 'cases' ? 'active' : '' %>"><%- icon('cases') %><%- t('admin.cases') %></a>
+    <a href="<%= base %>/whitelist" class="<%= active === 'whitelist' ? 'active' : '' %>"><%- icon('users') %><%- t('admin.whitelist') %></a>
+    <a href="<%= base %>/lab" class="<%= active === 'lab' ? 'active' : '' %>"><%- icon('bolt') %><%- t('lab.dry-run-lab') %></a>
+    <div class="nav-label"><%- t('admin.server') %></div>
+    <a href="<%= base %>/settings" class="<%= active === 'settings' ? 'active' : '' %>"><%- icon('settings') %><%- t('p.sidebar.settings') %></a>
     <% if (user && user.isAdmin) { %>
-      <a href="/admin" class="<%= active === 'admin' ? 'active' : '' %>"><%- icon('admin') %>Admin panel</a>
+      <a href="/admin" class="<%= active === 'admin' ? 'active' : '' %>"><%- icon('admin') %><%- t('p.sidebar.admin-panel') %></a>
     <% } %>
   </nav>
 
   <div class="sidebar-foot">
-    <a class="side-cta" href="/app"><%- icon('chevron', 18) %>Switch server</a>
+    <a class="side-cta" href="/app"><%- icon('chevron', 18) %><%- t('p.sidebar.switch-server') %></a>
     <% if (user) { %>
       <div class="user-chip">
         <%- include('avatar', { name: user.username, src: user.avatar, size: 'sm' }) %>
         <span class="meta" style="flex:1;min-width:0">
           <span class="name" style="display:block"><%= user.username %></span>
-          <span class="sub"><%= user.isAdmin ? 'Operator' : 'Manager' %></span>
+          <span class="sub"><%- t(user.isAdmin ? 'extra.operator' : 'extra.manager') %></span>
         </span>
-        <form method="post" action="/auth/logout"><button class="btn ghost sm" type="submit" title="Sign out"><%- icon('logout', 14) %></button></form>
+        <form method="post" action="/auth/logout"><button class="btn ghost sm" type="submit" title="<%= t('p.sidebar.sign-out') %>"><%- icon('logout', 14) %></button></form>
       </div>
     <% } %>
   </div>

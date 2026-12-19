@@ -3,9 +3,9 @@
   <div class="card-body" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
     <span class="mod-ico" style="width:42px;height:42px"><%- icon('bolt', 20) %></span>
     <div style="flex:1;min-width:260px">
-      <div style="font-family:var(--fd);font-size:15px;font-weight:600">Dry run lab</div>
+      <div style="font-family:var(--fd);font-size:15px;font-weight:600"><%- t('lab.dry-run-lab') %></div>
       <div style="color:var(--muted);font-size:12px;margin-top:4px">
-        Attacks are fed to the real engine with this server's live thresholds. Nothing is banned, kicked or deleted — the verdicts are written as cases marked DRY.
+        <%- t('lab.attacks-are-fed-to-the-real-engine-with') %>
       </div>
     </div>
   </div>
@@ -16,12 +16,12 @@
     <div class="card reveal" style="--i:<%= i + 1 %>">
       <div class="card-body" style="display:flex;flex-direction:column;gap:12px;height:100%">
         <div style="display:flex;align-items:center;gap:8px">
-          <span class="tag low"><%= sc.steps.length %> steps</span>
+          <span class="tag low"><%- t('lab.0-steps', [sc.steps.length]) %></span>
           <span class="tag off"><%= key %></span>
         </div>
-        <div style="font-weight:550;font-size:13.5px"><%= sc.label %></div>
-        <div style="color:var(--muted);font-size:12px;line-height:1.65;flex:1"><%= sc.description %></div>
-        <button class="btn sm primary" data-run-scenario="<%= key %>" style="justify-content:center"><%- icon('bolt', 13) %> Run dry run</button>
+        <div style="font-weight:550;font-size:13.5px"><%- t('bot.scenario.' + key + '.label') %></div>
+        <div style="color:var(--muted);font-size:12px;line-height:1.65;flex:1"><%- t('bot.scenario.' + key + '.description') %></div>
+        <button class="btn sm primary" data-run-scenario="<%= key %>" style="justify-content:center"><%- icon('bolt', 13) %> <%- t('lab.run-dry-run') %></button>
       </div>
     </div>
   <% }); %>
@@ -29,26 +29,26 @@
 
 <div class="card reveal" style="--i:7">
   <div class="card-head">
-    <h2>Verdicts</h2>
-    <span class="sub">Output of the last run</span>
+    <h2><%- t('lab.verdicts') %></h2>
+    <span class="sub"><%- t('lab.output-of-the-last-run') %></span>
     <span class="spacer"></span>
-    <span class="pill" id="labStatus">Idle</span>
+    <span class="pill" id="labStatus"><%- t('lab.idle') %></span>
   </div>
   <div class="card-body" id="labResults">
-    <div class="empty">Run a scenario to see what the engine decides.</div>
+    <div class="empty"><%- t('lab.run-a-scenario-to-see-what-the-engine-de') %></div>
   </div>
 </div>
 
 <div class="card reveal" style="--i:8">
-  <div class="card-head"><h2>Recent dry runs</h2><span class="sub">Stored as cases with the DRY tag</span></div>
+  <div class="card-head"><h2><%- t('lab.recent-dry-runs') %></h2><span class="sub"><%- t('lab.stored-as-cases-with-the-dry-tag') %></span></div>
   <div class="card-body" style="padding-top:6px">
     <table class="table-cards">
-      <thead><tr><th>Case</th><th>Incident</th><th>Module</th><th>Verdict</th><th>When</th></tr></thead>
+      <thead><tr><th><%- t('lab.case') %></th><th><%- t('lab.incident') %></th><th><%- t('lab.module') %></th><th><%- t('lab.verdict') %></th><th><%- t('lab.when') %></th></tr></thead>
       <tbody id="labRecent">
         <% results.forEach(function (c) { %>
-          <tr><td class="mono"><%= c.id %></td><td><%= c.title %></td><td><span class="tag off"><%= c.module %></span></td><td><%= c.action %></td><td style="color:var(--muted)"><%= ago(c.createdAt) %></td></tr>
+          <tr><td class="mono"><%= c.id %></td><td><%- caseTitle(c) %></td><td><span class="tag off"><%= c.module %></span></td><td><%= c.action %></td><td style="color:var(--muted)"><%= ago(c.createdAt) %></td></tr>
         <% }); %>
-        <% if (!results.length) { %><tr id="labEmpty"><td colspan="5" class="empty">No dry runs yet.</td></tr><% } %>
+        <% if (!results.length) { %><tr id="labEmpty"><td colspan="5" class="empty"><%- t('lab.no-dry-runs-yet') %></td></tr><% } %>
       </tbody>
     </table>
   </div>

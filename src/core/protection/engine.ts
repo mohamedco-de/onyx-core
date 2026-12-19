@@ -1,6 +1,22 @@
 import type { Decision, EngineEvent, EngineEventType, GuildConfig, Severity } from '../../types';
+import { translator, type Translate } from '../../i18n';
 import type { Store } from '../../db/store';
 
+
+/** Localised case copy: keeps the key so the dashboard can re-render it in another language. */
+const copy = (
+  t: Translate,
+  titleKey: string,
+  titleVars?: Array<string | number>,
+  detailKey?: string,
+  detailVars?: Array<string | number>,
+): { title: string; titleKey: string; titleVars?: Array<string | number>; detail: string; detailKey?: string; detailVars?: Array<string | number> } => ({
+  title: t(titleKey, titleVars),
+  titleKey,
+  titleVars,
+  detail: detailKey ? t(detailKey, detailVars) : '',
+  ...(detailKey ? { detailKey, detailVars } : {}),
+});
 export const DESTRUCTIVE: EngineEventType[] = [
   'channelDelete',
   'roleDelete',
@@ -218,6 +234,7 @@ export class ProtectionEngine {
   /* -------------------------------------------------------------- anti-nuke */
 
   private antiNuke(event: EngineEvent, guild: GuildConfig, trusted: boolean, now: number): Decision | null {
+    const t = translator(guild.locale);
     const cfg = guild.modules.antinuke;
     const threshold = cfg.thresholds[event.type];
     if (!threshold) return null;
@@ -236,12 +253,16 @@ export class ProtectionEngine {
         module: 'antinuke',
         severity: 'low',
         action: 'alert',
-        title: 'Whitelisted action spike',
-        detail: `${event.actorTag ?? event.actorId ?? 'unknown'} hit ${hits}x ${event.type} in ${humanDuration(threshold.windowMs)} while whitelisted. No punishment applied.`,
+        ...copy(t, 'bot.case.whitelisted-spike.title', undefined, 'bot.case.whitelisted-spike.detail', [
+          event.actorTag ?? event.actorId ?? t('status.unknown'),
+          hits,
+          event.type,
+          humanDuration(threshold.windowMs),
+        ]),
         evidence: [
-          { label: 'Actor', value: event.actorId ?? 'unknown' },
-          { label: 'Type', value: event.type },
-          { label: 'Count', value: `${hits} / ${threshold.count}` },
+          { label: t('bot.field.actor'), value: event.actorId ?? 'unknown' },
+          { label: t('bot.field.type'), value: event.type },
+          { label: t('bot.field.count'), value: `${hits} / ${threshold.count}` },
         ],
       };
     }
@@ -256,17 +277,26 @@ export class ProtectionEngine {
       module: 'antinuke',
       severity: overBurst ? 'critical' : 'high',
       action: punishment,
-      title: overBurst ? 'Nuke pattern detected' : `Mass ${labelFor(event.type)}`,
-      detail: overBurst
-        ? `${event.actorTag ?? event.actorId ?? 'unknown'} performed ${burstHits} destructive actions across ${humanDuration(cfg.burst.windowMs)}.`
-        : `${event.actorTag ?? event.actorId ?? 'unknown'} exceeded the ${event.type} limit: ${hits} in ${humanDuration(threshold.windowMs)}.`,
-      reason: `Onyx Core anti-nuke: ${hits}x ${event.type} within ${humanDuration(threshold.windowMs)}`,
+      ...(overBurst
+        ? copy(t, 'bot.case.nuke-pattern.title', undefined, 'bot.case.nuke-pattern.detail', [
+            event.actorTag ?? event.actorId ?? t('status.unknown'),
+            burstHits,
+            humanDuration(cfg.burst.windowMs),
+          ])
+        : copy(
+            t,
+            'bot.case.mass-action.title',
+            [labelFor(event.type)],
+            'bot.case.mass-action.detail',
+            [event.actorTag ?? event.actorId ?? t('status.unknown'), event.type, hits, humanDuration(threshold.windowMs)],
+          )),
+      reason: t('bot.audit.antinuke', [hits, event.type, humanDuration(threshold.windowMs)]),
       escalate: offence >= 1,
       evidence: [
-        { label: 'Actor', value: event.actorId ?? 'unknown' },
-        { label: 'Trigger', value: `${hits}x ${event.type} / limit ${threshold.count}` },
-        { label: 'Burst', value: `${burstHits} actions / limit ${cfg.burst.count}` },
-        { label: 'Prior offences', value: String(offence) },
+        { label: t('bot.field.actor'), value: event.actorId ?? 'unknown' },
+        { label: t('bot.field.trigger'), value: `${hits}x ${event.type} / limit ${threshold.count}` },
+        { label: t('bot.field.burst'), value: `${burstHits} actions / limit ${cfg.burst.count}` },
+        { label: t('bot.field.prior-offences'), value: String(offence) },
       ],
       meta: {
         actorId: event.actorId,
@@ -281,6 +311,7 @@ export class ProtectionEngine {
   /* -------------------------------------------------------------- anti-raid */
 
   private antiRaid(event: EngineEvent, guild: GuildConfig, trusted: boolean, now: number): Decision | null {
+    const t = translator(guild.locale);
     const cfg = guild.modules.antiraid;
     const key = `${event.guildId}|joins`;
     const joins = this.joins.hit(key, now, cfg.joinRate.windowMs);
@@ -309,14 +340,16 @@ export class ProtectionEngine {
         module: 'antiraid',
         severity: 'critical',
         action: cfg.lockdown ? 'lockdown' : 'alert',
-        title: 'Raid detected',
-        detail: `${joins} joins in ${humanDuration(cfg.joinRate.windowMs)}. Lockdown engaged${cfg.lockdown ? ' and new joins are being removed' : ''}.`,
-        reason: `Onyx Core anti-raid: ${joins} joins in ${humanDuration(cfg.joinRate.windowMs)}`,
+        ...copy(t, 'bot.case.raid.title', undefined, cfg.lockdown ? 'bot.case.raid.detail-lockdown' : 'bot.case.raid.detail', [
+          joins,
+          humanDuration(cfg.joinRate.windowMs),
+        ]),
+        reason: t('bot.audit.antiraid', [joins, humanDuration(cfg.joinRate.windowMs)]),
         evidence: [
-          { label: 'Join rate', value: `${joins} / ${cfg.joinRate.windowMs / 1000}s` },
-          { label: 'Trigger member', value: event.actorTag ?? event.actorId ?? 'unknown' },
-          { label: 'Account age', value: accountAgeDays === null ? 'unknown' : `${accountAgeDays}d` },
-          { label: 'Lockdown', value: cfg.lockdown ? 'engaged' : 'off' },
+          { label: t('bot.field.join-rate'), value: `${joins} / ${cfg.joinRate.windowMs / 1000}s` },
+          { label: t('bot.field.trigger-member'), value: event.actorTag ?? event.actorId ?? 'unknown' },
+          { label: t('bot.field.account-age'), value: accountAgeDays === null ? 'unknown' : `${accountAgeDays}d` },
+          { label: t('bot.field.lockdown'), value: cfg.lockdown ? 'engaged' : 'off' },
         ],
         meta: { actorId: event.actorId, joinCount: joins, raid: true },
       };
@@ -326,16 +359,23 @@ export class ProtectionEngine {
       module: 'antiraid',
       severity: activeRaid ? 'high' : 'medium',
       action: cfg.punishment,
-      title: activeRaid ? 'Raid join removed' : 'New account blocked',
-      detail: activeRaid
-        ? `${event.actorTag ?? event.actorId ?? 'unknown'} joined during an active raid.`
-        : `${event.actorTag ?? event.actorId ?? 'unknown'} joined with a ${accountAgeDays}-day-old account (minimum ${cfg.minAccountAgeDays}).`,
+      ...(activeRaid
+        ? copy(t, 'bot.case.raid-join.title', undefined, 'bot.case.raid-join.detail', [
+            event.actorTag ?? event.actorId ?? t('status.unknown'),
+          ])
+        : copy(
+            t,
+            'bot.case.new-account.title',
+            undefined,
+            'bot.case.new-account.detail',
+            [event.actorTag ?? event.actorId ?? t('status.unknown'), accountAgeDays ?? 0, cfg.minAccountAgeDays],
+          )),
       reason: activeRaid
-        ? 'Onyx Core anti-raid: join during lockdown'
-        : `Onyx Core anti-raid: account younger than ${cfg.minAccountAgeDays} days`,
+        ? t('bot.audit.antiraid-lockdown')
+        : t('bot.audit.antiraid-age', [cfg.minAccountAgeDays]),
       evidence: [
-        { label: 'Member', value: event.actorId ?? 'unknown' },
-        { label: 'Account age', value: accountAgeDays === null ? 'unknown' : `${accountAgeDays}d` },
+        { label: t('bot.field.member'), value: event.actorId ?? 'unknown' },
+        { label: t('bot.field.account-age'), value: accountAgeDays === null ? 'unknown' : `${accountAgeDays}d` },
         { label: 'Raid mode', value: activeRaid ? 'active' : 'inactive' },
       ],
       meta: { actorId: event.actorId, raid: activeRaid, accountAgeDays },
@@ -345,6 +385,7 @@ export class ProtectionEngine {
   /* -------------------------------------------------------------- anti-spam */
 
   private antiSpam(event: EngineEvent, guild: GuildConfig, now: number): Decision | null {
+    const t = translator(guild.locale);
     const cfg = guild.modules.antispam;
     const content = String(event.meta?.content ?? '');
     const key = `${event.guildId}|msg|${event.actorId ?? 'unknown'}`;
@@ -362,9 +403,9 @@ export class ProtectionEngine {
     const mentions = event.meta?.mentions ?? 0;
 
     const reasons: string[] = [];
-    if (rate > cfg.rate.count) reasons.push(`${rate} messages in ${humanDuration(cfg.rate.windowMs)}`);
-    if (duplicate.count >= cfg.duplicate.count) reasons.push(`${duplicate.count} duplicate messages`);
-    if (mentions >= cfg.mentionLimit) reasons.push(`${mentions} mentions`);
+    if (rate > cfg.rate.count) reasons.push(t('bot.reason.rate', [rate, humanDuration(cfg.rate.windowMs)]));
+    if (duplicate.count >= cfg.duplicate.count) reasons.push(t('bot.reason.duplicates', [duplicate.count]));
+    if (mentions >= cfg.mentionLimit) reasons.push(t('bot.reason.mentions', [mentions]));
     if (!reasons.length) return null;
 
     const offence = this.priorOffences(event.guildId, event.actorId);
@@ -376,14 +417,16 @@ export class ProtectionEngine {
       severity: offence >= cfg.escalateAfter ? 'high' : 'medium',
       action,
       timeoutMs: action === 'timeout' ? cfg.timeoutMinutes * 60000 : undefined,
-      title: 'Spam blocked',
-      detail: `${event.actorTag ?? event.actorId ?? 'unknown'}: ${reasons.join(', ')}.`,
-      reason: `Onyx Core anti-spam: ${reasons.join(', ')}`,
+      ...copy(t, 'bot.case.spam.title', undefined, 'bot.case.spam.detail', [
+        event.actorTag ?? event.actorId ?? t('status.unknown'),
+        reasons.join(', '),
+      ]),
+      reason: t('bot.audit.antispam', [reasons.join(', ')]),
       evidence: [
-        { label: 'Member', value: event.actorId ?? 'unknown' },
-        { label: 'Messages', value: `${rate} / ${cfg.rate.count} per ${humanDuration(cfg.rate.windowMs)}` },
-        { label: 'Duplicates', value: String(duplicate.count) },
-        { label: 'Mentions', value: String(mentions) },
+        { label: t('bot.field.member'), value: event.actorId ?? 'unknown' },
+        { label: t('bot.field.messages'), value: `${rate} / ${cfg.rate.count} per ${humanDuration(cfg.rate.windowMs)}` },
+        { label: t('bot.field.duplicates'), value: String(duplicate.count) },
+        { label: t('bot.field.mentions'), value: String(mentions) },
       ],
       meta: { actorId: event.actorId, channelId: event.meta?.channelId, preview: content.slice(0, 180) },
     };
@@ -392,13 +435,14 @@ export class ProtectionEngine {
   /* ----------------------------------------------------------------- automod */
 
   private autoMod(event: EngineEvent, guild: GuildConfig): Decision | null {
+    const t = translator(guild.locale);
     const cfg = guild.modules.automod;
     const filters = cfg.filters;
     const content = String(event.meta?.content ?? '');
     const reasons: string[] = [];
     let severity: Severity = 'medium';
     let action: Decision['action'] = cfg.punishment === 'timeout' ? 'timeout' : 'delete-message';
-    const evidence = [{ label: 'Member', value: event.actorId ?? 'unknown' }];
+    const evidence = [{ label: t('bot.field.member'), value: event.actorId ?? 'unknown' }];
 
     if (filters.badwords.enabled && filters.badwords.words.length) {
       const hit = filters.badwords.words.find((word) => {
@@ -407,8 +451,8 @@ export class ProtectionEngine {
         return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}([^\\p{L}\\p{N}]|$)`, 'iu').test(content);
       });
       if (hit) {
-        reasons.push(`blocked word "${hit}"`);
-        evidence.push({ label: 'Filter', value: 'bad words' });
+        reasons.push(t('bot.reason.blocked-word', [hit]));
+        evidence.push({ label: t('bot.field.filter'), value: 'bad words' });
         if (filters.badwords.action === 'timeout') action = 'timeout';
       }
     }
@@ -419,7 +463,7 @@ export class ProtectionEngine {
       if (letters.length >= filters.caps.minLength) {
         const ratio = Math.round((upper.length / letters.length) * 100);
         if (ratio >= filters.caps.percent) {
-          reasons.push(`${ratio}% caps`);
+          reasons.push(t('bot.reason.caps', [ratio]));
           evidence.push({ label: 'Caps', value: `${ratio}% of ${letters.length} letters` });
         }
       }
@@ -430,8 +474,8 @@ export class ProtectionEngine {
       const unicode = (content.match(/\p{Extended_Pictographic}/gu) ?? []).length;
       const total = custom + unicode;
       if (total > filters.emojis.max) {
-        reasons.push(`${total} emojis`);
-        evidence.push({ label: 'Emojis', value: `${total} / ${filters.emojis.max}` });
+        reasons.push(t('bot.reason.emojis', [total]));
+        evidence.push({ label: t('bot.field.emojis'), value: `${total} / ${filters.emojis.max}` });
         severity = 'low';
       }
     }
@@ -439,8 +483,8 @@ export class ProtectionEngine {
     if (filters.newlines.enabled) {
       const breaks = (content.match(/\n/g) ?? []).length;
       if (breaks > filters.newlines.max) {
-        reasons.push(`${breaks} line breaks`);
-        evidence.push({ label: 'Newlines', value: `${breaks} / ${filters.newlines.max}` });
+        reasons.push(t('bot.reason.line-breaks', [breaks]));
+        evidence.push({ label: t('bot.field.newlines'), value: `${breaks} / ${filters.newlines.max}` });
         severity = 'low';
       }
     }
@@ -448,15 +492,15 @@ export class ProtectionEngine {
     if (filters.links.enabled) {
       const invite = content.match(INVITE_RE);
       if (invite && filters.links.blockInvites) {
-        reasons.push('Discord invite');
-        evidence.push({ label: 'Invite', value: invite[1] ?? '' });
+        reasons.push(t('bot.reason.invite'));
+        evidence.push({ label: t('bot.field.invite'), value: invite[1] ?? '' });
       } else if (filters.links.blockLinks) {
         const links = [...content.matchAll(HOST_RE)].map((match) => (match[1] ?? '').toLowerCase());
         const allowed = filters.links.allowlist.map((host) => host.toLowerCase());
         const blocked = links.find((host) => !allowed.some((entry) => host === entry || host.endsWith(`.${entry}`)));
         if (blocked) {
-          reasons.push(`link to ${blocked}`);
-          evidence.push({ label: 'Host', value: blocked });
+          reasons.push(t('bot.reason.link', [blocked]));
+          evidence.push({ label: t('bot.field.host'), value: blocked });
         }
       }
     }
@@ -465,8 +509,8 @@ export class ProtectionEngine {
       const hosts = [...content.matchAll(HOST_RE)].map((match) => (match[1] ?? '').toLowerCase());
       const scam = hosts.find((host) => isPhishing(host, filters.phishing.domains));
       if (scam) {
-        reasons.push(`phishing link ${scam}`);
-        evidence.push({ label: 'Phishing host', value: scam });
+        reasons.push(t('bot.reason.phishing', [scam]));
+        evidence.push({ label: t('bot.field.phishing-host'), value: scam });
         severity = 'critical';
         if (filters.phishing.action !== 'delete') action = 'timeout';
       }
@@ -479,9 +523,11 @@ export class ProtectionEngine {
       severity,
       action,
       timeoutMs: action === 'timeout' ? cfg.timeoutMinutes * 60000 : undefined,
-      title: 'AutoMod blocked a message',
-      detail: `${event.actorTag ?? event.actorId ?? 'unknown'}: ${reasons.join(', ')}.`,
-      reason: `Onyx Core AutoMod: ${reasons.join(', ')}`,
+      ...copy(t, 'bot.case.automod.title', undefined, 'bot.case.automod.detail', [
+        event.actorTag ?? event.actorId ?? t('status.unknown'),
+        reasons.join(', '),
+      ]),
+      reason: t('bot.audit.automod', [reasons.join(', ')]),
       evidence,
       meta: { actorId: event.actorId, channelId: event.meta?.channelId, preview: content.slice(0, 180) },
     };
@@ -490,6 +536,7 @@ export class ProtectionEngine {
   /* ------------------------------------------------------------ mass delete */
 
   private massDelete(event: EngineEvent, guild: GuildConfig, now: number): Decision | null {
+    const t = translator(guild.locale);
     const cfg = guild.modules.massdelete;
     const key = `${event.guildId}|del|${event.actorId ?? 'unknown'}`;
     const hits = this.actions.hit(key, now, cfg.windowMs);
@@ -500,12 +547,15 @@ export class ProtectionEngine {
       severity: 'high',
       action: cfg.punishment,
       timeoutMs: cfg.timeoutMinutes * 60000,
-      title: 'Mass message deletion',
-      detail: `${event.actorTag ?? event.actorId ?? 'unknown'} deleted ${hits} messages in ${humanDuration(cfg.windowMs)}.`,
-      reason: `Onyx Core mass-delete: ${hits} deletions in ${humanDuration(cfg.windowMs)}`,
+      ...copy(t, 'bot.case.massdelete.title', undefined, 'bot.case.massdelete.detail', [
+        event.actorTag ?? event.actorId ?? t('status.unknown'),
+        hits,
+        humanDuration(cfg.windowMs),
+      ]),
+      reason: t('bot.audit.massdelete', [hits, humanDuration(cfg.windowMs)]),
       evidence: [
-        { label: 'Actor', value: event.actorId ?? 'unknown' },
-        { label: 'Deletions', value: `${hits} / ${cfg.count}` },
+        { label: t('bot.field.actor'), value: event.actorId ?? 'unknown' },
+        { label: t('bot.field.deletions'), value: `${hits} / ${cfg.count}` },
       ],
       meta: { actorId: event.actorId, channelId: event.meta?.channelId },
     };
@@ -514,17 +564,21 @@ export class ProtectionEngine {
   /* ---------------------------------------------------------- webhook guard */
 
   private webhookGuard(event: EngineEvent, guild: GuildConfig): Decision {
+    const t = translator(guild.locale);
     return {
       module: 'webhookguard',
       severity: 'high',
       action: guild.modules.webhookguard.action === 'delete' ? 'delete-webhook' : 'alert',
-      title: 'Webhook created by unauthorised member',
-      detail: `${event.actorTag ?? event.actorId ?? 'unknown'} created webhook "${event.meta?.name ?? 'unnamed'}" in ${event.meta?.channelName ?? 'a channel'}.`,
-      reason: 'Onyx Core webhook guard: webhook created outside the whitelist',
+      ...copy(t, 'bot.case.webhook.title', undefined, 'bot.case.webhook.detail', [
+        event.actorTag ?? event.actorId ?? t('status.unknown'),
+        event.meta?.name ?? t('bot.value.unnamed'),
+        event.meta?.channelName ?? t('bot.value.a-channel'),
+      ]),
+      reason: t('bot.audit.webhookguard'),
       evidence: [
-        { label: 'Actor', value: event.actorId ?? 'unknown' },
-        { label: 'Webhook', value: event.meta?.webhookId ?? 'unknown' },
-        { label: 'Channel', value: event.meta?.channelName ?? 'unknown' },
+        { label: t('bot.field.actor'), value: event.actorId ?? 'unknown' },
+        { label: t('bot.field.webhook'), value: event.meta?.webhookId ?? 'unknown' },
+        { label: t('bot.field.channel'), value: event.meta?.channelName ?? 'unknown' },
       ],
       meta: { actorId: event.actorId, webhookId: event.meta?.webhookId },
     };
@@ -533,16 +587,19 @@ export class ProtectionEngine {
   /* -------------------------------------------------------------- bot guard */
 
   private botGuard(event: EngineEvent, guild: GuildConfig): Decision {
+    const t = translator(guild.locale);
     return {
       module: 'botguard',
       severity: 'high',
       action: guild.modules.botguard.action === 'kick' ? 'kick' : 'alert',
-      title: 'Unauthorised bot added',
-      detail: `${event.meta?.adderId ?? 'An account'} added bot ${event.meta?.botTag ?? event.actorTag ?? 'unknown'}.`,
-      reason: 'Onyx Core bot guard: bot added outside the whitelist',
+      ...copy(t, 'bot.case.botguard.title', undefined, 'bot.case.botguard.detail', [
+        event.meta?.adderId ?? t('bot.value.an-account'),
+        event.meta?.botTag ?? event.actorTag ?? t('status.unknown'),
+      ]),
+      reason: t('bot.audit.botguard'),
       evidence: [
-        { label: 'Added by', value: event.meta?.adderId ?? 'unknown' },
-        { label: 'Bot', value: event.meta?.botTag ?? event.actorId ?? 'unknown' },
+        { label: t('bot.field.added-by'), value: event.meta?.adderId ?? 'unknown' },
+        { label: t('bot.field.bot'), value: event.meta?.botTag ?? event.actorId ?? 'unknown' },
       ],
       meta: { actorId: event.actorId, targetId: event.actorId, botId: event.actorId ?? undefined },
     };

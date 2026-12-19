@@ -3,10 +3,12 @@ import express, { type NextFunction, type Request, type Response, type Router } 
 import session from 'express-session';
 
 import config from '../config';
+import { normalizeLang, textDir, translator } from '../i18n';
+import enKeys from '../i18n/en.json';
 import { icon } from './icons';
 import { FileStore } from './session-store';
 import * as auth from './auth';
-import { MODULE_META, moduleList, postureLabel, protectionScore } from '../core/insights';
+import { MODULE_META, moduleList, moduleMeta, postureKey, protectionScore } from '../core/insights';
 import { SCENARIOS, runScenario } from '../core/protection/scenarios';
 import { deployNativeRules, rulesFor } from '../core/protection/native-automod';
 import { scoped } from '../logger';
@@ -127,10 +129,22 @@ export function createServer(deps: ServerDeps): express.Express {
   app.locals.clock = clock;
   app.locals.initials = initials;
   app.locals.demo = config.demo;
-  app.locals.moduleMeta = MODULE_META;
 
   app.use((req, res, next) => {
     if (config.demo && demoUser && !req.session.user) req.session.user = demoUser;
+    const lang = normalizeLang(req.session.lang);
+    res.locals.lang = lang;
+    res.locals.dir = textDir(lang);
+    const t = translator(lang);
+    res.locals.t = t;
+    const strings: Record<string, string> = {};
+    for (const key of Object.keys(enKeys)) {
+      if (key.startsWith('client.') || key.startsWith('api.') || key.startsWith('status.')) strings[key] = t(key);
+    }
+    res.locals.clientStrings = strings;
+    res.locals.moduleMeta = moduleMeta(lang);
+    res.locals.caseTitle = (record: { title: string; titleKey?: string; titleVars?: Array<string | number> }) =>
+      record.titleKey ? t(record.titleKey, record.titleVars) : record.title;
     res.locals.user = req.session.user ?? null;
     res.locals.path = req.path;
     res.locals.title = 'Onyx Core';
@@ -206,6 +220,9 @@ export function createServer(deps: ServerDeps): express.Express {
 
   /* ------------------------------------------------------------- middleware */
 
+  const tt = (res: Response, key: string, vars?: Array<string | number | null | undefined>): string =>
+    (res.locals.t as (k: string, v?: Array<string | number | null | undefined>) => string)(key, vars);
+
   const requireAuth = (req: Request, res: Response, next: NextFunction): void => {
     if (!req.session.user) {
       res.redirect('/');
@@ -235,6 +252,13 @@ export function createServer(deps: ServerDeps): express.Express {
     }
     req.guildCfg = cfg;
     res.locals.guild = cfg;
+    const lang = normalizeLang(cfg.locale);
+    res.locals.lang = lang;
+    res.locals.dir = textDir(lang);
+    res.locals.t = translator(lang);
+    res.locals.moduleMeta = moduleMeta(lang);
+    res.locals.caseTitle = (record: { title: string; titleKey?: string; titleVars?: Array<string | number> }) =>
+      translator(lang)(record.titleKey ?? '', record.titleVars) || record.title;
     next();
   };
 
@@ -254,9 +278,19 @@ export function createServer(deps: ServerDeps): express.Express {
     const cfg = store.getGuild(guildId) as GuildConfig;
     const stats = store.stats(guildId, 24 * 60 * 60 * 1000);
     stats.score = protectionScore(cfg, stats);
-    stats.posture = postureLabel(stats.score);
-    return { cfg, stats, modules: moduleList(cfg) };
+    stats.posture = postureKey(stats.score);
+    return { cfg, stats, modules: moduleList(cfg, cfg.locale) };
   };
+
+  // language switch: /language/ar?next=/app/123&guild=123
+  app.get('/language/:lang', (req, res) => {
+    const lang = normalizeLang(req.params.lang);
+    req.session.lang = lang;
+    const guildId = typeof req.query.guild === 'string' ? req.query.guild : '';
+    if (guildId && store.getGuild(guildId)) store.upsertGuild(guildId, { locale: lang } as never);
+    const next = typeof req.query.next === 'string' && req.query.next.startsWith('/') ? req.query.next : '/app';
+    res.redirect(next);
+  });
 
   /* -------------------------------------------------------------- dashboard */
 
@@ -461,7 +495,7 @@ export function createServer(deps: ServerDeps): express.Express {
   const api = express.Router();
   api.use((req: Request, res: Response, next: NextFunction) => {
     if (!req.session.user) {
-      res.status(401).json({ error: 'not signed in' });
+      res.status(401).json({ error: tt(res, 'api.not-signed-in') });
       return;
     }
     next();
@@ -470,11 +504,11 @@ export function createServer(deps: ServerDeps): express.Express {
   const apiGuild = (req: GuildRequest, res: Response, next: NextFunction): void => {
     const cfg = store.getGuild(req.params.guildId as string);
     if (!cfg) {
-      res.status(404).json({ error: 'unknown guild' });
+      res.status(404).json({ error: tt(res, 'api.unknown-guild') });
       return;
     }
     if (!auth.canManage(req.session.user, cfg.id, cfg)) {
-      res.status(403).json({ error: 'no access' });
+      res.status(403).json({ error: tt(res, 'api.no-access') });
       return;
     }
     req.guildCfg = cfg;
@@ -488,7 +522,7 @@ export function createServer(deps: ServerDeps): express.Express {
       patch?: Record<string, unknown>;
     };
     if (!key || !MODULE_META[key]) {
-      res.status(400).json({ error: 'unknown module' });
+      res.status(400).json({ error: tt(res, 'api.unknown-module') });
       return;
     }
     const update: Record<string, unknown> = { ...(patch ?? {}) };
@@ -508,7 +542,7 @@ export function createServer(deps: ServerDeps): express.Express {
   api.post('/guilds/:guildId/whitelist', apiGuild, (req: GuildRequest, res) => {
     const { userId, tag, note } = (req.body ?? {}) as { userId?: string; tag?: string; note?: string };
     if (!/^\d{5,25}$/.test(String(userId ?? ''))) {
-      res.status(400).json({ error: 'Enter a valid Discord user ID.' });
+      res.status(400).json({ error: tt(res, 'api.bad-user-id') });
       return;
     }
     const result = store.addWhitelist(req.params.guildId as string, {
@@ -518,7 +552,7 @@ export function createServer(deps: ServerDeps): express.Express {
       addedBy: req.session.user?.username ?? null,
     });
     if (!result.ok) {
-      res.status(409).json({ error: 'That account is already whitelisted.' });
+      res.status(409).json({ error: tt(res, 'api.already-whitelisted') });
       return;
     }
     store.addEvent({
@@ -533,7 +567,7 @@ export function createServer(deps: ServerDeps): express.Express {
   api.delete('/guilds/:guildId/whitelist/:userId', apiGuild, (req: GuildRequest, res) => {
     const result = store.removeWhitelist(req.params.guildId as string, req.params.userId as string);
     if (!result.ok) {
-      res.status(404).json({ error: 'Not on the whitelist.' });
+      res.status(404).json({ error: tt(res, 'api.not-whitelisted') });
       return;
     }
     store.addEvent({
@@ -646,12 +680,12 @@ export function createServer(deps: ServerDeps): express.Express {
 
   api.post('/admin/guilds/:guildId/enabled', (req: Request, res) => {
     if (!req.session.user?.isAdmin) {
-      res.status(403).json({ error: 'admins only' });
+      res.status(403).json({ error: tt(res, 'api.admins-only') });
       return;
     }
     const cfg = store.getGuild(req.params.guildId as string);
     if (!cfg) {
-      res.status(404).json({ error: 'unknown guild' });
+      res.status(404).json({ error: tt(res, 'api.unknown-guild') });
       return;
     }
     const enabled = Boolean((req.body as { enabled?: boolean } | undefined)?.enabled);
@@ -668,11 +702,11 @@ export function createServer(deps: ServerDeps): express.Express {
   api.post('/cases/:caseId/resolve', (req: Request, res) => {
     const record = store.getCase(req.params.caseId as string);
     if (!record) {
-      res.status(404).json({ error: 'unknown case' });
+      res.status(404).json({ error: tt(res, 'api.unknown-case') });
       return;
     }
     if (!auth.canManage(req.session.user, record.guildId, store.getGuild(record.guildId))) {
-      res.status(403).json({ error: 'no access' });
+      res.status(403).json({ error: tt(res, 'api.no-access') });
       return;
     }
     res.json({ ok: true, case: store.updateCase(record.id, { status: 'resolved' }) });
@@ -681,7 +715,7 @@ export function createServer(deps: ServerDeps): express.Express {
   api.post('/guilds/:guildId/simulate', apiGuild, (req: GuildRequest, res) => {
     const key = (req.body as { scenario?: string } | undefined)?.scenario;
     if (!key || !SCENARIOS[key]) {
-      res.status(400).json({ error: 'unknown scenario' });
+      res.status(400).json({ error: tt(res, 'api.unknown-scenario') });
       return;
     }
     const result = runScenario(store, req.params.guildId as string, key);
