@@ -1,5 +1,6 @@
 import ar from './ar.json';
 import en from './en.json';
+import config from '../config';
 
 export type Lang = 'en' | 'ar';
 
@@ -31,8 +32,8 @@ export function translator(lang: Lang): Translate {
 }
 
 export function normalizeLang(value: unknown): Lang {
-  // the dashboard opens in Arabic; English is an explicit choice
-  return value === 'en' ? 'en' : 'ar';
+  // anything that is not an explicit choice falls back to the configured default
+  return value === 'en' ? 'en' : value === 'ar' ? 'ar' : config.defaultLang;
 }
 
 export function textDir(lang: Lang): 'ltr' | 'rtl' {

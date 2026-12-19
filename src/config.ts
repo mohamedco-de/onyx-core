@@ -40,7 +40,7 @@ export interface AppConfig {
 const config: AppConfig = {
   demo: bool(process.env.ONYX_DEMO, false),
   // what a visitor with no session sees, link-preview crawlers included
-  defaultLang: process.env.DEFAULT_LANG === 'en' ? ('en' as const) : ('ar' as const),
+  defaultLang: process.env.DEFAULT_LANG === 'ar' ? ('ar' as const) : ('en' as const),
   port,
   baseUrl: (process.env.BASE_URL ?? `http://localhost:${port}`).replace(/\/$/, ''),
   sessionSecret: process.env.SESSION_SECRET ?? 'onyx-core-local-session-secret',

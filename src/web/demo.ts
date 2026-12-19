@@ -2,9 +2,9 @@ import type { CaseRecord, SessionUser } from '../types';
 import type { Store } from '../db/store';
 
 export const DEMO_USER: SessionUser = {
-  id: '1251047404636078112',
-  username: 'Mohamed',
-  handle: 'mohamed',
+  id: '100000000000000001',
+  username: 'Demo Owner',
+  handle: 'demo',
   avatar: null,
   isAdmin: true,
   guilds: [
@@ -153,7 +153,7 @@ const CASES: DemoCase[] = [
   {
     hoursAgo: 18.2, module: 'antinuke', severity: 'low', title: 'Whitelisted action spike',
     detail: 'Owner deleted 3 channels during a restructure. Logged, not punished.',
-    actorId: '1251047404636078112', actorTag: 'mohamed', action: 'alert', status: 'resolved',
+    actorId: '100000000000000001', actorTag: 'demo-user', action: 'alert', status: 'resolved',
     evidence: [{ label: 'Count', value: '3 / 3' }],
   },
   {

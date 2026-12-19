@@ -2,12 +2,12 @@
 
 Target: a Debian/Ubuntu server with root SSH, nginx and a domain pointed at it.
 
-1. Point the DNS record at the server (`onyx.capy-hub.space` A record, DNS only — the
+1. Point the DNS record at the server (`onyx.example.com` A record, DNS only — the
    certificate is issued on the box, so the record must not be proxied during setup).
 2. From the repo root on the server:
 
    ```bash
-   DOMAIN=onyx.capy-hub.space bash deploy/install.sh
+   DOMAIN=onyx.example.com bash deploy/install.sh
    ```
 
    The script installs Node 22 if needed, creates the `onyx` system user, copies the
@@ -23,7 +23,7 @@ Target: a Debian/Ubuntu server with root SSH, nginx and a domain pointed at it.
    | `OWNER_IDS` | Discord user IDs that get the operator panel, comma separated |
 
 4. Redirect URI in the developer portal must be exactly
-   `https://onyx.capy-hub.space/auth/callback`.
+   `https://onyx.example.com/auth/callback`.
 
 Updates: pull the new code into the repo directory and re-run the script. `.env` and
 `data/` are kept.

@@ -1,16 +1,19 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["ES2022"],
-    "module": "node16",
-    "moduleResolution": "node16",
     "rootDir": ".",
     "outDir": "dist-test",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "types": ["node"]
+    "sourceMap": false,
+    "declaration": false,
+    "types": [
+      "node"
+    ]
   },
-  "include": ["test/**/*.ts", "src/**/*.ts"],
-  "exclude": ["src/web/client/**"]
+  "include": [
+    "test/**/*.ts",
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "src/web/client/**"
+  ],
+  "extends": "./tsconfig.json"
 }

@@ -2,7 +2,7 @@
   "name": "onyx-core",
   "version": "1.0.0",
   "private": true,
-  "description": "Onyx Core — Discord server protection: anti-nuke, anti-raid, anti-spam, AutoMod, with a web dashboard and admin panel.",
+  "description": "Onyx Core \u2014 Discord server protection: anti-nuke, anti-raid, anti-spam, AutoMod, with a web dashboard and admin panel.",
   "main": "dist/index.js",
   "scripts": {
     "build": "npm run build:server && npm run build:client && tsx scripts/build-assets.ts",
@@ -15,9 +15,11 @@
     "test": "tsc -p tsconfig.test.json && node --test \"dist-test/test/*.test.js\"",
     "shots": "tsx scripts/screenshots.ts"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "author": "Mohamed",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "dependencies": {
     "discord.js": "^14.16.3",
     "dotenv": "^16.4.5",
@@ -33,5 +35,23 @@
     "playwright-core": "^1.49.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mohamedco-de/onyx-core.git"
+  },
+  "homepage": "https://github.com/mohamedco-de/onyx-core#readme",
+  "bugs": {
+    "url": "https://github.com/mohamedco-de/onyx-core/issues"
+  },
+  "keywords": [
+    "discord",
+    "discord-bot",
+    "anti-nuke",
+    "anti-raid",
+    "automod",
+    "moderation",
+    "dashboard",
+    "typescript"
+  ]
 }

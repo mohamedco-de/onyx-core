@@ -1,3 +1,4 @@
+import './setup-env';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,7 +18,7 @@ const BAD = '100000000000000003';
 
 function makeStore(): Store {
   const store = new Store(tmpFile('store.json'));
-  store.ensureGuild(GUILD, { name: 'Test', ownerId: OWNER, memberCount: 100 });
+  store.ensureGuild(GUILD, { name: 'Test', ownerId: OWNER, memberCount: 100, locale: 'en' });
   return store;
 }
 

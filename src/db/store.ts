@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
+import config from '../config';
 import type {
   ActivityEvent,
   AdminAction,
@@ -252,7 +253,7 @@ export class Store extends EventEmitter {
       icon: extra.icon ?? null,
       ownerId: extra.ownerId ?? null,
       memberCount: extra.memberCount ?? 0,
-      locale: extra.locale ?? 'ar',
+      locale: extra.locale ?? config.defaultLang,
       enabled: true,
       modules: clone(DEFAULT_MODULES),
       whitelist: [],

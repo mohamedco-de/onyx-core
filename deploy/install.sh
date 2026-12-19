@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Onyx Core — install/update on a Debian or Ubuntu server.
-# Usage:  DOMAIN=onyx.capy-hub.space bash deploy/install.sh
+# Usage:  DOMAIN=onyx.example.com bash deploy/install.sh
 # Re-running it is safe: it updates the app, keeps .env and data/.
 set -euo pipefail
 
-DOMAIN="${DOMAIN:-onyx.capy-hub.space}"
+DOMAIN="${DOMAIN:-onyx.example.com}"
 PORT="${PORT:-4030}"
 APP_DIR="${APP_DIR:-/opt/onyx-core}"
 APP_USER="${APP_USER:-onyx}"
@@ -78,7 +78,7 @@ log "nginx"
 if ! command -v nginx >/dev/null 2>&1; then
   apt-get install -y nginx
 fi
-sed "s/onyx\.capy-hub\.space/$DOMAIN/g" "$APP_DIR/deploy/nginx-onyx.conf" > "/etc/nginx/sites-available/$DOMAIN.conf"
+sed "s/onyx\.example\.com/$DOMAIN/g" "$APP_DIR/deploy/nginx-onyx.conf" > "/etc/nginx/sites-available/$DOMAIN.conf"
 ln -sf "/etc/nginx/sites-available/$DOMAIN.conf" "/etc/nginx/sites-enabled/$DOMAIN.conf"
 nginx -t
 systemctl reload nginx
