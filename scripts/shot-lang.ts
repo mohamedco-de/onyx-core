@@ -42,13 +42,25 @@ async function run(): Promise<void> {
       await page.screenshot({ path: `${OUT}/${name}-${lang}.png` });
       console.log('shot', `${name}-${lang}`);
     }
-    // phone width for the two pages that carry the most layout
+    // phone widths: the pages that carry the most layout
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const [name, url] of [['overview', `/app/${GUILD}`], ['cases', `/app/${GUILD}/cases`]] as Array<[string, string]>) {
+    for (const [name, url] of [
+      ['overview', `/app/${GUILD}`],
+      ['cases', `/app/${GUILD}/cases`],
+      ['modules', `/app/${GUILD}/modules`],
+      ['settings', `/app/${GUILD}/settings`],
+    ] as Array<[string, string]>) {
       await page.goto(`${BASE}${url}`, { waitUntil: 'domcontentloaded' });
       await settle(page);
       await page.screenshot({ path: `${OUT}/${name}-${lang}-390.png` });
       console.log('shot', `${name}-${lang}-390`);
+    }
+    await page.setViewportSize({ width: 360, height: 800 });
+    for (const [name, url] of [['overview', `/app/${GUILD}`], ['cases', `/app/${GUILD}/cases`]] as Array<[string, string]>) {
+      await page.goto(`${BASE}${url}`, { waitUntil: 'domcontentloaded' });
+      await settle(page);
+      await page.screenshot({ path: `${OUT}/${name}-${lang}-360.png` });
+      console.log('shot', `${name}-${lang}-360`);
     }
     await context.close();
   }
