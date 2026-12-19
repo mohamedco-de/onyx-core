@@ -194,7 +194,7 @@ export function seed(store: Store): SessionUser {
     name: 'Onyx Labs',
     ownerId: DEMO_USER.id,
     memberCount: 4820,
-    locale: 'en',
+    locale: 'ar',
   });
   store.ensureGuild('1180000000000000002', { name: 'Capy Hub', ownerId: DEMO_USER.id, memberCount: 11240 });
   const third = store.ensureGuild('1180000000000000003', { name: 'Nebula Market', memberCount: 2180 });

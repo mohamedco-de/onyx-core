@@ -27,15 +27,34 @@ const initials = (name = ''): string =>
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('');
 
-function ago(iso: string): string {
+const caseTitleFor = (
+  t: (key: string, vars?: Array<string | number | null | undefined>) => string,
+  record: { title: string; titleKey?: string; titleVars?: Array<string | number> },
+): string => {
+  if (record.titleKey) return t(record.titleKey, record.titleVars);
+  const key = `bot.case.en.${slugOf(record.title)}`;
+  const out = t(key);
+  return out === key ? record.title : out;
+};
+
+const slugOf = (value: string): string =>
+  String(value)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+function agoIn(lang: 'en' | 'ar', iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.round(diff / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
+  const t = translator(lang);
+  if (mins < 1) return t('time.just-now');
+  if (mins < 60) return t('time.minutes', [mins]);
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.round(hours / 24)}d ago`;
+  if (hours < 24) return t('time.hours', [hours]);
+  return t('time.days', [Math.round(hours / 24)]);
 }
+
+const ago = (iso: string): string => agoIn('en', iso);
 
 const clock = (iso: string): string => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
@@ -141,10 +160,19 @@ export function createServer(deps: ServerDeps): express.Express {
     for (const key of Object.keys(enKeys)) {
       if (key.startsWith('client.') || key.startsWith('api.') || key.startsWith('status.')) strings[key] = t(key);
     }
+    res.locals.ago = (iso: string) => agoIn(lang, iso);
     res.locals.clientStrings = strings;
     res.locals.moduleMeta = moduleMeta(lang);
     res.locals.caseTitle = (record: { title: string; titleKey?: string; titleVars?: Array<string | number> }) =>
-      record.titleKey ? t(record.titleKey, record.titleVars) : record.title;
+      caseTitleFor(t, record);
+    res.locals.caseValue = (group: string, value: string): string => {
+      const slug = slugOf(value);
+      for (const key of [`${group}.${slug}`, `${group}.${slug}.label`]) {
+        const out = t(key);
+        if (out !== key) return out;
+      }
+      return value;
+    };
     res.locals.user = req.session.user ?? null;
     res.locals.path = req.path;
     res.locals.title = 'Onyx Core';
@@ -256,9 +284,10 @@ export function createServer(deps: ServerDeps): express.Express {
     res.locals.lang = lang;
     res.locals.dir = textDir(lang);
     res.locals.t = translator(lang);
+    res.locals.ago = (iso: string) => agoIn(lang, iso);
     res.locals.moduleMeta = moduleMeta(lang);
     res.locals.caseTitle = (record: { title: string; titleKey?: string; titleVars?: Array<string | number> }) =>
-      translator(lang)(record.titleKey ?? '', record.titleVars) || record.title;
+      caseTitleFor(translator(lang), record);
     next();
   };
 
@@ -315,13 +344,13 @@ export function createServer(deps: ServerDeps): express.Express {
       // Discord only lets a user add a bot where they own the server, are an
       // administrator, or hold Manage Server. Anything else would dead-end.
       const canAdd = user.isAdmin || isOwner || isAdministrator || canManageServer;
-      const access = isOwner
-        ? 'Owner'
+      const accessKey = isOwner
+        ? 'owner'
         : isAdministrator
-          ? 'Administrator'
+          ? 'administrator'
           : canManageServer
-            ? 'Manage Server'
-            : 'Member';
+            ? 'manage-server'
+            : 'member';
       return {
         id: guild.id,
         name: guild.name,
@@ -332,7 +361,7 @@ export function createServer(deps: ServerDeps): express.Express {
         score: cfg ? protectionScore(cfg, store.stats(guild.id)) : null,
         installUrl: inviteUrl(guild.id, state),
         owner: isOwner,
-        access,
+        access: accessKey,
         canAdd,
         canManage: canAdd,
       };

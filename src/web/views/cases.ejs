@@ -34,10 +34,10 @@
             <td class="mono"><%= c.id %><% if (c.dryRun) { %> <span class="tag low" style="margin-left:6px"><%- t('cases.dry') %></span><% } %></td>
             <td><%- caseTitle(c) %></td>
             <td><span class="mono"><%= c.actorTag || c.actorId || '—' %></span></td>
-            <td><span class="tag off"><%= c.module %></span></td>
-            <td><span class="tag <%= c.severity %>"><%= c.severity %></span></td>
-            <td><%= c.action %></td>
-            <td><span class="tag <%= c.status === 'open' ? 'medium' : 'ok' %>"><%= c.status %></span></td>
+            <td><span class="tag off"><%- caseValue('bot.module', c.module) %></span></td>
+            <td><span class="tag <%= c.severity %>"><%- caseValue('bot.severity', c.severity) %></span></td>
+            <td><%- caseValue('bot.action', c.action) %></td>
+            <td><span class="tag <%= c.status === 'open' ? 'medium' : 'ok' %>"><%- caseValue('case-status', c.status) %></span></td>
             <td style="color:var(--muted)"><%= ago(c.createdAt) %></td>
           </tr>
         <% }); %>

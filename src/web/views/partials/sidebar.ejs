@@ -20,7 +20,7 @@
     <% const base = (typeof guild !== 'undefined' && guild) ? '/app/' + guild.id : '/app'; %>
     <a href="<%= base %>" class="<%= active === 'overview' ? 'active' : '' %>"><%- icon('grid') %><%- t('p.sidebar.overview') %></a>
     <a href="<%= base %>/modules" class="<%= active === 'modules' ? 'active' : '' %>"><%- icon('shield') %><%- t('p.sidebar.modules') %></a>
-    <a href="<%= base %>/automod" class="<%= active === 'automod' ? 'active' : '' %>"><%- icon('filter') %>AutoMod</a>
+    <a href="<%= base %>/automod" class="<%= active === 'automod' ? 'active' : '' %>"><%- icon('filter') %><%- t('nav.automod') %></a>
     <a href="<%= base %>/cases" class="<%= active === 'cases' ? 'active' : '' %>"><%- icon('cases') %><%- t('admin.cases') %></a>
     <a href="<%= base %>/whitelist" class="<%= active === 'whitelist' ? 'active' : '' %>"><%- icon('users') %><%- t('admin.whitelist') %></a>
     <a href="<%= base %>/lab" class="<%= active === 'lab' ? 'active' : '' %>"><%- icon('bolt') %><%- t('lab.dry-run-lab') %></a>
