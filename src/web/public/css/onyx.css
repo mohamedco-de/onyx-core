@@ -283,15 +283,9 @@ svg { flex: none; }
 }
 
 .brand-mark {
-  width: 54px;
-  height: 54px;
-  padding: 11px;
-  border-radius: 50%;
-  object-fit: contain;
-  box-sizing: border-box;
-  background: radial-gradient(circle at 32% 25%, rgba(130, 170, 255, 0.4), rgba(8, 16, 44, 0.95));
-  border: 1px solid rgba(150, 185, 255, 0.35);
-  filter: drop-shadow(0 0 14px rgba(70, 130, 255, 0.55));
+  width: auto;
+  height: 44px;
+  flex: none;
 }
 
 .brand-word { display: flex; flex-direction: column; line-height: 1; min-width: 0; }
@@ -1087,7 +1081,7 @@ select.input option { background: var(--s1); color: var(--tx); }
 .login-hero { position: relative; min-width: 0; }
 
 .login-hero .brand { display: inline-flex; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
-.login-hero .brand .brand-mark { width: 46px; height: 46px; padding: 0; background: none; border: 0; filter: drop-shadow(0 0 16px rgba(70, 130, 255, 0.55)); }
+.login-hero .brand .brand-mark { width: auto; height: 44px; }
 .login-hero .brand .brand-word b { font-size: 20px; }
 .login-hero .brand em {
   font-style: normal;
@@ -1169,15 +1163,8 @@ select.input option { background: var(--s1); color: var(--tx); }
   -webkit-backdrop-filter: blur(26px);
 }
 
-.lc-gem { position: relative; display: grid; place-items: center; height: 92px; margin-bottom: 6px; }
-.lc-gem i {
-  position: absolute;
-  width: 190px; height: 190px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(120, 170, 255, 0.34), transparent 62%);
-  filter: blur(10px);
-}
-.lc-mark { position: relative; height: 62px; width: auto; filter: drop-shadow(0 0 18px rgba(70, 130, 255, 0.75)); }
+.lc-gem { display: grid; place-items: center; height: 88px; margin-bottom: 6px; }
+.lc-mark { height: 62px; width: auto; }
 
 .login-card h2 {
   margin: 8px 0 0;
@@ -1247,7 +1234,7 @@ select.input option { background: var(--s1); color: var(--tx); }
   padding: 64px 24px 80px;
 }
 .picker .brand { display: inline-flex; margin: 0 0 30px; padding: 0; background: none; border: 0; box-shadow: none; }
-.picker .brand .brand-mark { width: 46px; height: 46px; padding: 0; background: none; border: 0; filter: drop-shadow(0 0 16px rgba(70, 130, 255, 0.55)); }
+.picker .brand .brand-mark { width: auto; height: 44px; }
 .picker h1 {
   margin: 0 0 8px;
   font-family: var(--fd);

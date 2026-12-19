@@ -11,30 +11,12 @@ im = Image.open(SRC).convert('RGB')
 a = np.asarray(im).astype(np.float32)
 lum = a.max(axis=2)
 
-# Outside black -> transparent, enclosed black (the lens) stays.
-dark = lum <= 20
-h, w = dark.shape
-outside = np.zeros_like(dark, dtype=bool)
-q = deque()
-for x in range(w):
-    for y in (0, h - 1):
-        if dark[y, x]:
-            outside[y, x] = True
-            q.append((y, x))
-for y in range(h):
-    for x in (0, w - 1):
-        if dark[y, x]:
-            outside[y, x] = True
-            q.append((y, x))
-while q:
-    y, x = q.popleft()
-    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        ny, nx = y + dy, x + dx
-        if 0 <= ny < h and 0 <= nx < w and dark[ny, nx] and not outside[ny, nx]:
-            outside[ny, nx] = True
-            q.append((ny, nx))
+# Every black pixel is background: the outer field and the hollow centre of the
+# mark both go transparent, so the page shows through the middle untouched.
+h, w = lum.shape
+dark = lum <= 22
+alpha = np.where(dark, 0, 255).astype(np.uint8)
 
-alpha = np.where(outside, 0, 255).astype(np.uint8)
 alpha_img = Image.fromarray(alpha, 'L').filter(ImageFilter.GaussianBlur(0.6))
 rgba = im.convert('RGBA')
 rgba.putalpha(alpha_img)
@@ -55,6 +37,11 @@ big.save(f'{OUT}/mark-1024.png')
 
 for size in (68, 96, 136):
     upscale(mark, size).save(f'{OUT}/mark-{size}.png')
+
+# 512 used by the page backdrop, as PNG and WebP.
+mid = upscale(mark, 512)
+mid.save(f'{OUT}/mark-512.png')
+mid.save(f'{OUT}/mark-512.webp', quality=86, method=6)
 
 # Favicon and touch icon.
 ico_src = upscale(mark, 256)
