@@ -25,6 +25,9 @@
   <meta name="twitter:description" content="<%= ogData.description %>">
   <meta name="twitter:image" content="<%= ogData.image %>">
   <% } %>
+  <% if (typeof ogComponent !== 'undefined' && ogComponent) { %>
+  <script id="discord:component-embed" type="application/json"><%- ogComponent %></script>
+  <% } %>
   <title><%- t('p.head.0-onyx-core', [title]) %></title>
   <link rel="icon" href="/static/img/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32.png">

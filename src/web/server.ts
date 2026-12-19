@@ -6,6 +6,7 @@ import config from '../config';
 import { normalizeLang, textDir, translator } from '../i18n';
 import enKeys from '../i18n/en.json';
 import { icon } from './icons';
+import { componentEmbed } from './og';
 import { FileStore } from './session-store';
 import * as auth from './auth';
 import { MODULE_META, moduleList, moduleMeta, postureKey, protectionScore } from '../core/insights';
@@ -186,6 +187,8 @@ export function createServer(deps: ServerDeps): express.Express {
       locale: lang === 'ar' ? 'ar_SA' : 'en_US',
       alternate: lang === 'ar' ? 'en_US' : 'ar_SA',
     };
+    // Discord renders this instead of the plain unfurl; og tags above are the fallback
+    res.locals.ogComponent = componentEmbed(lang, inviteUrl());
     res.locals.path = req.path;
     res.locals.title = 'Onyx Core';
     next();
