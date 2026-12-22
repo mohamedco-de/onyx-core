@@ -125,6 +125,39 @@ export class MusicService {
     await queue.player.playTrack({ track: { encoded: track.encoded } }).catch(() => undefined);
   }
 
+  // nodes differ in what they return and which sources actually work: try in order,
+  // with a short deadline each, and only give up when all of them come back empty
+  private async resolveQuery(node: { rest: { resolve: (id: string) => Promise<unknown> } }, query: string): Promise<TrackInfo[]> {
+    const normalize = (result: unknown): TrackInfo[] => {
+      const raw = (result ?? {}) as { loadType?: string; tracks?: TrackInfo[]; data?: TrackInfo[] | { tracks?: TrackInfo[] }; track?: TrackInfo };
+      if (!raw.loadType || raw.loadType === 'empty' || raw.loadType === 'error') return [];
+      const flat: TrackInfo[] = Array.isArray(raw.tracks)
+        ? raw.tracks
+        : Array.isArray(raw.data)
+          ? raw.data
+          : Array.isArray(raw.data?.tracks)
+            ? raw.data.tracks
+            : raw.track
+              ? [raw.track]
+              : [];
+      return raw.loadType === 'search' ? flat.slice(0, 1) : flat;
+    };
+    const attempt = async (identifier: string): Promise<TrackInfo[]> => {
+      const deadline = new Promise<unknown>((resolve) => setTimeout(() => resolve(undefined), 7000));
+      try {
+        return normalize(await Promise.race([node.rest.resolve(identifier), deadline]));
+      } catch {
+        return [];
+      }
+    };
+    if (/^https?:\/\//.test(query)) return attempt(query);
+    for (const prefix of ['ytsearch', 'dzsearch', 'scsearch']) {
+      const found = await attempt(`${prefix}:${query}`);
+      if (found.length) return found;
+    }
+    return [];
+  }
+
   async play(interaction: ChatInputCommandInteraction, ctx: SystemsContext, query: string): Promise<void> {
     const guild = interaction.guild!;
     const lang: Lang = ctx.store.getGuild(guild.id)?.locale ?? 'en';
@@ -141,24 +174,7 @@ export class MusicService {
       await interaction.editReply({ content: st(lang, 'music.offline') });
       return;
     }
-    const identifier = /^https?:\/\//.test(query) ? query : `ytsearch:${query}`;
-    const result = await queue.player.node.rest.resolve(identifier).catch(() => undefined);
-    if (!result || result.loadType === 'empty' || result.loadType === 'error') {
-      await interaction.editReply({ content: st(lang, 'music.nothing') });
-      return;
-    }
-    // nodes differ: the spec returns `tracks`, some (millolink) return `data`
-    const raw = result as unknown as { tracks?: TrackInfo[]; data?: TrackInfo[] | { tracks?: TrackInfo[] }; track?: TrackInfo };
-    const flat: TrackInfo[] = Array.isArray(raw.tracks)
-      ? raw.tracks
-      : Array.isArray(raw.data)
-        ? raw.data
-        : Array.isArray(raw.data?.tracks)
-          ? raw.data.tracks
-          : raw.track
-            ? [raw.track]
-            : [];
-    const tracks: TrackInfo[] = result.loadType === 'search' ? flat.slice(0, 1) : flat;
+    const tracks = await this.resolveQuery(queue.player.node as unknown as { rest: { resolve: (id: string) => Promise<unknown> } }, query);
     if (!tracks.length) {
       await interaction.editReply({ content: st(lang, 'music.nothing') });
       return;
