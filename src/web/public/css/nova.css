@@ -132,3 +132,116 @@ body { background: var(--nv-bg); color: var(--nv-text); }
   .content { padding: 20px 16px 56px; }
   .topbar { padding: 0 16px; }
 }
+
+/* ---- systems pages (sys-* shell) in the Nova school ---------------- */
+body.sys-body { background: var(--nv-bg); color: var(--nv-text); }
+.sys-aurora, .sys-grain, #sysParticles { display: none !important; }
+.sys-shell { background: var(--nv-bg); }
+.sys-bar {
+  background: color-mix(in srgb, var(--nv-bg) 88%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--nv-line);
+  padding: 0 32px;
+  height: 64px;
+}
+.sys-bar .brand-word b { color: var(--nv-text); }
+.sys-bar .brand-word i { color: var(--nv-text-3); font-style: normal; font-size: 11px; letter-spacing: .14em; }
+.sys-nav { gap: 2px; }
+.sys-nav a {
+  height: 34px; padding: 0 12px; border-radius: 9px;
+  color: var(--nv-text-2); font-size: 13px; font-weight: 500;
+  display: inline-flex; align-items: center;
+  transition: background .12s ease, color .12s ease;
+}
+.sys-nav a:hover { background: rgba(255,255,255,.04); color: var(--nv-text); }
+.sys-nav a.on { background: color-mix(in srgb, var(--accent, #2563eb) 14%, transparent); color: color-mix(in srgb, var(--accent, #2563eb) 74%, white); font-weight: 600; }
+.sys-wrap { max-width: 1220px; margin: 0 auto; padding: 28px 32px 72px; }
+
+/* page header */
+.nv-page { display: flex; align-items: flex-end; gap: 18px; margin-bottom: 24px; }
+.nv-page .eyebrow { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--nv-text-3); }
+.nv-page h1 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin: 6px 0 6px; color: var(--nv-text); }
+.nv-page p { font-size: 13.5px; color: var(--nv-text-2); margin: 0; max-width: 62ch; }
+.nv-page .actions { margin-inline-start: auto; display: flex; gap: 10px; align-items: center; }
+
+/* stat row */
+.nv-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.nv-stat {
+  position: relative; overflow: hidden;
+  background: var(--nv-surface); border: 1px solid var(--nv-line);
+  border-radius: var(--nv-r-lg); padding: 18px 18px 0;
+}
+.nv-stat small { display: block; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--nv-text-3); }
+.nv-stat b { display: block; font-size: 27px; font-weight: 700; letter-spacing: -.02em; margin: 8px 0 10px; color: var(--nv-text); }
+.nv-stat .delta { font-size: 11.5px; font-weight: 600; color: #34d399; }
+.nv-stat .delta.muted { color: var(--nv-text-3); font-weight: 500; }
+.nv-stat svg.spark { display: block; width: calc(100% + 36px); margin: 10px -18px 0; height: 42px; }
+
+/* generic card */
+.nv-card { background: var(--nv-surface); border: 1px solid var(--nv-line); border-radius: var(--nv-r-lg); padding: 20px; }
+.nv-card + .nv-card { margin-top: 16px; }
+.nv-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.nv-card-head .ico {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--accent, #2563eb) 12%, transparent); color: color-mix(in srgb, var(--accent, #2563eb) 80%, white);
+}
+.nv-card-head h2 { font-size: 15px; font-weight: 600; margin: 0; color: var(--nv-text); }
+.nv-card-head .sub { font-size: 12.5px; color: var(--nv-text-3); }
+.nv-card-head .spacer { margin-inline-start: auto; }
+
+/* layout + fields */
+.nv-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.nv-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.nv-field label { display: block; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--nv-text-3); margin-bottom: 6px; }
+.nv-field .input { width: 100%; }
+.nv-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+/* rows (leaderboard, lists) */
+.nv-rows { display: flex; flex-direction: column; }
+.nv-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--nv-line); }
+.nv-row:first-child { border-top: none; }
+.nv-row .rank { width: 22px; font-size: 12.5px; font-weight: 600; color: var(--nv-text-3); font-variant-numeric: tabular-nums; }
+.nv-row .who { flex: 1; min-width: 0; }
+.nv-row .who b { display: block; font-size: 13.5px; font-weight: 600; color: var(--nv-text); }
+.nv-row .who span { font-size: 11.5px; color: var(--nv-text-3); }
+.nv-row .bar { display: block; height: 4px; border-radius: 999px; background: rgba(255,255,255,.07); margin-top: 6px; overflow: hidden; }
+.nv-row .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent, #2563eb); }
+.nv-row .amt { font-size: 13px; font-weight: 600; color: var(--nv-text); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1000px) {
+  .nv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nv-grid { grid-template-columns: minmax(0, 1fr); }
+  .nv-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .nv-stats { grid-template-columns: minmax(0, 1fr); }
+  .nv-fields { grid-template-columns: minmax(0, 1fr); }
+  .nv-page { flex-direction: column; align-items: flex-start; }
+  .nv-page .actions { margin-inline-start: 0; }
+}
+
+/* full-width top bar for the systems shell */
+.sys-bar { border-radius: 0 !important; margin: 0 !important; width: 100% !important; max-width: none !important; box-shadow: none !important; }
+.sys-wrap { padding-top: 26px; }
+
+/* tighter stat cards (desktop + mobile) */
+.nv-stat { padding: 16px 16px 0; }
+.nv-stat b { margin: 6px 0 6px; }
+.nv-stat svg.spark { width: calc(100% + 32px); margin: 6px -16px 0; height: 34px; }
+@media (max-width: 640px) {
+  .nv-stat { padding: 13px 14px 0; }
+  .nv-stat b { font-size: 22px; margin: 4px 0 4px; }
+  .nv-stat svg.spark { width: calc(100% + 28px); margin: 4px -14px 0; height: 24px; }
+  .nv-stats { gap: 12px; }
+  .nv-card { padding: 16px; }
+}
+
+/* mobile: two stat cards per row, compact like the reference */
+@media (max-width: 640px) {
+  .nv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .nv-stat { padding: 12px 12px 0; border-radius: 14px; }
+  .nv-stat small { font-size: 10.5px; }
+  .nv-stat b { font-size: 20px; }
+  .nv-stat .delta { font-size: 10.5px; }
+  .nv-stat svg.spark { width: calc(100% + 24px); margin: 2px -12px 0; height: 20px; }
+}

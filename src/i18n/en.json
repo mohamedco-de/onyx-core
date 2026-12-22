@@ -868,5 +868,6 @@
   "activation.panel": "The panel",
   "mod.stage-title": "The mod deck",
   "mod.log": "Case log",
-  "mod.change": "Change"
+  "mod.change": "Change",
+  "eco.of-supply": "of supply"
 }
