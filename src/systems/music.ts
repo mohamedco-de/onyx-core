@@ -61,18 +61,23 @@ export class MusicService {
     }
     try {
       log.info(`connecting ${nodes.length} lavalink node(s): ${nodes.map((n) => `${n.name}@${n.url}`).join(', ')}`);
-      this.shoukaku = new Shoukaku(new Connectors.DiscordJS(this.client), nodes, {
+      this.shoukaku = new Shoukaku(new Connectors.DiscordJS(this.client), [], {
         resume: true,
         resumeTimeout: 30,
         reconnectTries: 3,
         moveOnDisconnect: false,
       });
+      const manager = this.shoukaku as unknown as { id: string | null; addNode: (node: NodeOption) => void };
+      if (!manager.id) manager.id = this.client.user?.id ?? null;
+      log.info(`shoukaku ready; manager id=${String(manager.id)}, nodes=${nodes.length}`);
+      for (const node of nodes) manager.addNode(node);
       this.shoukaku.on('ready', (name) => {
         this.ready = true;
         log.info(`lavalink node ready: ${name}`);
       });
       this.shoukaku.on('error', (name, error) => log.error(`lavalink node ${name} error`, { error: String(error) }));
       this.shoukaku.on('reconnecting', (name, left) => log.warn(`lavalink node ${name} reconnecting, ${left} left`));
+      this.shoukaku.on('debug', (name, info) => log.info(`[music-debug] ${name}: ${info}`));
       this.shoukaku.on('close', (name, code, reason) => log.warn(`lavalink node ${name} closed`, { code, reason }));
       // nodes connect asynchronously; a failure never blocks the bot
       setTimeout(() => {
@@ -142,8 +147,18 @@ export class MusicService {
       await interaction.editReply({ content: st(lang, 'music.nothing') });
       return;
     }
-    const tracks: TrackInfo[] =
-      result.loadType === 'track' ? [result.data as TrackInfo] : result.loadType === 'playlist' ? ((result.data as { tracks: TrackInfo[] }).tracks ?? []) : result.loadType === 'search' ? [(result.data as TrackInfo[])[0]] : [];
+    // nodes differ: the spec returns `tracks`, some (millolink) return `data`
+    const raw = result as unknown as { tracks?: TrackInfo[]; data?: TrackInfo[] | { tracks?: TrackInfo[] }; track?: TrackInfo };
+    const flat: TrackInfo[] = Array.isArray(raw.tracks)
+      ? raw.tracks
+      : Array.isArray(raw.data)
+        ? raw.data
+        : Array.isArray(raw.data?.tracks)
+          ? raw.data.tracks
+          : raw.track
+            ? [raw.track]
+            : [];
+    const tracks: TrackInfo[] = result.loadType === 'search' ? flat.slice(0, 1) : flat;
     if (!tracks.length) {
       await interaction.editReply({ content: st(lang, 'music.nothing') });
       return;

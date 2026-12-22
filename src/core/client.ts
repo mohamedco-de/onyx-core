@@ -93,7 +93,7 @@ function wire(input: {
     // each guild gets its own command surface in its own language
     const langs = new Map(store.listGuilds().map((g) => [g.id, g.locale] as [string, 'en' | 'ar']));
     await syncAllGuildCommands(client, langs).catch((err: Error) => log.error('guild command sync failed', { error: err.message }));
-    void music.start();
+    void music.start().catch((err: Error) => log.error('music start failed', { error: err.message }));
     startGiveawayLoop(sctx, (row) => {
       const lang = store.getGuild(row.guildId)?.locale ?? 'en';
       void finishGiveaway(row.guildId, row.id, sctx, lang, client as never);
