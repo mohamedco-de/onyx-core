@@ -1,13 +1,13 @@
 <header class="topbar">
   <button class="menu-btn" id="menuBtn" aria-label="<%= t('p.topbar.menu') %>"><%- icon('menu') %></button>
   <%
-    const h1Keys = { overview: 'nav.overview', modules: 'nav.modules', automod: 'nav.automod', cases: 'nav.cases', whitelist: 'nav.whitelist', lab: 'nav.lab', settings: 'nav.settings', admin: 'nav.admin', setup: 'nav.setup', activation: 'nav.activation', economy: 'nav.economy', moderation: 'nav.moderation', tickets: 'nav.tickets', giveaways: 'nav.giveaways', voice: 'nav.voice', music: 'nav.music' };
+    const h1Keys = { deck: 'nav.overview', overview: 'nav.overview', modules: 'nav.modules', automod: 'nav.automod', cases: 'nav.cases', whitelist: 'nav.whitelist', lab: 'nav.lab', settings: 'nav.settings', admin: 'nav.admin', setup: 'nav.setup', activation: 'nav.activation', economy: 'nav.economy', moderation: 'nav.moderation', tickets: 'nav.tickets', giveaways: 'nav.giveaways', voice: 'nav.voice', music: 'nav.music' };
     const h1 = h1Keys[active] ? t(h1Keys[active]) : title;
   %>
   <div class="titles">
     <h1><%- h1 %></h1>
     <%
-      const labelKeys = { overview: 'nav.overview', modules: 'nav.modules', automod: 'nav.automod', cases: 'nav.cases', whitelist: 'nav.whitelist', lab: 'nav.lab', settings: 'nav.settings', admin: 'nav.admin', setup: 'nav.setup', activation: 'nav.activation', economy: 'nav.economy', moderation: 'nav.moderation', tickets: 'nav.tickets', giveaways: 'nav.giveaways', voice: 'nav.voice', music: 'nav.music' };
+      const labelKeys = { deck: 'nav.overview', overview: 'nav.overview', modules: 'nav.modules', automod: 'nav.automod', cases: 'nav.cases', whitelist: 'nav.whitelist', lab: 'nav.lab', settings: 'nav.settings', admin: 'nav.admin', setup: 'nav.setup', activation: 'nav.activation', economy: 'nav.economy', moderation: 'nav.moderation', tickets: 'nav.tickets', giveaways: 'nav.giveaways', voice: 'nav.voice', music: 'nav.music' };
       const crumbLabel = t(labelKeys[active] || 'nav.overview');
       const crumbText = typeof guild !== 'undefined' && guild ? `${guild.name} · ${crumbLabel}` : 'Onyx Core';
     %>

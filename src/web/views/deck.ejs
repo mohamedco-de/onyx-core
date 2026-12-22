@@ -1,0 +1,118 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<%
+  const s = deck;
+  const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
+  const spark = function (values) {
+    const v = values && values.length ? values : [0, 0];
+    const max = Math.max(1, ...v);
+    const w = 240, h = 54;
+    return v.map(function (n, i) {
+      const x = (i / Math.max(1, v.length - 1)) * w;
+      const y = h - (n / max) * (h - 8) - 4;
+      return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    }).join(' ');
+  };
+  const systems = [
+    { key: 'economy', name: t('nav.economy'), on: sys.economy.enabled, a: fmt(s.supply), b: t('eco.wallets') + ' ' + fmt(s.members), href: `/app/${guild.id}/economy` },
+    { key: 'moderation', name: t('nav.moderation'), on: true, a: fmt(stats.blocked), b: t('mod.blocked'), href: `/app/${guild.id}/moderation` },
+    { key: 'tickets', name: t('nav.tickets'), on: sys.tickets.enabled, a: fmt(s.openTickets), b: t('nav.tickets'), href: `/app/${guild.id}/tickets` },
+    { key: 'giveaways', name: t('nav.giveaways'), on: sys.giveaways.enabled, a: fmt(s.runningGiveaways), b: t('nav.giveaways'), href: `/app/${guild.id}/giveaways` },
+    { key: 'voice', name: t('nav.voice'), on: sys.voice.enabled, a: fmt(s.rooms), b: t('nav.voice'), href: `/app/${guild.id}/voice` },
+    { key: 'music', name: t('nav.music'), on: sys.music.enabled, a: music.online ? t('music.online') : t('music.offline'), b: t('music.engine'), href: `/app/${guild.id}/music` },
+    { key: 'ai', name: t('nav.ai'), on: sys.ai.enabled && Boolean(sys.ai.keyCipher), a: sys.ai.keyCipher ? (sys.ai.keyHint || '••••') : t('ai.none'), b: t('ai.key'), href: `/app/${guild.id}/ai` }
+  ];
+%>
+
+<section class="dk-hero">
+  <div class="dk-hero-in">
+    <div class="dk-id">
+      <%- include('partials/avatar', { name: guild.name, src: guild.icon, size: 'lg' }) %>
+      <div>
+        <div class="dk-eyebrow"><span class="dk-dot"></span><%- t('deck.live') %></div>
+        <h1><%= guild.name %></h1>
+        <p><%- t('deck.hero-sub', [fmt(guild.memberCount || s.members), fmt(armed), fmt(stats.blocked)]) %></p>
+      </div>
+    </div>
+    <div class="dk-actions">
+      <a class="btn" href="/app/<%= guild.id %>/modules"><%- icon('shield', 14) %> <%- t('deck.open-modules') %></a>
+      <a class="btn primary" href="/app/<%= guild.id %>/activation"><%- icon('bolt', 14) %> <%- t('deck.post-panel') %></a>
+    </div>
+  </div>
+  <div class="dk-hero-graph">
+    <div class="dk-graph-head"><span><%- t('deck.last-24h') %></span><b data-count="<%= stats.total %>">0</b></div>
+    <svg viewBox="0 0 240 54" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="dkFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent,#2563eb)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent,#2563eb)" stop-opacity="0"/></linearGradient></defs>
+      <path d="<%= spark(stats.buckets) %> L240 54 L0 54 Z" fill="url(#dkFill)"/>
+      <path d="<%= spark(stats.buckets) %>" fill="none" stroke="var(--accent,#2563eb)" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  </div>
+</section>
+
+<div class="nv-stats">
+  <div class="nv-stat">
+    <small><%- t('deck.vital-protection') %></small>
+    <b data-count="<%= stats.score || 0 %>">0</b>
+    <span class="delta <%= (stats.score || 0) >= 80 ? '' : 'muted' %>"><%- t('posture.' + String(stats.posture || 'partial').toLowerCase()) %></span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('deck.vital-blocked') %></small>
+    <b data-count="<%= stats.blocked %>">0</b>
+    <span class="delta muted"><%- t('deck.vital-blocked-sub') %></span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('deck.vital-tickets') %></small>
+    <b data-count="<%= s.openTickets %>">0</b>
+    <span class="delta muted"><%- t('deck.vital-tickets-sub', [fmt(s.closedTickets)]) %></span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('deck.vital-verified') %></small>
+    <b data-count="<%= s.verified %>">0</b>
+    <span class="delta muted"><%- t('deck.vital-verified-sub') %></span>
+  </div>
+</div>
+
+<div class="dk-grid">
+  <section class="nv-card dk-activity">
+    <div class="nv-card-head">
+      <span class="ico"><%- icon('pulse', 17) %></span>
+      <div><h2><%- t('deck.activity') %></h2><div class="sub"><%- t('deck.activity-sub') %></div></div>
+      <span class="spacer"></span>
+      <a class="dk-link" href="/app/<%= guild.id %>/cases"><%- t('deck.all-cases') %> →</a>
+    </div>
+    <div class="dk-timeline">
+      <% if (!events.length) { %>
+        <div class="sys-empty"><%- t('deck.no-activity') %></div>
+      <% } else { %>
+        <% events.slice(0, 9).forEach(function (event) { %>
+          <div class="dk-event">
+            <span class="dk-event-dot lvl-<%= event.level %>"></span>
+            <span class="dk-event-body">
+              <b><%= event.message %></b>
+              <span><%= event.module %> · <%= ago(event.ts) %></span>
+            </span>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+  </section>
+
+  <div class="dk-side">
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('grid', 17) %></span>
+        <div><h2><%- t('deck.systems') %></h2><div class="sub"><%- t('deck.systems-sub') %></div></div>
+      </div>
+      <div class="dk-systems">
+        <% systems.forEach(function (item) { %>
+          <a class="dk-system" href="<%= item.href %>">
+            <span class="dk-system-top"><b><%= item.name %></b><i class="dk-state <%= item.on ? 'on' : '' %>"></i></span>
+            <span class="dk-system-num"><%= item.a %></span>
+            <span class="dk-system-sub"><%= item.b %></span>
+          </a>
+        <% }); %>
+      </div>
+    </section>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

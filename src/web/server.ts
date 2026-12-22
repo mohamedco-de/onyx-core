@@ -689,6 +689,24 @@ export function createServer(deps: ServerDeps): express.Express {
     });
   });
 
+  app.get('/app/:guildId/deck', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats, modules } = guildView(req.params.guildId as string);
+    const { sys } = sysView(cfg.id);
+    const counts = systems.stats(cfg.id);
+    res.render('deck', {
+      title: 'Overview',
+      active: 'overview',
+      stats,
+      cfg,
+      sys,
+      guild: cfg,
+      armed: modules.filter((module) => module.enabled).length,
+      deck: counts,
+      events: store.listEvents({ guildId: cfg.id, limit: 12 }),
+      music: { online: Boolean(bot?.music.online) },
+    });
+  });
+
   app.get('/app/:guildId/ai', requireAuth, loadGuild, (req: GuildRequest, res) => {
     const { cfg, stats } = guildView(req.params.guildId as string);
     const { sys } = sysView(cfg.id);

@@ -56,6 +56,7 @@ async function main(): Promise<void> {
 
   await page.goto(`${base}/language/en?next=%2Fapp%2F${GUILD}`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(600);
+  await shot('deck', `/app/${GUILD}/deck`);
   await shot('p0-overview', `/app/${GUILD}`);
   await shot('p0-modules', `/app/${GUILD}/modules`);
   await shot('p0-automod', `/app/${GUILD}/automod`);
