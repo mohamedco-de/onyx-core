@@ -943,5 +943,22 @@
   "deck.all-cases": "All cases",
   "deck.no-activity": "Nothing yet. The first events show up here as soon as the bot acts.",
   "deck.systems": "Systems",
-  "deck.systems-sub": "Every product in one place"
+  "deck.systems-sub": "Every product in one place",
+  "page.sub.overview": "Protection overview",
+  "page.sub.deck": "Everything the bot is doing right now",
+  "page.sub.modules": "Turn modules on and off",
+  "page.sub.automod": "Spam, links and caps",
+  "page.sub.cases": "Every action, logged",
+  "page.sub.whitelist": "People and bots you trust",
+  "page.sub.lab": "Try a command without firing it",
+  "page.sub.activation": "The verify gate",
+  "page.sub.economy": "Currency, rewards and the shop",
+  "page.sub.moderation": "Bans, timeouts and announcements",
+  "page.sub.tickets": "Support rooms and transcripts",
+  "page.sub.giveaways": "Prize draws that run themselves",
+  "page.sub.voice": "Hub channels and temporary rooms",
+  "page.sub.music": "Lavalink and playback",
+  "page.sub.ai": "Your key, your quota",
+  "page.sub.settings": "Server settings and language",
+  "page.sub.admin": "Operator panel"
 }

@@ -943,5 +943,22 @@
   "deck.all-cases": "كل الحالات",
   "deck.no-activity": "ما فيه شيء بعد. أول حدث يظهر هنا مباشرة.",
   "deck.systems": "الأنظمة",
-  "deck.systems-sub": "كل المنتجات في مكان واحد"
+  "deck.systems-sub": "كل المنتجات في مكان واحد",
+  "page.sub.overview": "نظرة الحماية",
+  "page.sub.deck": "كل اللي يسويه البوت الحين",
+  "page.sub.modules": "شغّل الوحدات وأطفئها",
+  "page.sub.automod": "السبام والروابط والحدود",
+  "page.sub.cases": "كل إجراء مسجّل",
+  "page.sub.whitelist": "الناس والبوتات الموثوقة",
+  "page.sub.lab": "جرّب أمر بدون تنفيذه",
+  "page.sub.activation": "بوابة التحقق",
+  "page.sub.economy": "العملة والمكافآت والمتجر",
+  "page.sub.moderation": "الحظر والكتم والإعلانات",
+  "page.sub.tickets": "غرف الدعم والنصوص",
+  "page.sub.giveaways": "سحوبات تشتغل لحالها",
+  "page.sub.voice": "قنوات التجمع والغرف المؤقتة",
+  "page.sub.music": "لافالينك والتشغيل",
+  "page.sub.ai": "مفتاحك وحصتك",
+  "page.sub.settings": "إعدادات السيرفر واللغة",
+  "page.sub.admin": "لوحة المشغّل"
 }

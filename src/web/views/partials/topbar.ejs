@@ -9,7 +9,11 @@
     <%
       const labelKeys = { deck: 'nav.overview', overview: 'nav.overview', modules: 'nav.modules', automod: 'nav.automod', cases: 'nav.cases', whitelist: 'nav.whitelist', lab: 'nav.lab', settings: 'nav.settings', admin: 'nav.admin', setup: 'nav.setup', activation: 'nav.activation', economy: 'nav.economy', moderation: 'nav.moderation', tickets: 'nav.tickets', giveaways: 'nav.giveaways', voice: 'nav.voice', music: 'nav.music' };
       const crumbLabel = t(labelKeys[active] || 'nav.overview');
-      const crumbText = typeof guild !== 'undefined' && guild ? `${guild.name} · ${crumbLabel}` : 'Onyx Core';
+      const subKey = 'page.sub.' + (active || 'overview');
+      const subText = t(subKey);
+      const crumbText = typeof guild !== 'undefined' && guild
+        ? `${guild.name} · ${subText === subKey ? crumbLabel : subText}`
+        : 'Onyx Core';
     %>
     <div class="crumb"><%= crumbText %></div>
   </div>

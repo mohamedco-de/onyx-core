@@ -265,11 +265,10 @@ body.sys-body { background: var(--nv-bg); color: var(--nv-text); }
 .sidebar .user-chip .name { color: var(--nv-text) !important; }
 .sidebar .user-chip .sub { color: var(--nv-text-3) !important; }
 
-/* columns fill their row so no card leaves dead space */
-.nv-grid { align-items: stretch; }
+/* each column keeps its own height: a card never stretches into empty space */
+.nv-grid { align-items: start; }
 .nv-grid > div { display: flex; flex-direction: column; gap: 16px; }
 .nv-grid > div > .nv-card + .nv-card { margin-top: 0; }
-.nv-grid > div > .nv-card:last-child { flex: 1 1 auto; }
 
 /* ---- legacy systems markup, re-skinned without touching every template ---- */
 .sys-stage {
@@ -451,3 +450,56 @@ body.sys-body { background: var(--nv-bg); color: var(--nv-text); }
   .dk-dot { animation: none; }
   .dk-system:hover { transform: none; }
 }
+
+/* one hero band for every page: the same statement the Overview makes */
+.sys-stage {
+  position: relative;
+  padding: 24px 26px !important;
+  margin: 0 0 18px !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--nv-line) !important;
+  overflow: hidden !important;
+  background:
+    radial-gradient(760px 220px at 6% -50%, color-mix(in srgb, var(--accent, #2563eb) 20%, transparent), transparent 60%),
+    linear-gradient(180deg, #12121c, #0d0d15) !important;
+}
+.sys-stage::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(120deg, rgba(255,255,255,.055), transparent 42%);
+  mask: linear-gradient(#000, transparent 62%);
+}
+.sys-stage > * { position: relative; z-index: 1; }
+.sys-stage .stage-tiles { margin: 18px 0 0 !important; }
+.sys-stage .stage-tile {
+  background: rgba(255, 255, 255, .035) !important;
+  border: 1px solid var(--nv-line) !important;
+  backdrop-filter: blur(6px);
+}
+.nv-page {
+  position: relative;
+  padding: 24px 26px;
+  margin: 0 0 18px;
+  border-radius: 20px;
+  border: 1px solid var(--nv-line);
+  overflow: hidden;
+  background:
+    radial-gradient(760px 220px at 6% -50%, color-mix(in srgb, var(--accent, #2563eb) 20%, transparent), transparent 60%),
+    linear-gradient(180deg, #12121c, #0d0d15);
+}
+.nv-page::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(120deg, rgba(255,255,255,.055), transparent 42%);
+  mask: linear-gradient(#000, transparent 62%);
+}
+.nv-page > * { position: relative; z-index: 1; }
+@media (max-width: 640px) {
+  .sys-stage { padding: 18px !important; border-radius: 16px !important; }
+  .nv-page { padding: 18px; border-radius: 16px; }
+}
+
+/* action rows sit on the card floor, so a short form never leaves a gap */
+.bento .tile-card { justify-content: flex-start; }
+.bento .tile-card > div { display: flex; flex-direction: column; flex: 1 1 auto; }
+.bento .tile-card > div > div:last-child { margin-top: auto; }
+.nv-card [data-sys-card] { display: flex; flex-direction: column; flex: 1 1 auto; }
+.nv-card .nv-actions { margin-top: auto; padding-top: 18px; }
