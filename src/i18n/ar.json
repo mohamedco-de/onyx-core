@@ -1081,5 +1081,8 @@
   "nav.welcome": "الترحيب",
   "nav.group-moderation": "الإشراف",
   "nav.group-utility": "الأدوات",
-  "nav.group-engagement": "التفاعل"
+  "nav.group-engagement": "التفاعل",
+  "bot.outcome.trusted-role": "رتبة موثوقة، مراقبة فقط",
+  "bot.outcome.dry-run": "تجربة جافة، تسجيل فقط",
+  "bot.outcome.cooldown": "ضمن تهدئة الموديول، تسجيل فقط"
 }

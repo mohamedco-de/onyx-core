@@ -11,6 +11,7 @@ import type {
   GuildModules,
   GuildStats,
   ModuleKey,
+  ModuleOptions,
   Severity,
   UserRecord,
   WhitelistEntry,
@@ -40,9 +41,18 @@ function deepMerge<T>(base: T, patch: DeepPartial<T>): T {
   return out as T;
 }
 
+export const DEFAULT_OPTIONS: ModuleOptions = {
+  dryRun: false,
+  cooldownMs: 0,
+  logChannelId: null,
+  logRetentionDays: 30,
+  trustedRoleIds: [],
+};
+
 export const DEFAULT_MODULES: GuildModules = {
   antinuke: {
     enabled: true,
+    options: { ...DEFAULT_OPTIONS },
     punishment: 'ban',
     thresholds: {
       channelDelete: { count: 3, windowMs: 60000 },
@@ -58,6 +68,7 @@ export const DEFAULT_MODULES: GuildModules = {
   },
   antiraid: {
     enabled: true,
+    options: { ...DEFAULT_OPTIONS },
     joinRate: { count: 10, windowMs: 30000 },
     raidCooldownMs: 300000,
     minAccountAgeDays: 7,
@@ -67,6 +78,7 @@ export const DEFAULT_MODULES: GuildModules = {
   },
   antispam: {
     enabled: true,
+    options: { ...DEFAULT_OPTIONS },
     rate: { count: 6, windowMs: 5000 },
     duplicate: { count: 4, windowMs: 20000 },
     mentionLimit: 6,
@@ -76,6 +88,7 @@ export const DEFAULT_MODULES: GuildModules = {
   },
   automod: {
     enabled: true,
+    options: { ...DEFAULT_OPTIONS },
     punishment: 'delete',
     timeoutMinutes: 10,
     filters: {
@@ -90,13 +103,14 @@ export const DEFAULT_MODULES: GuildModules = {
   },
   massdelete: {
     enabled: true,
+    options: { ...DEFAULT_OPTIONS },
     count: 8,
     windowMs: 20000,
     punishment: 'timeout',
     timeoutMinutes: 30,
   },
-  webhookguard: { enabled: true, action: 'delete' },
-  botguard: { enabled: true, action: 'kick' },
+  webhookguard: { enabled: true, action: 'delete', options: { ...DEFAULT_OPTIONS } },
+  botguard: { enabled: true, action: 'kick', options: { ...DEFAULT_OPTIONS } },
 };
 
 interface StoreData {
@@ -258,6 +272,7 @@ export class Store extends EventEmitter {
       modules: clone(DEFAULT_MODULES),
       whitelist: [],
       logChannelId: null,
+      channels: { moderation: null, members: null, messages: null, welcome: null },
       quarantineRoleId: null,
       punishment: { default: 'ban', escalate: true, notifyMember: true },
       raidMode: { active: false, since: null },
@@ -416,6 +431,17 @@ export class Store extends EventEmitter {
   private nextCaseId(): string {
     this.data.meta.caseSeq += 1;
     return `C-${this.data.meta.caseSeq}`;
+  }
+
+  /** Drop cases older than the retention window a module is configured with. */
+  pruneCases(guildId: string, olderThanIso: string): number {
+    const before = this.data.cases.length;
+    this.data.cases = this.data.cases.filter(
+      (record) => record.guildId !== guildId || record.createdAt >= olderThanIso,
+    );
+    const removed = before - this.data.cases.length;
+    if (removed) this.save();
+    return removed;
   }
 
   addCase(input: CaseInput): CaseRecord {

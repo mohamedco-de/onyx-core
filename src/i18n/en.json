@@ -1081,5 +1081,8 @@
   "nav.welcome": "Welcome",
   "nav.group-moderation": "MODERATION",
   "nav.group-utility": "UTILITY",
-  "nav.group-engagement": "ENGAGEMENT"
+  "nav.group-engagement": "ENGAGEMENT",
+  "bot.outcome.trusted-role": "trusted role, watched only",
+  "bot.outcome.dry-run": "dry run, recorded only",
+  "bot.outcome.cooldown": "module cooldown, recorded only"
 }

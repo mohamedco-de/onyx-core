@@ -274,3 +274,46 @@ export const GUILD_TABS: Tab[] = [
     ],
   },
 ];
+
+/* Every module shares the same Advanced tab; the executor reads all of it. */
+export const ADVANCED_TAB: Tab = {
+  id: 'advanced',
+  label: { en: 'Advanced', ar: 'متقدم' },
+  fields: [
+    {
+      path: 'options.dryRun', type: 'toggle',
+      label: { en: 'Dry run', ar: 'تجربة جافة' },
+      hint: { en: 'Records what the module would do without punishing anyone.', ar: 'يسجّل اللي بيسويه الموديول بدون ما يعاقب أحد.' },
+    },
+    {
+      path: 'options.cooldownMs', type: 'number',
+      label: { en: 'Cooldown between actions (seconds)', ar: 'تهدئة بين الإجراءات (ثانية)' },
+      hint: { en: 'After one enforced action the module only records cases for this long.', ar: 'بعد إجراء واحد مفعّل، الموديول يسجّل حالات فقط لمدة هذه المدة.' },
+      min: 0, max: 3600,
+    },
+    {
+      path: 'options.logChannelId', type: 'text',
+      label: { en: 'Log channel for this module', ar: 'روم لوق خاص بالموديول' },
+      hint: { en: 'Overrides the guild log channels for this module only.', ar: 'يتجاوز قنوات اللوق العامة لهذا الموديول فقط.' },
+    },
+    {
+      path: 'options.logRetentionDays', type: 'number',
+      label: { en: 'Keep cases for (days)', ar: 'الاحتفاظ بالحالات (أيام)' },
+      hint: { en: 'Cases older than this are deleted from the log.', ar: 'الحالات الأقدم من هذا تُحذف من السجل.' },
+      min: 1, max: 365,
+    },
+    {
+      path: 'options.trustedRoleIds', type: 'text',
+      label: { en: 'Trusted role IDs', ar: 'آي دي الرتب الموثوقة' },
+      hint: { en: 'Comma separated. Members with one of these roles are watched but never punished.', ar: 'مفصولة بفواصل. الأعضاء اللي معهم وحدة من هذي الرتب يُراقبون ولا يُعاقبون.' },
+    },
+  ],
+};
+
+/* The shared behaviour fields live in each module's first tab, so one screen
+   carries every option a module really has. */
+for (const key of Object.keys(MODULE_TABS) as ModuleKey[]) {
+  const tabs = MODULE_TABS[key];
+  const first = tabs[0];
+  if (first) first.fields.push(...ADVANCED_TAB.fields);
+}

@@ -8,7 +8,7 @@ import type {
 import fs from 'node:fs';
 import path from 'node:path';
 import config from '../config';
-import type { CaseRecord, Decision, GuildConfig } from '../types';
+import type { CaseRecord, Decision, GuildConfig, GuildModules, ModuleOptions } from '../types';
 import type { Store } from '../db/store';
 import type { ProtectionEngine } from './protection/engine';
 import { caseEmbed, incidentEmbed } from './ui/embeds';
@@ -16,6 +16,19 @@ import { scoped } from '../logger';
 import { translator } from '../i18n';
 
 const log = scoped('executor');
+
+/* Which guild-level channel a module's logs belong to when no per-module
+   channel is set. Modules not listed fall back to the master log channel. */
+const MODULE_CHANNEL: Record<string, 'moderation' | 'members' | 'messages'> = {
+  antinuke: 'moderation',
+  antiraid: 'members',
+  antispam: 'messages',
+  automod: 'messages',
+  massdelete: 'messages',
+  webhookguard: 'moderation',
+  botguard: 'moderation',
+  moderation: 'moderation',
+};
 
 export interface ExecutionContext {
   guild: Guild;
@@ -37,6 +50,8 @@ export class Executor {
   private readonly client: Client;
   private readonly store: Store;
   private readonly engine: ProtectionEngine;
+  private readonly lastAction = new Map<string, number>();
+  private lastPrune = 0;
 
   constructor(input: { client: Client; store: Store; engine: ProtectionEngine }) {
     this.client = input.client;
@@ -44,9 +59,25 @@ export class Executor {
     this.engine = input.engine;
   }
 
-  private async postLog(guild: Guild, embed: ReturnType<typeof caseEmbed>): Promise<boolean> {
+  private moduleOptions(guildId: string, module: string): ModuleOptions | null {
+    const cfg = this.store.getGuild(guildId);
+    const mod = cfg?.modules?.[module as keyof GuildModules] as { options?: ModuleOptions } | undefined;
+    return mod?.options ?? null;
+  }
+
+  private logChannelFor(guild: Guild, module: string): string | null {
     const guildCfg = this.store.getGuild(guild.id);
-    const channelId = guildCfg?.logChannelId;
+    if (!guildCfg) return null;
+    const opts = this.moduleOptions(guild.id, module);
+    if (opts?.logChannelId) return opts.logChannelId;
+    const category = MODULE_CHANNEL[module];
+    const scopedChannel = category ? guildCfg.channels?.[category] : null;
+    if (scopedChannel) return scopedChannel;
+    return guildCfg.logChannelId;
+  }
+
+  private async postLog(guild: Guild, embed: ReturnType<typeof caseEmbed>, module: string): Promise<boolean> {
+    const channelId = this.logChannelFor(guild, module);
     if (!channelId) return false;
     const channel = guild.channels.cache.get(channelId);
     if (!channel || !channel.isTextBased() || channel.isDMBased()) return false;
@@ -57,6 +88,20 @@ export class Executor {
       log.warn('could not post to log channel', { guild: guild.id, error: (err as Error).message });
       return false;
     }
+  }
+
+  /** Cases older than the module's retention window are dropped from the log. */
+  private pruneOldCases(guildId: string): void {
+    const cfg = this.store.getGuild(guildId);
+    if (!cfg) return;
+    let shortest = 0;
+    for (const key of Object.keys(cfg.modules) as Array<keyof GuildModules>) {
+      const days = cfg.modules[key].options?.logRetentionDays ?? 0;
+      if (days > 0 && (shortest === 0 || days < shortest)) shortest = days;
+    }
+    if (!shortest) return;
+    const cutoff = new Date(Date.now() - shortest * 86400000).toISOString();
+    this.store.pruneCases(guildId, cutoff);
   }
 
   private async applyPunishment(decision: Decision, ctx: ExecutionContext): Promise<PunishOutcome> {
@@ -200,13 +245,41 @@ export class Executor {
     const t = translator(lang);
     this.store.ensureGuild(guild.id, { name: guild.name, ownerId: guild.ownerId });
 
+    const opts = this.moduleOptions(guild.id, decision.module);
+    if (Date.now() - this.lastPrune > 60_000) {
+      this.lastPrune = Date.now();
+      this.pruneOldCases(guild.id);
+    }
+    const actorId = decision.meta?.actorId ?? ctx.actorId ?? null;
+
+    // trusted roles: a member holding one of them is watched, never punished
+    let trustedRole = false;
+    if (opts?.trustedRoleIds?.length && actorId) {
+      const trustedMember = ctx.member ?? (await guild.members.fetch(actorId).catch(() => null));
+      trustedRole = Boolean(trustedMember && opts.trustedRoleIds.some((id) => trustedMember.roles.cache.has(id)));
+    }
+
+    // cooldown: one enforced action per module per window
+    const cooldownKey = `${guild.id}|${decision.module}`;
+    const lastAt = this.lastAction.get(cooldownKey) ?? 0;
+    const cooling = Boolean(opts?.cooldownMs && Date.now() - lastAt < opts.cooldownMs);
+
     let outcome: PunishOutcome;
+    if (trustedRole) {
+      outcome = { applied: false, note: t('bot.outcome.trusted-role') };
+    } else if (opts?.dryRun) {
+      outcome = { applied: false, note: t('bot.outcome.dry-run') };
+    } else if (cooling) {
+      outcome = { applied: false, note: t('bot.outcome.cooldown') };
+    } else {
     try {
       outcome = await this.applyPunishment(decision, ctx);
     } catch (err) {
       log.error('punishment failed', { guild: guild.id, action: decision.action, error: (err as Error).message });
       outcome = { applied: false, note: t('bot.outcome.failed', [(err as Error).message]) };
     }
+    }
+    if (outcome.applied) this.lastAction.set(cooldownKey, Date.now());
 
     const record = this.store.addCase({
       guildId: guild.id,
@@ -223,6 +296,7 @@ export class Executor {
       targetId: decision.meta?.targetId ?? null,
       targetTag: decision.meta?.targetTag ?? null,
       action: outcome.applied ? decision.action : decision.action === 'alert' ? 'alert' : `${decision.action} (not applied)`,
+      dryRun: Boolean(opts?.dryRun),
       evidence: [...decision.evidence, { label: t('bot.field.outcome'), value: outcome.note }],
       status: 'open',
     });
@@ -250,7 +324,7 @@ export class Executor {
           })
         : caseEmbed(record, { guildName: guild.name, lang });
 
-    await this.postLog(guild, embed);
+    await this.postLog(guild, embed, decision.module);
 
     if (decision.action === 'ban' && outcome.applied) {
       await this.undoRecentBans(guild, record.actorId).catch(() => null);

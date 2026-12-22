@@ -37,11 +37,21 @@ export interface Threshold {
   windowMs: number;
 }
 
+export interface ModuleOptions {
+  /* Behaviour every protection module shares, all read by the executor. */
+  dryRun: boolean;
+  cooldownMs: number;
+  logChannelId: string | null;
+  logRetentionDays: number;
+  trustedRoleIds: string[];
+}
+
 export interface AntiNukeConfig {
   enabled: boolean;
   punishment: 'ban' | 'kick' | 'timeout';
   thresholds: Record<string, Threshold>;
   burst: Threshold;
+  options: ModuleOptions;
 }
 
 export interface AntiRaidConfig {
@@ -52,6 +62,7 @@ export interface AntiRaidConfig {
   strictNewAccounts: boolean;
   punishment: 'kick' | 'ban' | 'timeout';
   lockdown: boolean;
+  options: ModuleOptions;
 }
 
 export interface AntiSpamConfig {
@@ -62,6 +73,7 @@ export interface AntiSpamConfig {
   punishment: 'timeout' | 'kick' | 'ban';
   timeoutMinutes: number;
   escalateAfter: number;
+  options: ModuleOptions;
 }
 
 export interface AutoModFilters {
@@ -79,6 +91,7 @@ export interface AutoModConfig {
   punishment: 'delete' | 'timeout';
   timeoutMinutes: number;
   filters: AutoModFilters;
+  options: ModuleOptions;
 }
 
 export interface MassDeleteConfig {
@@ -87,16 +100,19 @@ export interface MassDeleteConfig {
   windowMs: number;
   punishment: 'timeout' | 'kick' | 'ban';
   timeoutMinutes: number;
+  options: ModuleOptions;
 }
 
 export interface WebhookGuardConfig {
   enabled: boolean;
   action: 'delete' | 'alert';
+  options: ModuleOptions;
 }
 
 export interface BotGuardConfig {
   enabled: boolean;
   action: 'kick' | 'alert';
+  options: ModuleOptions;
 }
 
 export interface GuildModules {
@@ -128,6 +144,7 @@ export interface GuildConfig {
   modules: GuildModules;
   whitelist: WhitelistEntry[];
   logChannelId: string | null;
+  channels: { moderation: string | null; members: string | null; messages: string | null; welcome: string | null };
   quarantineRoleId: string | null;
   punishment: { default: 'ban' | 'kick' | 'timeout'; escalate: boolean; notifyMember: boolean };
   raidMode: { active: boolean; since: string | null };

@@ -42,7 +42,9 @@
               <% } else if (/Ms$/.test(f.path)) { %>
                 <input class="pb-input" type="number" min="<%= f.min || 1 %>" max="<%= f.max || 86400 %>" data-key="<%= f.path %>" data-type="ms" value="<%= Math.round((raw || 0) / 1000) %>">
               <% } else { %>
-                <input class="pb-input" type="<%= f.type === 'number' ? 'number' : 'text' %>" <%= f.min !== undefined ? 'min=' + f.min : '' %> <%= f.max !== undefined ? 'max=' + f.max : '' %> data-key="<%= f.path %>" data-type="<%= f.type === 'number' ? 'number' : 'string' %>" value="<%= raw == null ? '' : raw %>">
+                <% const dt = /Ids$/.test(f.path) ? 'list' : (f.type === 'number' ? 'number' : 'string'); %>
+                <% const val = /Ids$/.test(f.path) ? (Array.isArray(raw) ? raw.join(', ') : '') : (raw == null ? '' : raw); %>
+                <input class="pb-input" type="<%= f.type === 'number' ? 'number' : 'text' %>" <%= f.min !== undefined ? 'min=' + f.min : '' %> <%= f.max !== undefined ? 'max=' + f.max : '' %> data-key="<%= f.path %>" data-type="<%= dt %>" value="<%= val %>">
               <% } %>
               <% if (f.hint) { %><button class="pb-help" type="button" title="<%= L(f.hint) %>">?</button><% } %>
             </div>
