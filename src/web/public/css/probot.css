@@ -508,3 +508,79 @@ body {
   .pb-crumb h1, .pb-crumb a { width: 100%; }
   .pb-crumb .spacer { display: none; }
 }
+
+/* ------------------------------------------------------------------
+   Compatibility layer: the older module pages still use .card / .input /
+   .btn / .hero markup. These rules paint them with the same tokens as the
+   ProBot-shaped shell so every page reads as one product.
+   ------------------------------------------------------------------ */
+.card {
+  background: var(--pb-card) !important;
+  border: 0 !important;
+  border-radius: var(--pb-radius) !important;
+  box-shadow: none !important;
+}
+.card-head { border-bottom: 1px solid var(--pb-line) !important; padding-bottom: 14px !important; }
+.card-head h2 { font-size: 16px !important; font-weight: 600 !important; color: var(--pb-text) !important; letter-spacing: 0 !important; }
+.card-head .sub { color: var(--pb-label) !important; font-size: 13px !important; }
+.card-body { color: var(--pb-text-2); }
+.field label, .field > label {
+  display: block;
+  font-size: 14px !important; font-weight: 700 !important;
+  letter-spacing: 0 !important; text-transform: none !important;
+  color: var(--pb-label) !important; margin-bottom: 4px !important;
+}
+.input, select.input, textarea.input {
+  background: var(--pb-field) !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  color: var(--pb-text-2) !important;
+  font-size: 16px !important;
+  height: 48px !important;
+  padding: 6.4px 9.6px !important;
+  box-shadow: none !important;
+}
+textarea.input { height: auto !important; min-height: 96px; }
+select.input { height: 47px !important; -webkit-appearance: none; appearance: none; padding-right: 28px !important; }
+.input:focus, select.input:focus { outline: 2px solid color-mix(in srgb, var(--pb-accent) 55%, transparent) !important; }
+.btn, .btn.primary, .btn.ghost, .btn.danger {
+  height: 40px !important; border-radius: 4px !important;
+  font-size: 16px !important; letter-spacing: -.2px !important;
+  font-family: inherit !important;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid transparent;
+}
+.btn.primary { background: var(--pb-accent) !important; color: #fff !important; }
+.btn.primary:hover { background: var(--pb-accent-hover) !important; }
+.btn.ghost, .btn:not(.primary):not(.danger) { background: rgba(255,255,255,.06) !important; color: #fff !important; }
+.btn.danger { background: rgba(239,68,68,.14) !important; color: #fca5a5 !important; }
+.btn.sm { height: 34px !important; padding: 0 12px !important; font-size: 13px !important; }
+.hero { background: var(--pb-card) !important; border: 0 !important; border-radius: var(--pb-radius) !important; overflow: hidden; }
+.hero .hero-in h2 { color: #fff !important; }
+.hero .hero-in p { color: var(--pb-label) !important; }
+.hero .date { color: var(--pb-label) !important; }
+.hero .hcell small { color: var(--pb-label) !important; }
+.hero .hcell b { color: #fff !important; }
+.empty { color: var(--pb-label) !important; font-size: 14px !important; padding: 18px 0 !important; }
+.mod-row { border-top: 1px solid var(--pb-line) !important; }
+.mod-row .title { color: #fff !important; }
+.mod-row .desc { color: var(--pb-label) !important; }
+
+/* legacy pages used a condensed display face for headings; the shell is Inter */
+.card-head h2, .hero .hero-in h2, .step h2, .onboard-head h1, .panel h2, .sec h2 {
+  font-family: Inter, Arial, Helvetica, sans-serif !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+.hero .hero-in h2 { font-size: 26px !important; line-height: 32px !important; }
+.card-head h2 { font-size: 16px !important; }
+.hero .date, .eyebrow { font-family: Inter, Arial, Helvetica, sans-serif !important; letter-spacing: .04em !important; }
+
+/* every number in the shell is Inter with tabular figures */
+.hcell b, .hero .hcell b, .stat b, .num, .kv b, .pb-kv b {
+  font-family: Inter, Arial, Helvetica, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+}
