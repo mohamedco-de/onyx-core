@@ -1,0 +1,134 @@
+/* Nova-school dashboard layer (see docs/nova-design-spec.md).
+   Loaded after onyx.css; it re-skins the shell only, components stay ours. */
+
+:root {
+  --nv-bg: #08080d;
+  --nv-bg-2: #0b0b13;
+  --nv-surface: #101018;
+  --nv-surface-2: #0c0c13;
+  --nv-line: rgba(255, 255, 255, 0.06);
+  --nv-line-strong: rgba(255, 255, 255, 0.12);
+  --nv-text: #f4f4f7;
+  --nv-text-2: #9a9aa8;
+  --nv-text-3: #6b6b7a;
+  --nv-r-lg: 16px;
+  --nv-r-md: 12px;
+  --nv-sidebar: 248px;
+}
+
+body { background: var(--nv-bg); color: var(--nv-text); }
+
+/* shell ------------------------------------------------------------- */
+.shell { grid-template-columns: var(--nv-sidebar) minmax(0, 1fr); background: radial-gradient(1200px 600px at 70% -10%, rgba(37, 99, 235, 0.10), transparent 60%), var(--nv-bg); }
+
+/* sidebar ----------------------------------------------------------- */
+.sidebar {
+  background: #0a0a11;
+  border-right: 1px solid var(--nv-line);
+  padding: 18px 14px;
+  gap: 14px;
+}
+.brand { padding: 4px 6px 10px; }
+.brand-word b { color: var(--nv-text); font-size: 15px; letter-spacing: .02em; }
+.brand-word span { color: var(--nv-text-3); font-size: 12px; }
+
+.guild-switch {
+  background: var(--nv-surface);
+  border: 1px solid var(--nv-line);
+  border-radius: var(--nv-r-md);
+  padding: 9px 10px;
+  transition: border-color .16s ease, transform .16s ease;
+}
+.guild-switch:hover { border-color: var(--nv-line-strong); }
+.guild-switch .name { color: var(--nv-text); font-size: 13.5px; font-weight: 600; }
+.guild-switch .sub { color: var(--nv-text-3); font-size: 11.5px; }
+
+.nav { gap: 2px; }
+.nav-label {
+  color: var(--nv-text-3);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 14px 10px 6px;
+}
+.nav a {
+  height: 36px;
+  border-radius: 10px;
+  padding: 0 10px;
+  color: var(--nv-text-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  gap: 10px;
+  transition: background .12s ease, color .12s ease;
+}
+.nav a svg { width: 18px; height: 18px; opacity: .85; }
+.nav a:hover { background: rgba(255, 255, 255, 0.04); color: var(--nv-text); }
+.nav a.active {
+  background: color-mix(in srgb, var(--accent, #2563eb) 14%, transparent);
+  color: color-mix(in srgb, var(--accent, #2563eb) 72%, white);
+  font-weight: 600;
+}
+.nav a.active svg { opacity: 1; }
+
+.sidebar-foot { border-top: 1px solid var(--nv-line); padding-top: 12px; }
+.user-chip { border-radius: var(--nv-r-md); }
+.user-chip .name { color: var(--nv-text); font-size: 13px; font-weight: 600; }
+.user-chip .sub { color: var(--nv-text-3); font-size: 11px; }
+
+/* top bar ----------------------------------------------------------- */
+.topbar {
+  height: 64px;
+  padding: 0 32px;
+  background: color-mix(in srgb, var(--nv-bg) 82%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--nv-line);
+}
+.topbar h1 { font-size: 19px; font-weight: 600; letter-spacing: -.01em; color: var(--nv-text); }
+.topbar .crumb { font-size: 11.5px; color: var(--nv-text-3); }
+
+/* content ----------------------------------------------------------- */
+.content { padding: 28px 32px 64px; max-width: 1220px; }
+.content > * { margin-bottom: 24px; }
+
+/* surfaces ---------------------------------------------------------- */
+.card, .tile-card, .panel, .sys-item {
+  background: var(--nv-surface);
+  border: 1px solid var(--nv-line);
+  border-radius: var(--nv-r-lg);
+  box-shadow: none;
+  transition: border-color .16s ease, transform .16s ease;
+}
+.card:hover, .tile-card:hover { border-color: var(--nv-line-strong); }
+.card-head h2, .tile-head h2 { font-size: 15px; font-weight: 600; color: var(--nv-text); }
+.card-head .sub, .tile-head .sub { font-size: 12.5px; color: var(--nv-text-3); }
+
+/* stats ------------------------------------------------------------- */
+.stat, .stats > * {
+  background: var(--nv-surface);
+  border: 1px solid var(--nv-line);
+  border-radius: var(--nv-r-lg);
+  padding: 18px 20px;
+}
+.stat small, .stats small { color: var(--nv-text-3); font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; }
+.stat b, .stats b { color: var(--nv-text); font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+
+/* controls ---------------------------------------------------------- */
+.input, select.input, textarea.input {
+  background: var(--nv-surface-2);
+  border: 1px solid var(--nv-line);
+  border-radius: 10px;
+  color: var(--nv-text);
+  font-size: 13.5px;
+  padding: 9px 12px;
+}
+.input:focus { outline: none; border-color: color-mix(in srgb, var(--accent, #2563eb) 60%, transparent); }
+.btn { border-radius: 10px; font-weight: 600; font-size: 13.5px; }
+.btn.primary { background: var(--accent, #2563eb); color: #fff; border: none; }
+.pill { border-radius: 999px; border: 1px solid var(--nv-line); background: var(--nv-surface-2); font-size: 12px; color: var(--nv-text-2); }
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .content { padding: 20px 16px 56px; }
+  .topbar { padding: 0 16px; }
+}
