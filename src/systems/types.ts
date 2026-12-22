@@ -170,6 +170,60 @@ export interface AiConfig {
   lastCheck: { at: string; ok: boolean; note: string } | null;
 }
 
+export interface AutoLineConfig {
+  enabled: boolean;
+  /** the one channel the line lives in */
+  channelId: string | null;
+  /** image posted with every line */
+  imageUrl: string;
+  caption: string;
+  /** when set, only this member's messages get a line */
+  triggerUserId: string | null;
+  /** delete the message that triggered the line, so the line stays last */
+  deleteTrigger: boolean;
+  /** minimum seconds between two lines in the channel */
+  cooldownSeconds: number;
+}
+
+export interface SummonConfig {
+  enabled: boolean;
+  cooldownSeconds: number;
+  /** how many members one call may pull */
+  maxPerCall: number;
+  /** also send the summoned member a DM */
+  dm: boolean;
+}
+
+export interface BroadcastConfig {
+  enabled: boolean;
+  /** sealed bot token: the operator's own, encrypted at rest */
+  tokenCipher: string | null;
+  tokenHint: string | null;
+  /** servers to leave out of every run */
+  skipGuildIds: string[];
+  /** seconds between two sends */
+  throttleSeconds: number;
+  lastRun: { at: string; sent: number; failed: number; skipped: number } | null;
+}
+
+export interface AfkEntry {
+  userId: string;
+  tag: string;
+  reason: string;
+  since: string;
+}
+
+export interface BroadcastRecord {
+  id: string;
+  at: string;
+  by: string;
+  message: string;
+  sent: number;
+  failed: number;
+  skipped: number;
+  lines: string[];
+}
+
 export interface SystemsConfig {
   activation: ActivationConfig;
   economy: EconomyConfig;
@@ -178,6 +232,9 @@ export interface SystemsConfig {
   voice: VoiceConfig;
   music: MusicConfig;
   ai: AiConfig;
+  autoline: AutoLineConfig;
+  summon: SummonConfig;
+  broadcast: BroadcastConfig;
 }
 
 export type SystemKey = keyof SystemsConfig;

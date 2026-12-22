@@ -22,6 +22,8 @@ import { handleTicket, handleTicketOpen, handleTicketModal, handleTicketCloseBut
 import { handleGiveaway, handleGiveawayEntry } from './giveaways';
 import { handleVoice, handleVoiceButton, handleVoiceModal } from './voice';
 import { handleMusic } from './music';
+import { handleAfk } from './afk';
+import { handleSummon } from './summon';
 
 const d = (lang: Lang, en: string, ar: string): string => (lang === 'ar' ? ar : en);
 
@@ -506,6 +508,19 @@ export function buildSystemCommands(lang: Lang): RESTPostAPIChatInputApplication
           .setDescription(d(lang, 'Cuddle someone.', 'تحاضن مع أحد.'))
           .addUserOption((opt) => opt.setName('user').setDescription(d(lang, 'Who.', 'من.')).setRequired(true)),
       ),
+    new SlashCommandBuilder()
+      .setName('afk')
+      .setDescription(d(lang, 'Mark yourself away, or come back.', 'سجّل نفسك بعيد، أو ارجع.'))
+      .addStringOption((opt) => opt.setName('reason').setDescription(d(lang, 'Why you are away.', 'سبب الغياب.'))),
+    new SlashCommandBuilder()
+      .setName('summon')
+      .setDescription(d(lang, 'Pull members into your voice channel.', 'اسحب أعضاء إلى قناتك الصوتية.'))
+      .addStringOption((opt) =>
+        opt
+          .setName('users')
+          .setDescription(d(lang, 'Who to summon (mention up to three).', 'من تستدعي (اذكر حتى ثلاثة).'))
+          .setRequired(true),
+      ),
   ];
   return commands.map((command) => command.toJSON());
 }
@@ -527,6 +542,8 @@ export const SYSTEM_COMMANDS = new Set([
   'serverinfo',
   'ping',
   'fun',
+  'afk',
+  'summon',
 ]);
 
 export async function handleSystemCommand(
@@ -571,6 +588,10 @@ export async function handleSystemCommand(
       return handlePing(interaction, ctx);
     case 'fun':
       return handleFun(interaction, ctx);
+    case 'afk':
+      return handleAfk(interaction, ctx);
+    case 'summon':
+      return handleSummon(interaction, ctx);
     default:
       return;
   }

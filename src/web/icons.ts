@@ -18,6 +18,7 @@ const PATHS: Record<string, string> = {
   check: '<path d="M4.5 12.5l5 5 10-11"/>',
   arrow: '<path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/>',
   chevron: '<path d="M9 6l6 6-6 6"/>',
+  send: '<path d="M20 4.5L10.5 14"/><path d="M20 4.5l-6 15-3.5-5.5L5 10.5l15-6z"/>',
   refresh: '<path d="M19.5 12a7.5 7.5 0 11-2.2-5.3"/><path d="M19.8 4.5v4.2h-4.2"/>',
   logout: '<path d="M14 5.5H6.5v13H14"/><path d="M11 12h9M17 8.5l3.5 3.5-3.5 3.5"/>',
   bolt: '<path d="M13.2 3.5L6 13.2h4.6L10.2 20.5 17.6 10.6h-4.6l.2-7.1z"/>',

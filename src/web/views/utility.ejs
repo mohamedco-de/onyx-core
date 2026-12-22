@@ -1,0 +1,152 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<% const al = sys.autoline; const sm = sys.summon; %>
+
+<div class="nv-page">
+  <div>
+    <div class="eyebrow"><%- t('util.eyebrow') %></div>
+    <h1><%- t('util.hero') %></h1>
+    <p><%- t('util.hero-sub') %></p>
+  </div>
+  <div class="actions">
+    <span class="pill"><span class="dot"></span><%- al.enabled ? t('util.on') : t('util.off') %></span>
+    <button class="btn primary" data-sys-save="autoline"><%- icon('check', 13) %> <%- t('util.save') %></button>
+  </div>
+</div>
+
+<div class="nv-stats">
+  <div class="nv-stat">
+    <small><%- t('util.line-channel') %></small>
+    <b style="font-size:19px"><%= al.channelId ? '#' + ((channels.find(function (c) { return c.id === al.channelId; }) || {}).name || al.channelId) : t('util.none') %></b>
+    <span class="delta muted"><%- al.enabled ? t('util.line-on') : t('util.line-off') %></span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('util.line-trigger') %></small>
+    <b style="font-size:19px"><%= al.triggerUserId ? '<@' + al.triggerUserId + '>' : t('util.everyone') %></b>
+    <span class="delta muted"><%- t('util.line-trigger-sub') %></span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('util.line-cooldown') %></small>
+    <b data-count="<%= al.cooldownSeconds %>">0</b>
+    <span class="delta muted"><%- t('util.seconds') %></span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('util.away') %></small>
+    <b data-count="<%= away.length %>">0</b>
+    <span class="delta muted"><%- t('util.away-sub') %></span>
+  </div>
+</div>
+
+<div class="nv-grid">
+  <div>
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('bolt', 17) %></span>
+        <div><h2><%- t('util.autoline-title') %></h2><div class="sub"><%- t('util.autoline-sub') %></div></div>
+      </div>
+      <div data-sys-card="autoline">
+        <div class="nv-fields">
+          <div class="nv-field">
+            <label><%- t('util.channel-label') %></label>
+            <select class="input" data-skey="channelId" data-type="null-empty">
+              <option value=""><%- t('util.none') %></option>
+              <% channels.forEach(function (channel) { %>
+                <option value="<%= channel.id %>" <%= al.channelId === channel.id ? 'selected' : '' %>>#<%= channel.name %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="nv-field">
+            <label><%- t('util.enabled') %></label>
+            <select class="input" data-skey="enabled" data-type="bool">
+              <option value="true" <%= al.enabled ? 'selected' : '' %>><%- t('util.on') %></option>
+              <option value="false" <%= !al.enabled ? 'selected' : '' %>><%- t('util.off') %></option>
+            </select>
+          </div>
+          <div class="nv-field" style="grid-column:1 / -1">
+            <label><%- t('util.image-label') %></label>
+            <input class="input" type="url" data-skey="imageUrl" value="<%= al.imageUrl %>" placeholder="https://.../line.png" spellcheck="false">
+          </div>
+          <div class="nv-field" style="grid-column:1 / -1">
+            <label><%- t('util.caption-label') %></label>
+            <input class="input" type="text" data-skey="caption" value="<%= al.caption %>" maxlength="200">
+          </div>
+          <div class="nv-field">
+            <label><%- t('util.trigger-label') %></label>
+            <input class="input" type="text" data-skey="triggerUserId" data-type="null-empty" value="<%= al.triggerUserId || '' %>" placeholder="123456789012345678">
+          </div>
+          <div class="nv-field">
+            <label><%- t('util.cooldown-label') %></label>
+            <input class="input" type="number" min="0" max="3600" data-skey="cooldownSeconds" data-type="number" value="<%= al.cooldownSeconds %>">
+          </div>
+          <div class="nv-field" style="grid-column:1 / -1">
+            <label><%- t('util.delete-trigger') %></label>
+            <select class="input" data-skey="deleteTrigger" data-type="bool">
+              <option value="true" <%= al.deleteTrigger ? 'selected' : '' %>><%- t('util.on') %></option>
+              <option value="false" <%= !al.deleteTrigger ? 'selected' : '' %>><%- t('util.off') %></option>
+            </select>
+          </div>
+        </div>
+        <div class="nv-actions" style="justify-content:flex-start">
+          <button class="btn primary" data-sys-save="autoline"><%- icon('check', 13) %> <%- t('util.save') %></button>
+        </div>
+        <div class="notice" style="margin-top:14px"><%- t('util.autoline-note') %></div>
+      </div>
+    </section>
+  </div>
+
+  <div>
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('mic', 17) %></span>
+        <div><h2><%- t('util.summon-title') %></h2><div class="sub"><%- t('util.summon-sub') %></div></div>
+      </div>
+      <div data-sys-card="summon">
+        <div class="nv-fields">
+          <div class="nv-field">
+            <label><%- t('util.enabled') %></label>
+            <select class="input" data-skey="enabled" data-type="bool">
+              <option value="true" <%= sm.enabled ? 'selected' : '' %>><%- t('util.on') %></option>
+              <option value="false" <%= !sm.enabled ? 'selected' : '' %>><%- t('util.off') %></option>
+            </select>
+          </div>
+          <div class="nv-field">
+            <label><%- t('util.summon-cap') %></label>
+            <input class="input" type="number" min="1" max="10" data-skey="maxPerCall" data-type="number" value="<%= sm.maxPerCall %>">
+          </div>
+          <div class="nv-field">
+            <label><%- t('util.summon-cooldown') %></label>
+            <input class="input" type="number" min="0" max="3600" data-skey="cooldownSeconds" data-type="number" value="<%= sm.cooldownSeconds %>">
+          </div>
+          <div class="nv-field">
+            <label><%- t('util.summon-dm') %></label>
+            <select class="input" data-skey="dm" data-type="bool">
+              <option value="true" <%= sm.dm ? 'selected' : '' %>><%- t('util.on') %></option>
+              <option value="false" <%= !sm.dm ? 'selected' : '' %>><%- t('util.off') %></option>
+            </select>
+          </div>
+        </div>
+        <div class="nv-actions"><button class="btn primary" data-sys-save="summon"><%- icon('check', 13) %> <%- t('util.save') %></button></div>
+      </div>
+    </section>
+
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('users', 17) %></span>
+        <div><h2><%- t('util.afk-title') %></h2><div class="sub"><%- t('util.afk-sub') %></div></div>
+      </div>
+      <% if (!away.length) { %>
+        <p style="font-size:13px;color:var(--nv-text-2);margin:0"><%- t('util.afk-empty') %></p>
+      <% } else { %>
+        <div class="nv-rows">
+          <% away.forEach(function (entry) { %>
+            <div class="nv-row">
+              <span class="who"><b>&lt;@<%= entry.userId %>&gt;</b><span><%= entry.reason %></span></span>
+              <span style="font-size:12px;color:var(--nv-text-3)"><%= new Date(entry.since).toISOString().slice(5, 16).replace('T', ' ') %></span>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+    </section>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

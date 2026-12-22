@@ -68,11 +68,14 @@ async function main(): Promise<void> {
   await shot('p3-voice', `/app/${GUILD}/voice`);
   await shot('p5-ai', `/app/${GUILD}/ai`);
   await shot('p4-music', `/app/${GUILD}/music`);
+  await shot('p6-utility', `/app/${GUILD}/utility`);
+  await shot('p6-broadcast', `/app/${GUILD}/broadcast`);
 
   await page.goto(`${base}/language/ar?next=%2Fapp%2F${GUILD}%2Feconomy`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(700);
   await shot('p1-economy-ar', `/app/${GUILD}/economy`);
   await shot('p1-activation-ar', `/app/${GUILD}/activation`);
+  await shot('p6-utility-ar', `/app/${GUILD}/utility`);
 
   await page.goto(`${base}/language/en?next=%2Fapp%2F${GUILD}`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(500);

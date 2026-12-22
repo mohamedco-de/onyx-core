@@ -26,6 +26,25 @@ AutoMod runs twice. Onyx Core's own engine reads every message for the instant v
 
 The bot is deliberately least-privilege: the permissions it asks for are exactly the ones the modules use, with no Administrator.
 
+## Systems
+
+Protection is half the bot. The other half is the things a server runs on every day, each with its own dashboard page and its own commands.
+
+| System | What it does |
+| --- | --- |
+| Activation | One verify panel, one click or a code, roles stripped until the member proves they are human |
+| Economy | Its own currency with daily streaks, work, chat and voice pay, a leaderboard and a shop that grants roles |
+| Moderation | Ban, kick, timeout, warn, purge, slowmode, lock and unlock, plus `/say` and `/announce` |
+| Tickets | A panel that opens a private room per member, with claim, close, transcripts and a rating |
+| Giveaways | Prize draws with entry buttons, a live countdown and a reroll |
+| Voice | A hub channel that spawns a temporary room per member, with lock, rename, limit and a control panel |
+| Music | Lavalink playback with queue, loop, skip and per-server volume |
+| AI | Each server's own free Gemini key, encrypted at rest, with a daily cap and a plain answer when the key is missing |
+| Utility | An auto-line for one channel, a summon with a cooldown and a per-call cap, and away messages |
+| Broadcast | One message to every server the operator's own bot token can reach, with a skip list, a delay between sends and a run log |
+
+Every key a server hands over (Gemini, a broadcast bot token) is sealed with AES-256-GCM before it touches disk. Nothing is sent anywhere except to the service that key belongs to.
+
 ## The card
 
 Paste the dashboard link in a channel and it unfurls as a card: the banner, what the bot does, the dashboard and an add-to-server button. No bot needed for the card itself, it is a Discord component embed served by the site, so the banner and the buttons are built from the host the site is actually served on.
@@ -41,6 +60,7 @@ Discord OAuth2 login, limited to accounts with Manage Server, plus the operator 
 ![Modules](docs/img/modules.jpg)
 
 - **Overview**: 24h threat count, protection score, live activity stream over SSE, attack surface, recent cases
+- **Systems**: one page each for Activation, Economy, Moderation, Tickets, Giveaways, Voice, Music, AI, Utility and Broadcast, in the same layout
 - **Modules**: thresholds and punishments per module, dry run lab to fire a scripted attack at the live engine
 - **AutoMod**: every content filter, the bad-word list, phishing domains, allowlist
 - **Cases**: filters, search, case drawer, resolve
@@ -99,6 +119,16 @@ npm run demo
 | `/onyx lockdown` | Raise verification and clear invites |
 | `/onyx setlang` | Switch the server's language |
 | `/onyx setup` | Log channel and first-run steps |
+| `/activation` | Post the verify panel |
+| `/economy` | Balance, daily, work, top, shop |
+| `/profile`, `/top` | One member's card, or the leaderboard |
+| `/ticket` | Support rooms |
+| `/giveaway` | Prize draws |
+| `/voice` | Control your temporary room |
+| `/music` | Playback |
+| `/afk [reason]` | Mark yourself away; the same command takes it off |
+| `/summon users:@name` | Pull up to three members into your voice channel |
+| `/say`, `/announce` | Speak as the bot, plain or as a card |
 
 ## Environment
 
@@ -114,6 +144,25 @@ npm run demo
 | `DATA_DIR` | `./data` | Where the JSON store lives |
 | `DEFAULT_LANG` | `en` | Language for new servers: `en` or `ar` |
 | `ONYX_DEMO` | `0` | `1` runs the seeded demo dataset, no gateway |
+| `LAVALINK_NODES` | - | Music nodes: `name\|host:port\|password\|secure`, comma-separated. Empty means music stays offline and nothing else changes |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+
+## Music
+
+Music is the one part that needs a service of its own. `deploy/lavalink/` installs Lavalink 4.3.0 with one command, either way you prefer:
+
+```bash
+cd deploy/lavalink && docker compose up -d          # Docker
+sudo bash deploy/lavalink/install.sh                # or systemd, no Docker
+```
+
+Then put the node it prints into `.env`:
+
+```
+LAVALINK_NODES=local|127.0.0.1:2333|youshallnotpass|false
+```
+
+The Music page shows the node as soon as it connects. A node that connects but never advances playback is a node problem, not a bot problem; keep a second node in the list if you want a fallback. See [deploy/lavalink/README.md](deploy/lavalink/README.md).
 
 ## Deploy
 
@@ -155,6 +204,8 @@ test/
 - Native AutoMod rules need Manage Server. The sync reports exactly what Discord rejected when a permission is missing.
 - One JSON file is right for one server or a handful. Past that, the store wants a real database.
 - The bot cannot act on anyone above its own highest role, or on the server owner.
+- Music depends on the node's voice path. Some public nodes accept a connection and then never advance a track; the bot reports that instead of pretending to play.
+- A broadcast cannot be recalled once a server has it. The delay between sends keeps the token under Discord's rate limits, which is why a long list takes minutes.
 
 ## License
 

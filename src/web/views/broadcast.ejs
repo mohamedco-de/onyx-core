@@ -1,0 +1,215 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<% const bc = sys.broadcast; const last = bc.lastRun; %>
+
+<div class="nv-page">
+  <div>
+    <div class="eyebrow"><%- t('bc.eyebrow') %></div>
+    <h1><%- t('bc.hero') %></h1>
+    <p><%- t('bc.hero-sub') %></p>
+  </div>
+  <div class="actions">
+    <span class="pill"><span class="dot"></span><%- bc.tokenCipher ? (bc.tokenHint || t('bc.token-saved')) : t('bc.token-missing') %></span>
+  </div>
+</div>
+
+<div class="nv-stats">
+  <div class="nv-stat">
+    <small><%- t('bc.token') %></small>
+    <b style="font-size:19px"><%= bc.tokenCipher ? (bc.tokenHint || '••••') : t('bc.none') %></b>
+    <span class="delta muted"><%- bc.enabled ? t('bc.ready') : t('bc.not-ready') %></span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('bc.servers') %></small>
+    <b id="bcServers">—</b>
+    <span class="delta muted"><%- t('bc.servers-sub') %></span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('bc.last-sent') %></small>
+    <b data-count="<%= last ? last.sent : 0 %>">0</b>
+    <span class="delta muted"><%= last ? new Date(last.at).toISOString().slice(0, 16).replace('T', ' ') : t('bc.never') %></span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('bc.skipped') %></small>
+    <b data-count="<%= last ? last.skipped : bc.skipGuildIds.length %>">0</b>
+    <span class="delta muted"><%- t('bc.skipped-sub') %></span>
+  </div>
+</div>
+
+<div class="nv-grid">
+  <div>
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('key', 17) %></span>
+        <div><h2><%- t('bc.token-title') %></h2><div class="sub"><%- t('bc.token-sub') %></div></div>
+      </div>
+      <div class="nv-fields" style="grid-template-columns:minmax(0,1fr)">
+        <div class="nv-field">
+          <label><%- t('bc.token-label') %></label>
+          <input class="input" type="password" id="bcToken" autocomplete="off" spellcheck="false" placeholder="MTIz...">
+        </div>
+      </div>
+      <div class="nv-actions" style="justify-content:flex-start">
+        <button class="btn primary" id="bcSaveToken"><%- icon('check', 13) %> <%- t('bc.save-token') %></button>
+        <button class="btn" id="bcLoadServers"><%- icon('server', 13) %> <%- t('bc.load-servers') %></button>
+        <% if (bc.tokenCipher) { %><button class="btn ghost" id="bcClearToken"><%- icon('trash', 13) %> <%- t('bc.remove-token') %></button><% } %>
+      </div>
+      <div class="notice" style="margin-top:14px"><%- t('bc.token-note') %></div>
+    </section>
+
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('send', 17) %></span>
+        <div><h2><%- t('bc.message-title') %></h2><div class="sub"><%- t('bc.message-sub') %></div></div>
+      </div>
+      <div class="nv-fields" style="grid-template-columns:minmax(0,1fr)">
+        <div class="nv-field">
+          <label><%- t('bc.message-label') %></label>
+          <textarea class="input" id="bcMessage" rows="5" maxlength="2000" placeholder="<%- t('bc.message-placeholder') %>"></textarea>
+        </div>
+        <div class="nv-field">
+          <label><%- t('bc.throttle') %></label>
+          <input class="input" type="number" min="1" max="60" id="bcThrottle" value="<%= bc.throttleSeconds %>">
+        </div>
+      </div>
+      <div class="nv-actions" style="justify-content:flex-start">
+        <button class="btn primary" id="bcSend"><%- icon('send', 13) %> <%- t('bc.send') %></button>
+      </div>
+    </section>
+  </div>
+
+  <div>
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('shield', 17) %></span>
+        <div><h2><%- t('bc.risk-title') %></h2><div class="sub"><%- t('bc.risk-sub') %></div></div>
+      </div>
+      <p style="font-size:12.5px;color:var(--nv-text-2);margin:0;line-height:1.75"><%- t('bc.risk-note') %></p>
+    </section>
+
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('users', 17) %></span>
+        <div><h2><%- t('bc.skip-title') %></h2><div class="sub"><%- t('bc.skip-sub') %></div></div>
+      </div>
+      <div id="bcSkipList" class="nv-rows">
+        <p style="font-size:12.5px;color:var(--nv-text-3);margin:0"><%- t('bc.skip-empty') %></p>
+      </div>
+    </section>
+
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('cases', 17) %></span>
+        <div><h2><%- t('bc.log-title') %></h2><div class="sub"><%- t('bc.log-sub') %></div></div>
+      </div>
+      <% if (!history.length) { %>
+        <p style="font-size:12.5px;color:var(--nv-text-3);margin:0"><%- t('bc.log-empty') %></p>
+      <% } else { %>
+        <div class="nv-rows">
+          <% history.forEach(function (run) { %>
+            <div class="nv-row">
+              <span class="who"><b><%= run.sent %> <%- t('bc.sent') %></b><span><%= run.message.slice(0, 70) %></span></span>
+              <span style="font-size:11.5px;color:var(--nv-text-3)"><%= new Date(run.at).toISOString().slice(0, 16).replace('T', ' ') %></span>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const guildId = <%- JSON.stringify(guild.id) %>;
+  const toast = (message, bad) => {
+    const el = document.getElementById('toast');
+    if (!el) return alert(message);
+    el.textContent = message;
+    el.classList.toggle('bad', Boolean(bad));
+    el.classList.add('on');
+    setTimeout(() => el.classList.remove('on'), 5200);
+  };
+  const post = async (payload) => {
+    const res = await fetch(`/api/guilds/${guildId}/systems/action`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, data };
+  };
+  let skip = <%- JSON.stringify(bc.skipGuildIds) %>;
+
+  document.getElementById('bcSaveToken').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const token = document.getElementById('bcToken').value.trim();
+    if (!token) return toast('Paste the bot token first.', true);
+    button.disabled = true;
+    const { ok, data } = await post({ section: 'broadcast', action: 'set-token', token });
+    button.disabled = false;
+    if (!ok) return toast(data.error || 'That did not work.', true);
+    toast(`Token works for ${data.bot}.`);
+    setTimeout(() => location.reload(), 900);
+  });
+
+  document.getElementById('bcLoadServers').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    const { ok, data } = await post({ section: 'broadcast', action: 'inspect' });
+    button.disabled = false;
+    if (!ok) return toast(data.error || 'Could not read the servers.', true);
+    document.getElementById('bcServers').textContent = String(data.guilds.length);
+    const list = document.getElementById('bcSkipList');
+    list.innerHTML = '';
+    data.guilds.forEach((entry) => {
+      const row = document.createElement('label');
+      row.className = 'nv-row';
+      row.style.cursor = 'pointer';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = !skip.includes(entry.id);
+      box.addEventListener('change', () => {
+        if (box.checked) skip = skip.filter((id) => id !== entry.id);
+        else if (!skip.includes(entry.id)) skip.push(entry.id);
+      });
+      const who = document.createElement('span');
+      who.className = 'who';
+      const name = document.createElement('b');
+      name.textContent = entry.name;
+      const id = document.createElement('span');
+      id.textContent = entry.id;
+      who.append(name, id);
+      row.append(box, who);
+      list.append(row);
+    });
+    toast(`${data.guilds.length} servers loaded.`);
+  });
+
+  <% if (bc.tokenCipher) { %>
+  document.getElementById('bcClearToken').addEventListener('click', async () => {
+    if (!confirm('Remove the token and stop broadcasts?')) return;
+    const { ok, data } = await post({ section: 'broadcast', action: 'clear-token' });
+    if (!ok) return toast(data.error || 'That did not work.', true);
+    toast('Token removed.');
+    setTimeout(() => location.reload(), 700);
+  });
+  <% } %>
+
+  document.getElementById('bcSend').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const message = document.getElementById('bcMessage').value.trim();
+    const throttle = Number(document.getElementById('bcThrottle').value) || 2;
+    if (!message) return toast('Write the message first.', true);
+    if (!confirm(`Send this to every server the bot is in, except ${skip.length} skipped? This cannot be undone.`)) return;
+    button.disabled = true;
+    button.textContent = 'Sending...';
+    const { ok, data } = await post({ section: 'broadcast', action: 'send', message, skip, throttle, confirm: true });
+    button.disabled = false;
+    button.textContent = 'Send to every server';
+    if (!ok) return toast(data.error || 'The send failed.', true);
+    toast(`Sent ${data.sent} · failed ${data.failed} · skipped ${data.skipped}.`);
+    setTimeout(() => location.reload(), 1600);
+  });
+})();
+</script>
+
+<%- include('partials/foot') %>

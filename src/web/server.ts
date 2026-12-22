@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { MODELS, testKey } from '../systems/ai';
 import { seal, open, hint } from '../systems/secret';
+import { identify, listGuilds, runBroadcast } from '../systems/broadcast';
 import { securityHeaders, sameOriginGuard, rateLimit, pkcePair } from './security';
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
 import session from 'express-session';
@@ -725,6 +726,35 @@ export function createServer(deps: ServerDeps): express.Express {
     });
   });
 
+  app.get('/app/:guildId/utility', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { sys } = sysView(cfg.id);
+    res.render('utility', {
+      title: 'Utility',
+      active: 'utility',
+      stats,
+      cfg,
+      sys,
+      away: systems.afkList(cfg.id),
+      channels: channelList(cfg.id, ['text']),
+      botOnline: Boolean(bot?.client.isReady()),
+    });
+  });
+
+  app.get('/app/:guildId/broadcast', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { sys } = sysView(cfg.id);
+    res.render('broadcast', {
+      title: 'Broadcast',
+      active: 'broadcast',
+      stats,
+      cfg,
+      sys,
+      history: systems.listBroadcasts(8),
+      botOnline: Boolean(bot?.client.isReady()),
+    });
+  });
+
   /* ------------------------------------------------------------------ admin */
 
   app.get('/admin', requireAuth, requireAdmin, (_req, res) => {
@@ -1084,6 +1114,88 @@ export function createServer(deps: ServerDeps): express.Express {
       systems.updateGiveaway(guildId, id, { winnerIds: [winner] });
       res.json({ ok: true, winner });
       return;
+    }
+
+    if (section === 'broadcast') {
+      if (action === 'set-token') {
+        const raw = String(body.token ?? '').trim();
+        if (raw.length < 40 || raw.split('.').length < 3) {
+          res.status(400).json({ error: 'That does not look like a bot token. Copy the whole token from the Bot tab.' });
+          return;
+        }
+        const me = await identify(raw);
+        if (!me) {
+          res.status(400).json({ error: 'Discord rejected that token. Check it is a bot token and has not been reset.' });
+          return;
+        }
+        systems.patchGuild(guildId, { broadcast: { tokenCipher: seal(raw), tokenHint: hint(raw), enabled: true } } as never);
+        store.addEvent({ guildId, level: 'info', module: 'broadcast', message: `broadcast token saved for ${me.username} by ${req.session.user?.username ?? 'operator'}` });
+        res.json({ ok: true, bot: `${me.username}#${me.discriminator}` });
+        return;
+      }
+      if (action === 'clear-token') {
+        systems.patchGuild(guildId, { broadcast: { tokenCipher: null, tokenHint: null, enabled: false } } as never);
+        store.addEvent({ guildId, level: 'warn', module: 'broadcast', message: `broadcast token removed by ${req.session.user?.username ?? 'operator'}` });
+        res.json({ ok: true });
+        return;
+      }
+      if (action === 'inspect') {
+        const token = cfg.broadcast.tokenCipher ? open(cfg.broadcast.tokenCipher) : null;
+        if (!token) {
+          res.status(409).json({ error: 'Save a bot token first.' });
+          return;
+        }
+        const me = await identify(token);
+        if (!me) {
+          res.status(409).json({ error: 'The saved token no longer works. Save a fresh one.' });
+          return;
+        }
+        const guilds = await listGuilds(token);
+        res.json({ ok: true, bot: `${me.username}#${me.discriminator}`, guilds });
+        return;
+      }
+      if (action === 'send') {
+        const token = cfg.broadcast.tokenCipher ? open(cfg.broadcast.tokenCipher) : null;
+        if (!token) {
+          res.status(409).json({ error: 'Save a bot token first.' });
+          return;
+        }
+        const message = String(body.message ?? '').trim();
+        if (!message) {
+          res.status(400).json({ error: 'Write the message first.' });
+          return;
+        }
+        if (message.length > 2000) {
+          res.status(400).json({ error: 'Discord caps one message at 2000 characters.' });
+          return;
+        }
+        if (body.confirm !== true) {
+          res.status(400).json({ error: 'The send has to be confirmed.' });
+          return;
+        }
+        const skip = Array.isArray(body.skip) ? (body.skip as unknown[]).map((id) => String(id)).filter((id) => /^\d{5,25}$/.test(id)) : cfg.broadcast.skipGuildIds;
+        systems.patchGuild(guildId, { broadcast: { skipGuildIds: skip } } as never);
+        const result = await runBroadcast({
+          token,
+          message,
+          skip,
+          throttleSeconds: cfg.broadcast.throttleSeconds,
+        });
+        systems.patchGuild(guildId, { broadcast: { lastRun: { at: new Date().toISOString(), sent: result.sent, failed: result.failed, skipped: result.skipped } } } as never);
+        systems.addBroadcast({
+          id: `bc-${Date.now().toString(36)}`,
+          at: new Date().toISOString(),
+          by: req.session.user?.username ?? 'operator',
+          message: message.slice(0, 240),
+          sent: result.sent,
+          failed: result.failed,
+          skipped: result.skipped,
+          lines: result.lines.slice(0, 60),
+        });
+        store.addEvent({ guildId, level: 'warn', module: 'broadcast', message: `broadcast sent to ${result.sent} servers (${result.failed} failed, ${result.skipped} skipped) by ${req.session.user?.username ?? 'operator'}` });
+        res.json({ ok: true, ...result });
+        return;
+      }
     }
 
     res.status(400).json({ error: 'Unknown action.' });

@@ -25,6 +25,8 @@ import { onMemberJoin } from '../systems/activation';
 import { onMessage as onEconomyMessage, onVoiceTick } from '../systems/economy';
 import { onVoiceState } from '../systems/voice';
 import { startGiveawayLoop, finishGiveaway } from '../systems/giveaways';
+import { onAfkMessage } from '../systems/afk';
+import { onAutoLine } from '../systems/autoline';
 
 const log = scoped('bot');
 
@@ -171,6 +173,8 @@ function wire(input: {
   client.on(Events.MessageCreate, async (message: Message) => {
     if (!message.inGuild() || message.author.bot || !client.user) return;
     await onEconomyMessage(message, sctx).catch(() => undefined);
+    await onAfkMessage(message, sctx).catch(() => undefined);
+    await onAutoLine(message, sctx).catch(() => undefined);
     const decisions = engine.evaluate({
       guildId: message.guild.id,
       type: 'message',

@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import type {
+  AfkEntry,
+  BroadcastRecord,
   GiveawayRecord,
   MemberProfile,
   SystemsConfig,
@@ -21,6 +23,8 @@ interface SystemsData {
   giveaways: GiveawayRecord[];
   voice: Record<string, VoiceRoom>;
   warnings: Record<string, Record<string, WarningRecord[]>>;
+  afk: Record<string, Record<string, AfkEntry>>;
+  broadcasts: BroadcastRecord[];
   meta: { createdAt: string };
 }
 
@@ -94,6 +98,17 @@ export function defaultSystems(): SystemsConfig {
       usedDay: '',
       lastCheck: null,
     },
+    autoline: {
+      enabled: false,
+      channelId: null,
+      imageUrl: '',
+      caption: '',
+      triggerUserId: null,
+      deleteTrigger: false,
+      cooldownSeconds: 8,
+    },
+    summon: { enabled: true, cooldownSeconds: 60, maxPerCall: 3, dm: true },
+    broadcast: { enabled: false, tokenCipher: null, tokenHint: null, skipGuildIds: [], throttleSeconds: 2, lastRun: null },
   };
 }
 
@@ -106,6 +121,8 @@ function emptyData(): SystemsData {
     giveaways: [],
     voice: {},
     warnings: {},
+    afk: {},
+    broadcasts: [],
     meta: { createdAt: new Date().toISOString() },
   };
 }
@@ -440,6 +457,46 @@ export class SystemsStore {
   }
 
   /* ----------------------------------------------------------------- stats */
+
+  /* -------------------------------------------------------------------- afk */
+
+  afkGet(guildId: string, userId: string): AfkEntry | null {
+    return this.data.afk[guildId]?.[userId] ?? null;
+  }
+
+  afkSet(guildId: string, entry: AfkEntry): AfkEntry {
+    const guild = (this.data.afk[guildId] ??= {});
+    guild[entry.userId] = entry;
+    this.save();
+    return entry;
+  }
+
+  afkClear(guildId: string, userId: string): AfkEntry | null {
+    const guild = this.data.afk[guildId];
+    const entry = guild?.[userId] ?? null;
+    if (entry) {
+      delete guild[userId];
+      this.save();
+    }
+    return entry;
+  }
+
+  afkList(guildId: string): AfkEntry[] {
+    return Object.values(this.data.afk[guildId] ?? {}).sort((a, b) => Date.parse(b.since) - Date.parse(a.since));
+  }
+
+  /* ------------------------------------------------------------- broadcasts */
+
+  addBroadcast(record: BroadcastRecord): BroadcastRecord {
+    this.data.broadcasts.unshift(record);
+    this.data.broadcasts = this.data.broadcasts.slice(0, 50);
+    this.save();
+    return record;
+  }
+
+  listBroadcasts(limit = 10): BroadcastRecord[] {
+    return this.data.broadcasts.slice(0, limit);
+  }
 
   stats(guildId: string): {
     members: number;

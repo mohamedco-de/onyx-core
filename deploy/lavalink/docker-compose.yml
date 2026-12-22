@@ -1,0 +1,17 @@
+# One command: docker compose up -d
+# Lavalink 4.3.0 on port 2333 with the password below.
+services:
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4.3.0
+    container_name: onyx-lavalink
+    restart: unless-stopped
+    environment:
+      - _JAVA_OPTIONS=-Xmx1G
+      - SERVER_PORT=2333
+      - LAVALINK_SERVER_PASSWORD=youshallnotpass
+    volumes:
+      - ./application.yml:/opt/Lavalink/application.yml:ro
+      - ./plugins:/opt/Lavalink/plugins
+      - ./logs:/opt/Lavalink/logs
+    ports:
+      - "2333:2333"
