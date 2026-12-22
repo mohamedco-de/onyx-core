@@ -239,6 +239,10 @@ export const GUILD_TABS: Tab[] = [
     fields: [
       { path: 'logChannelId', type: 'text', label: on('Log channel ID', 'آي دي روم اللوق'), hint: on('Channel where every moderation action is posted.', 'الروم اللي ينشر فيه كل إجراء إشرافي.') },
       { path: 'quarantineRoleId', type: 'text', label: on('Quarantine role ID', 'آي دي رتبة الحجر'), hint: on('Role given to a member while they are quarantined.', 'الرتبة اللي تنعطى للعضو وهو محجور.') },
+      { path: 'channels.moderation', type: 'text', label: on('Moderation log channel', 'روم لوق الإشراف'), hint: on('Cases from the protection modules post here.', 'حالات موديولات الحماية تنشر هنا.') },
+      { path: 'channels.members', type: 'text', label: on('Member log channel', 'روم لوق الأعضاء'), hint: on('Joins, leaves and raid activity post here.', 'الدخول والخروج ونشاط الهجوم تنشر هنا.') },
+      { path: 'channels.messages', type: 'text', label: on('Message log channel', 'روم لوق الرسائل'), hint: on('Spam, automod and mass-delete cases post here.', 'حالات السبام والأوتومود والحذف الجماعي تنشر هنا.') },
+      { path: 'channels.welcome', type: 'text', label: on('Welcome channel', 'روم الترحيب'), hint: on('Where the welcome module greets new members.', 'الروم اللي يرحّب فيه موديول الترحيب بالأعضاء الجدد.') },
       { path: 'enabled', type: 'toggle', label: on('Onyx Core active on this server', 'أونيكس كور شغّال على السيرفر'), hint: on('Off stops every module from acting, but keeps the configuration.', 'لو مطفي، كل الموديولز تتوقف عن العمل والإعدادات تبقى محفوظة.') },
     ],
   },
