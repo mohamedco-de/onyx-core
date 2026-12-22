@@ -491,3 +491,20 @@ body {
   .pb-top .menu-btn { flex: 0 0 auto; }
   .pb-top .cluster { flex: 0 0 auto; }
 }
+
+/* filter bar and wide tables on narrow screens */
+.pb-filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pb-table-scroll { overflow-x: auto; }
+@media (max-width: 900px) {
+  .pb-filters { width: 100%; }
+  .pb-filters .pb-input, .pb-filters .pb-select { width: 100% !important; }
+  .pb-table-scroll .pb-table { min-width: 620px; }
+}
+
+/* crumb stacks on mobile: title first, then the filter row */
+.pb-crumb { flex-wrap: wrap; }
+@media (max-width: 900px) {
+  .pb-crumb { flex-direction: column; align-items: stretch; gap: 10px; }
+  .pb-crumb h1, .pb-crumb a { width: 100%; }
+  .pb-crumb .spacer { display: none; }
+}

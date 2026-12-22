@@ -3,7 +3,7 @@
   <div class="pb-crumb">
     <h1><%- t('nav.logs') %></h1>
     <span class="spacer"></span>
-    <form method="get" style="display:flex;gap:8px;align-items:center">
+    <form method="get" class="pb-filters">
       <input class="pb-input" name="q" value="<%= query.q || '' %>" placeholder="<%= t('cases.search-case-actor-target') %>" style="width:260px">
       <select class="pb-select" name="severity" onchange="this.form.submit()" style="width:170px">
         <option value=""><%- t('cases.any-severity') %></option>
@@ -26,7 +26,7 @@
     <% }); %>
   </div>
 
-  <div class="pb-card" style="padding:0;overflow:hidden">
+  <div class="pb-card pb-table-scroll" style="padding:0;overflow-x:auto">
     <table class="pb-table">
       <thead>
         <tr>
