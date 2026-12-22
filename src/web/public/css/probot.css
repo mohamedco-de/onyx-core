@@ -424,3 +424,6 @@ body {
 .pb-switch:checked { background: var(--pb-green); }
 .pb-switch:checked::after { transform: translateX(18px); }
 [dir="rtl"] .pb-switch:checked::after { transform: translateX(-18px); }
+
+/* the top strip is sticky, so it needs an opaque background or content shows through on scroll */
+.pb-top { background: var(--pb-bg); }
