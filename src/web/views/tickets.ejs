@@ -1,106 +1,126 @@
 <%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
-<% const tk = sys.tickets; const textChannels = channels.filter(function (c) { return c.type !== 4; }); const cats = channels.filter(function (c) { return c.type === 4; }); %>
+<% const tk = sys.tickets; %>
+<div class="pb-wrap">
+  <div class="pb-crumb">
+    <a href="/app/<%= guild.id %>/modules"><%- t('nav.modules') %></a>
+    <span class="sep">/</span>
+    <h1><%- t('nav.tickets') %></h1>
+    <span class="spacer"></span>
+    <span class="pb-label" style="margin:0"><%= tk.enabled ? t('tickets.on') : t('tickets.off') %></span>
+  </div>
 
-<section class="hero reveal">
-  <i class="hero-orb"></i>
-  <i class="hero-ring"></i>
-  <div class="hero-in">
-    <div class="date"><span class="dot"></span><%- t('tickets.title') %></div>
-    <h2><%- t('tickets.hero') %></h2>
-    <p><%- t('tickets.hero-sub') %></p>
+  <div class="pb-tabs">
+    <button type="button" data-pb-tab="settings"><%- t('tickets.settings') %></button>
+    <button type="button" data-pb-tab="open"><%- t('tickets.open') %> (<%= open.length %>)</button>
+    <button type="button" data-pb-tab="closed"><%- t('tickets.closed') %></button>
   </div>
-  <div class="hero-actions">
-    <button class="btn primary" data-sys-action="tickets" data-action="panel"><%- icon('plus', 13) %> <%- t('tickets.post-panel') %></button>
-    <button class="btn ghost" data-sys-save="tickets"><%- icon('check', 13) %> <%- t('tickets.save') %></button>
-  </div>
-  <div class="hero-strip">
-    <div class="hcell"><small><%- t('tickets.open') %></small><b data-count="<%= open.length %>">0</b></div>
-    <div class="hcell"><small><%- t('tickets.closed') %></small><b data-count="<%= closed.length %>">0</b></div>
-    <div class="hcell"><small><%- t('tickets.total') %></small><b data-count="<%= tk.counter %>">0</b></div>
-    <div class="hcell"><small><%- t('tickets.state') %></small><b style="font-size:15px"><%- tk.enabled ? t('tickets.on') : t('tickets.off') %></b></div>
-  </div>
-</section>
 
-<div class="card reveal" style="--i:2" data-sys-card="tickets">
-  <div class="card-head"><h2><%- t('tickets.settings') %></h2><span class="sub"><%- t('tickets.settings-sub') %></span></div>
-  <div class="card-body">
-    <div class="row">
-      <div class="field"><label><%- t('tickets.category') %></label>
-        <select class="input" data-skey="categoryId" data-type="null-empty">
-          <option value=""><%- t('tickets.none') %></option>
-          <% cats.forEach(function (c) { %><option value="<%= c.id %>" <%= tk.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option><% }); %>
-        </select>
+  <div class="pb-panel" data-pb-panel="settings">
+    <div class="pb-card" data-sys-card="tickets">
+      <h3 class="pb-h3"><%- t('tickets.settings') %></h3>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('tickets.state') %></div>
+          <div class="pb-hint"><%- t('tickets.state-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input type="checkbox" class="pb-switch" data-skey="enabled" data-type="bool" <%= tk.enabled ? 'checked' : '' %>>
+          <button class="pb-help" type="button" title="<%- t('tickets.state-hint') %>">?</button>
+        </div>
       </div>
-      <div class="field"><label><%- t('tickets.support-role') %></label>
-        <select class="input" data-skey="supportRoleId" data-type="null-empty">
-          <option value=""><%- t('tickets.none') %></option>
-          <% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= tk.supportRoleId === r.id ? 'selected' : '' %>><%= r.name %></option><% }); %>
-        </select>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('tickets.panel-channel') %></div>
+          <div class="pb-hint"><%- t('tickets.panel-channel-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" data-skey="panelChannelId" data-type="null-empty" value="<%= tk.panelChannelId || '' %>" placeholder="1180000000000000123">
+          <button class="pb-help" type="button" title="<%- t('tickets.panel-channel-hint') %>">?</button>
+        </div>
       </div>
-      <div class="field"><label><%- t('tickets.log') %></label>
-        <select class="input" data-skey="logChannelId" data-type="null-empty">
-          <option value=""><%- t('tickets.none') %></option>
-          <% textChannels.forEach(function (c) { %><option value="<%= c.id %>" <%= tk.logChannelId === c.id ? 'selected' : '' %>>#<%= c.name %></option><% }); %>
-        </select>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('tickets.category') %></div>
+          <div class="pb-hint"><%- t('tickets.category-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" data-skey="categoryId" data-type="null-empty" value="<%= tk.categoryId || '' %>">
+          <button class="pb-help" type="button" title="<%- t('tickets.category-hint') %>">?</button>
+        </div>
+      </div>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('tickets.support-role') %></div>
+          <div class="pb-hint"><%- t('tickets.support-role-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" data-skey="supportRoleId" data-type="null-empty" value="<%= tk.supportRoleId || '' %>">
+          <button class="pb-help" type="button" title="<%- t('tickets.support-role-hint') %>">?</button>
+        </div>
+      </div>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('tickets.log') %></div>
+          <div class="pb-hint"><%- t('tickets.log-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" data-skey="logChannelId" data-type="null-empty" value="<%= tk.logChannelId || '' %>">
+          <button class="pb-help" type="button" title="<%- t('tickets.log-hint') %>">?</button>
+        </div>
+      </div>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('tickets.max') %></div>
+          <div class="pb-hint"><%- t('tickets.max-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" type="number" min="1" max="10" data-skey="maxPerMember" data-type="number" value="<%= tk.maxPerMember %>">
+          <button class="pb-help" type="button" title="<%- t('tickets.max-hint') %>">?</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:18px">
+        <button class="pb-btn primary" data-sys-save="tickets"><%- icon('check', 16) %> <%- t('tickets.save') %></button>
       </div>
     </div>
-    <div class="row" style="margin-top:12px">
-      <div class="field"><label><%- t('tickets.panel-channel') %></label>
-        <select class="input" data-skey="panelChannelId" data-type="null-empty">
-          <option value=""><%- t('tickets.none') %></option>
-          <% textChannels.forEach(function (c) { %><option value="<%= c.id %>" <%= tk.panelChannelId === c.id ? 'selected' : '' %>>#<%= c.name %></option><% }); %>
-        </select>
-      </div>
-      <div class="field" style="max-width:180px"><label><%- t('tickets.max') %></label><input class="input" type="number" min="0" max="10" data-skey="maxPerMember" data-type="number" value="<%= tk.maxPerMember %>"></div>
-      <div class="field" style="max-width:180px"><label><%- t('tickets.state') %></label>
-        <select class="input" data-skey="enabled" data-type="bool">
-          <option value="true" <%= tk.enabled ? 'selected' : '' %>><%- t('tickets.on') %></option>
-          <option value="false" <%= !tk.enabled ? 'selected' : '' %>><%- t('tickets.off') %></option>
-        </select>
-      </div>
-      <div class="field" style="max-width:180px"><label>&nbsp;</label><button class="btn sm primary" style="width:100%;justify-content:center" data-sys-save="tickets"><%- icon('check', 13) %> <%- t('tickets.save') %></button></div>
+  </div>
+
+  <div class="pb-panel" data-pb-panel="open">
+    <div class="pb-card">
+      <h3 class="pb-h3"><%- t('tickets.open') %></h3>
+      <% if (!open.length) { %>
+        <div class="pb-row"><div class="pb-row-main"><div class="pb-hint"><%- t('tickets.none-open') %></div></div></div>
+      <% } else { %>
+        <% open.forEach(function (row) { %>
+          <div class="pb-row">
+            <div class="pb-row-main">
+              <div class="pb-label">#<%= row.id %></div>
+              <div class="pb-hint"><%= row.ownerTag || row.ownerId || '—' %> · <%= row.status %></div>
+            </div>
+            <div class="pb-row-ctl">
+              <button class="pb-btn" data-sys-action="tickets" data-action="close" data-id="<%= row.id %>"><%- t('tickets.close') %></button>
+            </div>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="pb-panel" data-pb-panel="closed">
+    <div class="pb-card">
+      <h3 class="pb-h3"><%- t('tickets.closed') %></h3>
+      <% if (!closed.length) { %>
+        <div class="pb-row"><div class="pb-row-main"><div class="pb-hint"><%- t('tickets.none-closed') %></div></div></div>
+      <% } else { %>
+        <% closed.forEach(function (row) { %>
+          <div class="pb-row">
+            <div class="pb-row-main">
+              <div class="pb-label">#<%= row.id %></div>
+              <div class="pb-hint"><%= row.ownerTag || row.ownerId || '—' %></div>
+            </div>
+          </div>
+        <% }); %>
+      <% } %>
     </div>
   </div>
 </div>
-
-<div class="card reveal" style="--i:3">
-  <div class="card-head"><h2><%- t('tickets.open') %></h2><span class="sub"><%- t('tickets.open-sub') %></span></div>
-  <div class="card-body" style="padding-top:2px">
-    <% if (!open.length) { %>
-      <div class="empty"><%- t('tickets.none-open') %></div>
-    <% } else { %>
-      <% open.forEach(function (ticket) { %>
-        <div class="mod-row">
-          <span class="mod-ico"><%- icon('ticket') %></span>
-          <span class="info">
-            <span class="title"><%= ticket.id %> · <%= ticket.subject %></span>
-            <span class="desc"><%= ticket.userTag %> · <%= ago(ticket.createdAt) %><%= ticket.claimedByTag ? ' · ' + ticket.claimedByTag : '' %></span>
-          </span>
-          <span class="tag <%= ticket.status === 'claimed' ? '' : 'off' %>"><%= ticket.status %></span>
-          <button class="btn ghost sm" data-sys-action="tickets" data-action="close" data-id="<%= ticket.id %>"><%- t('tickets.close') %></button>
-        </div>
-      <% }); %>
-    <% } %>
-  </div>
-</div>
-
-<div class="card reveal" style="--i:4">
-  <div class="card-head"><h2><%- t('tickets.closed') %></h2><span class="sub"><%- t('tickets.closed-sub') %></span></div>
-  <div class="card-body" style="padding-top:2px">
-    <% if (!closed.length) { %>
-      <div class="empty"><%- t('tickets.none-closed') %></div>
-    <% } else { %>
-      <% closed.forEach(function (ticket) { %>
-        <div class="mod-row off">
-          <span class="mod-ico"><%- icon('check') %></span>
-          <span class="info">
-            <span class="title"><%= ticket.id %> · <%= ticket.subject %></span>
-            <span class="desc"><%= ticket.userTag %> · <%= ticket.closedByTag || '—' %> · <%= ticket.closedAt ? ago(ticket.closedAt) : '' %></span>
-          </span>
-        </div>
-      <% }); %>
-    <% } %>
-  </div>
-</div>
-
 <%- include('partials/foot') %>

@@ -1,88 +1,114 @@
 <%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
-<%
-  const vc = sys.voice;
-  const voiceChannels = channels.filter(function (c) { return c.type === 2 || c.type === 13; });
-  const cats = channels.filter(function (c) { return c.type === 4; });
-  const textChannels = channels.filter(function (c) { return c.type !== 4 && c.type !== 2 && c.type !== 13; });
-%>
+<% const vc = sys.voice; %>
+<div class="pb-wrap">
+  <div class="pb-crumb">
+    <a href="/app/<%= guild.id %>/modules"><%- t('nav.modules') %></a>
+    <span class="sep">/</span>
+    <h1><%- t('nav.voice') %></h1>
+    <span class="spacer"></span>
+    <span class="pb-label" style="margin:0"><%= vc.enabled ? t('voice.on') : t('voice.off') %></span>
+  </div>
 
-<section class="hero reveal">
-  <i class="hero-orb"></i>
-  <i class="hero-ring"></i>
-  <div class="hero-in">
-    <div class="date"><span class="dot"></span><%- t('voice.title') %></div>
-    <h2><%- t('voice.hero') %></h2>
-    <p><%- t('voice.hero-sub') %></p>
+  <div class="pb-tabs">
+    <button type="button" data-pb-tab="settings"><%- t('voice.settings') %></button>
+    <button type="button" data-pb-tab="rooms"><%- t('voice.rooms') %> (<%= rooms.length %>)</button>
   </div>
-  <div class="hero-actions">
-    <button class="btn primary" data-sys-action="voice" data-action="panel"><%- icon('plus', 13) %> <%- t('voice.post-panel') %></button>
-    <button class="btn ghost" data-sys-save="voice"><%- icon('check', 13) %> <%- t('voice.save') %></button>
-  </div>
-  <div class="hero-strip">
-    <div class="hcell"><small><%- t('voice.rooms') %></small><b data-count="<%= rooms.length %>">0</b></div>
-    <div class="hcell"><small><%- t('voice.state') %></small><b style="font-size:15px"><%- vc.enabled ? t('voice.on') : t('voice.off') %></b></div>
-    <div class="hcell"><small><%- t('voice.default-limit') %></small><b><%= vc.defaultLimit || '∞' %></b></div>
-    <div class="hcell"><small><%- t('voice.per-member') %></small><b><%= vc.maxRoomsPerUser %></b></div>
-  </div>
-</section>
 
-<div class="card reveal" style="--i:2" data-sys-card="voice">
-  <div class="card-head"><h2><%- t('voice.settings') %></h2><span class="sub"><%- t('voice.settings-sub') %></span></div>
-  <div class="card-body">
-    <div class="row">
-      <div class="field"><label><%- t('voice.hub') %></label>
-        <select class="input" data-skey="hubChannelId" data-type="null-empty">
-          <option value=""><%- t('voice.none') %></option>
-          <% voiceChannels.forEach(function (c) { %><option value="<%= c.id %>" <%= vc.hubChannelId === c.id ? 'selected' : '' %>>🔊 <%= c.name %></option><% }); %>
-        </select>
-      </div>
-      <div class="field"><label><%- t('voice.category') %></label>
-        <select class="input" data-skey="categoryId" data-type="null-empty">
-          <option value=""><%- t('voice.none') %></option>
-          <% cats.forEach(function (c) { %><option value="<%= c.id %>" <%= vc.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option><% }); %>
-        </select>
-      </div>
-      <div class="field"><label><%- t('voice.panel-channel') %></label>
-        <select class="input" data-skey="panelChannelId" data-type="null-empty">
-          <option value=""><%- t('voice.none') %></option>
-          <% textChannels.forEach(function (c) { %><option value="<%= c.id %>" <%= vc.panelChannelId === c.id ? 'selected' : '' %>>#<%= c.name %></option><% }); %>
-        </select>
-      </div>
-    </div>
-    <div class="row" style="margin-top:12px">
-      <div class="field"><label><%- t('voice.template') %></label><input class="input" data-skey="nameTemplate" value="<%= vc.nameTemplate %>"></div>
-      <div class="field" style="max-width:150px"><label><%- t('voice.default-limit') %></label><input class="input" type="number" min="0" max="99" data-skey="defaultLimit" data-type="number" value="<%= vc.defaultLimit %>"></div>
-      <div class="field" style="max-width:150px"><label><%- t('voice.per-member') %></label><input class="input" type="number" min="1" max="5" data-skey="maxRoomsPerUser" data-type="number" value="<%= vc.maxRoomsPerUser %>"></div>
-      <div class="field" style="max-width:170px"><label><%- t('voice.state') %></label>
-        <select class="input" data-skey="enabled" data-type="bool">
-          <option value="true" <%= vc.enabled ? 'selected' : '' %>><%- t('voice.on') %></option>
-          <option value="false" <%= !vc.enabled ? 'selected' : '' %>><%- t('voice.off') %></option>
-        </select>
-      </div>
-      <div class="field" style="max-width:160px"><label>&nbsp;</label><button class="btn sm primary" style="width:100%;justify-content:center" data-sys-save="voice"><%- icon('check', 13) %> <%- t('voice.save') %></button></div>
-    </div>
-  </div>
-</div>
-
-<div class="card reveal" style="--i:3">
-  <div class="card-head"><h2><%- t('voice.rooms') %></h2><span class="sub"><%- t('voice.rooms-sub') %></span></div>
-  <div class="card-body" style="padding-top:2px">
-    <% if (!rooms.length) { %>
-      <div class="empty"><%- t('voice.no-rooms') %></div>
-    <% } else { %>
-      <% rooms.forEach(function (room) { %>
-        <div class="mod-row">
-          <span class="mod-ico"><%- icon('mic') %></span>
-          <span class="info">
-            <span class="title"><%= room.name %> <span class="tag off"><%= room.channelId %></span></span>
-            <span class="desc"><%= room.ownerTag %> · <%= ago(room.createdAt) %></span>
-          </span>
-          <span class="tag <%= room.locked ? 'off' : '' %>"><%- room.locked ? t('voice.locked') : t('voice.open') %></span>
-          <span class="tag off"><%= room.limit || '∞' %></span>
+  <div class="pb-panel" data-pb-panel="settings">
+    <div class="pb-card" data-sys-card="voice">
+      <h3 class="pb-h3"><%- t('voice.settings') %></h3>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('voice.state') %></div>
+          <div class="pb-hint"><%- t('voice.state-hint') %></div>
         </div>
-      <% }); %>
-    <% } %>
+        <div class="pb-row-ctl">
+          <input type="checkbox" class="pb-switch" data-skey="enabled" data-type="bool" <%= vc.enabled ? 'checked' : '' %>>
+          <button class="pb-help" type="button" title="<%- t('voice.state-hint') %>">?</button>
+        </div>
+      </div>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('voice.hub') %></div>
+          <div class="pb-hint"><%- t('voice.hub-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" data-skey="hubChannelId" data-type="null-empty" value="<%= vc.hubChannelId || '' %>">
+          <button class="pb-help" type="button" title="<%- t('voice.hub-hint') %>">?</button>
+        </div>
+      </div>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('voice.category') %></div>
+          <div class="pb-hint"><%- t('voice.category-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" data-skey="categoryId" data-type="null-empty" value="<%= vc.categoryId || '' %>">
+          <button class="pb-help" type="button" title="<%- t('voice.category-hint') %>">?</button>
+        </div>
+      </div>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('voice.panel-channel') %></div>
+          <div class="pb-hint"><%- t('voice.panel-channel-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" data-skey="panelChannelId" data-type="null-empty" value="<%= vc.panelChannelId || '' %>">
+          <button class="pb-help" type="button" title="<%- t('voice.panel-channel-hint') %>">?</button>
+        </div>
+      </div>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('voice.template') %></div>
+          <div class="pb-hint"><%- t('voice.template-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" data-skey="nameTemplate" data-type="string" value="<%= vc.nameTemplate %>">
+          <button class="pb-help" type="button" title="<%- t('voice.template-hint') %>">?</button>
+        </div>
+      </div>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('voice.default-limit') %></div>
+          <div class="pb-hint"><%- t('voice.default-limit-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" type="number" min="0" max="99" data-skey="defaultLimit" data-type="number" value="<%= vc.defaultLimit %>">
+          <button class="pb-help" type="button" title="<%- t('voice.default-limit-hint') %>">?</button>
+        </div>
+      </div>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('voice.per-member') %></div>
+          <div class="pb-hint"><%- t('voice.per-member-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" type="number" min="1" max="5" data-skey="maxRoomsPerUser" data-type="number" value="<%= vc.maxRoomsPerUser %>">
+          <button class="pb-help" type="button" title="<%- t('voice.per-member-hint') %>">?</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:18px">
+        <button class="pb-btn primary" data-sys-save="voice"><%- icon('check', 16) %> <%- t('voice.save') %></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pb-panel" data-pb-panel="rooms">
+    <div class="pb-card">
+      <h3 class="pb-h3"><%- t('voice.rooms') %></h3>
+      <% if (!rooms.length) { %>
+        <div class="pb-row"><div class="pb-row-main"><div class="pb-hint"><%- t('voice.no-rooms') %></div></div></div>
+      <% } else { %>
+        <% rooms.forEach(function (row) { %>
+          <div class="pb-row">
+            <div class="pb-row-main">
+              <div class="pb-label"><%= row.name || row.channelId %></div>
+              <div class="pb-hint"><%= row.ownerId || '—' %> · <%= row.channelId %></div>
+            </div>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
   </div>
 </div>
-
 <%- include('partials/foot') %>
