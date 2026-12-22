@@ -1085,5 +1085,9 @@
   "bot.outcome.trusted-role": "trusted role, watched only",
   "bot.outcome.dry-run": "dry run, recorded only",
   "bot.outcome.cooldown": "module cooldown, recorded only",
-  "nav.logs": "Logs"
+  "nav.logs": "Logs",
+  "give.activity": "Activity",
+  "give.default-minutes-hint": "How long a giveaway runs unless the creator sets it.",
+  "give.default-winners-hint": "How many winners are drawn by default.",
+  "give.emoji-hint": "The reaction members press to enter."
 }

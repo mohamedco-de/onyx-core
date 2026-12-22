@@ -1085,5 +1085,9 @@
   "bot.outcome.trusted-role": "رتبة موثوقة، مراقبة فقط",
   "bot.outcome.dry-run": "تجربة جافة، تسجيل فقط",
   "bot.outcome.cooldown": "ضمن تهدئة الموديول، تسجيل فقط",
-  "nav.logs": "السجلات"
+  "nav.logs": "السجلات",
+  "give.activity": "النشاط",
+  "give.default-minutes-hint": "كم مدة السحب إذا ما حدد المنشئ غيرها.",
+  "give.default-winners-hint": "كم فائز يُسحب افتراضياً.",
+  "give.emoji-hint": "الريأكشن اللي يضغطه العضو للمشاركة."
 }
