@@ -60,6 +60,7 @@ export class MusicService {
       return;
     }
     try {
+      log.info(`connecting ${nodes.length} lavalink node(s): ${nodes.map((n) => `${n.name}@${n.url}`).join(', ')}`);
       this.shoukaku = new Shoukaku(new Connectors.DiscordJS(this.client), nodes, {
         resume: true,
         resumeTimeout: 30,
@@ -71,10 +72,8 @@ export class MusicService {
         log.info(`lavalink node ready: ${name}`);
       });
       this.shoukaku.on('error', (name, error) => log.error(`lavalink node ${name} error`, { error: String(error) }));
-      this.shoukaku.on('close', (name, code, reason) => {
-        this.ready = this.shoukaku?.nodes.size ? this.ready : false;
-        log.warn(`lavalink node ${name} closed`, { code, reason });
-      });
+      this.shoukaku.on('reconnecting', (name, left) => log.warn(`lavalink node ${name} reconnecting, ${left} left`));
+      this.shoukaku.on('close', (name, code, reason) => log.warn(`lavalink node ${name} closed`, { code, reason }));
       // nodes connect asynchronously; a failure never blocks the bot
       setTimeout(() => {
         if (!this.ready) log.warn('no lavalink node came up; /music reports the engine as offline');
