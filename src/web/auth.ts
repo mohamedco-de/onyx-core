@@ -19,7 +19,7 @@ export interface DiscordProfile {
   avatar: string | null;
 }
 
-export function loginUrl(state: string): string {
+export function loginUrl(state: string, challenge?: string): string {
   const params = new URLSearchParams({
     client_id: config.clientId,
     redirect_uri: `${config.baseUrl}/auth/callback`,
@@ -28,12 +28,17 @@ export function loginUrl(state: string): string {
     state,
     prompt: 'none',
   });
+  // PKCE: the verifier never leaves the server session
+  if (challenge) {
+    params.set('code_challenge', challenge);
+    params.set('code_challenge_method', 'S256');
+  }
   return `${config.discord.authorize}?${params.toString()}`;
 }
 
 export const newState = (): string => crypto.randomBytes(16).toString('hex');
 
-export async function exchangeCode(code: string): Promise<{ access_token: string }> {
+export async function exchangeCode(code: string, verifier?: string): Promise<{ access_token: string }> {
   const body = new URLSearchParams({
     client_id: config.clientId,
     client_secret: config.clientSecret,
@@ -41,6 +46,7 @@ export async function exchangeCode(code: string): Promise<{ access_token: string
     code,
     redirect_uri: `${config.baseUrl}/auth/callback`,
   });
+  if (verifier) body.set('code_verifier', verifier);
   const res = await fetch(config.discord.token, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

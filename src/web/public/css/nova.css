@@ -245,3 +245,108 @@ body.sys-body { background: var(--nv-bg); color: var(--nv-text); }
   .nv-stat .delta { font-size: 10.5px; }
   .nv-stat svg.spark { width: calc(100% + 24px); margin: 2px -12px 0; height: 20px; }
 }
+
+/* sidebar: force the dark Nova surface (onyx.css ships a light sidebar) */
+.shell > .sidebar, .sidebar {
+  background: #0a0a11 !important;
+  border-right: 1px solid var(--nv-line) !important;
+  box-shadow: none !important;
+}
+.sidebar .brand-word b, .sidebar .brand-word span { color: var(--nv-text) !important; }
+.sidebar .guild-switch { background: var(--nv-surface) !important; border: 1px solid var(--nv-line) !important; }
+.sidebar .guild-switch .name { color: var(--nv-text) !important; }
+.sidebar .guild-switch .sub { color: var(--nv-text-3) !important; }
+.sidebar .nav a { color: var(--nv-text-2) !important; }
+.sidebar .nav a:hover { background: rgba(255,255,255,.04) !important; color: var(--nv-text) !important; }
+.sidebar .nav a.active { background: color-mix(in srgb, var(--accent, #2563eb) 16%, transparent) !important; color: #fff !important; }
+.sidebar .nav-label { color: var(--nv-text-3) !important; }
+.sidebar .side-cta { background: color-mix(in srgb, var(--accent, #2563eb) 14%, transparent) !important; color: #fff !important; border: 1px solid var(--nv-line) !important; }
+.sidebar .user-chip { background: var(--nv-surface) !important; border: 1px solid var(--nv-line) !important; }
+.sidebar .user-chip .name { color: var(--nv-text) !important; }
+.sidebar .user-chip .sub { color: var(--nv-text-3) !important; }
+
+/* columns fill their row so no card leaves dead space */
+.nv-grid { align-items: stretch; }
+.nv-grid > div { display: flex; flex-direction: column; gap: 16px; }
+.nv-grid > div > .nv-card + .nv-card { margin-top: 0; }
+.nv-grid > div > .nv-card:last-child { flex: 1 1 auto; }
+
+/* ---- legacy systems markup, re-skinned without touching every template ---- */
+.sys-stage {
+  display: block !important; min-height: 0 !important; padding: 0 !important;
+  margin: 0 0 22px !important; background: none !important; border: none !important;
+  box-shadow: none !important; overflow: visible !important;
+}
+.sys-stage .stage-orb, .sys-stage .stage-ring, .sys-stage .stage-grain, .sys-stage .stage-backdrop { display: none !important; }
+.sys-stage .stage-copy { padding: 0 !important; max-width: 66ch; }
+.sys-stage .stage-kicker {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 11px !important; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--nv-text-3) !important; margin: 0 0 6px !important;
+}
+.sys-stage .stage-kicker .pip { width: 6px; height: 6px; border-radius: 50%; background: var(--accent, #2563eb); }
+.sys-stage .stage-title {
+  font-size: 28px !important; line-height: 1.15 !important; font-weight: 700 !important;
+  letter-spacing: -.02em !important; color: var(--nv-text) !important; margin: 0 0 6px !important; text-transform: none !important;
+}
+.sys-stage .stage-sub { font-size: 13.5px !important; color: var(--nv-text-2) !important; margin: 0 !important; }
+.sys-stage .stage-tiles {
+  display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px !important; margin: 20px 0 0 !important; padding: 0 !important;
+  position: static !important; transform: none !important;
+}
+.sys-stage .stage-tile {
+  background: var(--nv-surface) !important; border: 1px solid var(--nv-line) !important;
+  border-radius: var(--nv-r-lg) !important; padding: 16px !important;
+  backdrop-filter: none !important; box-shadow: none !important;
+}
+.sys-stage .stage-tile small {
+  display: block; font-size: 11.5px !important; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--nv-text-3) !important; margin-bottom: 8px;
+}
+.sys-stage .stage-tile b { font-size: 25px !important; font-weight: 700 !important; color: var(--nv-text) !important; letter-spacing: -.02em; }
+.bento { display: grid !important; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px !important; align-items: start; }
+.bento .b-7, .bento .b-5 { grid-column: auto !important; }
+.bento .tile-card {
+  background: var(--nv-surface) !important; border: 1px solid var(--nv-line) !important;
+  border-radius: var(--nv-r-lg) !important; padding: 20px !important; box-shadow: none !important; backdrop-filter: none !important;
+}
+.bento .tile-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.bento .tile-head .tile-ico {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--accent, #2563eb) 12%, transparent) !important;
+  color: color-mix(in srgb, var(--accent, #2563eb) 80%, white) !important; border: none !important;
+}
+.bento .tile-head h2 { font-size: 15px !important; font-weight: 600 !important; color: var(--nv-text) !important; margin: 0 !important; }
+.bento .tile-head .sub { font-size: 12.5px !important; color: var(--nv-text-3) !important; }
+.bento .sys-field label { font-size: 11.5px !important; letter-spacing: .04em; text-transform: uppercase; color: var(--nv-text-3) !important; }
+.bento .sys-row { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px !important; }
+@media (max-width: 1000px) {
+  .bento { grid-template-columns: minmax(0, 1fr); }
+  .sys-stage .stage-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .sys-stage .stage-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px !important; }
+  .sys-stage .stage-title { font-size: 23px !important; }
+  .sys-stage .stage-tile { padding: 12px !important; border-radius: 14px !important; }
+  .sys-stage .stage-tile b { font-size: 20px !important; }
+}
+
+/* balance columns + keep the nav on one line */
+.bento { align-items: stretch !important; }
+.bento > .tile-card { display: flex; flex-direction: column; }
+.bento > .tile-card > :last-child { flex: 1 1 auto; }
+.sys-nav { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
+.sys-nav::-webkit-scrollbar { display: none; }
+.sys-nav a { white-space: nowrap; }
+@media (max-width: 1200px) { .sys-nav a { padding: 0 9px !important; font-size: 12.5px !important; } }
+
+/* typography: one clean grotesk, no display faces in the dashboard */
+.nv-page h1, .nv-card-head h2, .bento .tile-head h2,
+.sys-stage .stage-title, .topbar h1, .sys-bar .brand-word b, .sidebar .brand-word b {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+  text-transform: none !important;
+}
+.nv-page h1, .sys-stage .stage-title { letter-spacing: -.025em !important; }
+.bento .tile-head h2, .nv-card-head h2 { letter-spacing: -.01em !important; font-size: 15px !important; }
+.sys-stage .stage-kicker { letter-spacing: .12em !important; text-transform: uppercase !important; }

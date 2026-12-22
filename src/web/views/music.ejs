@@ -1,104 +1,122 @@
 <%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
 <% const mc = sys.music; %>
 
-<section class="hero reveal">
-  <i class="hero-orb"></i>
-  <i class="hero-ring"></i>
-  <div class="hero-in">
-    <div class="date"><span class="dot"></span><%- t('music.title') %></div>
-    <h2><%- t('music.hero') %></h2>
+<div class="nv-page">
+  <div>
+    <div class="eyebrow"><%- t('music.title') %></div>
+    <h1><%- t('music.hero') %></h1>
     <p><%- t('music.hero-sub') %></p>
   </div>
-  <div class="hero-actions">
+  <div class="actions">
+    <span class="pill"><span class="dot"></span><%- engine.online ? t('music.online') : t('music.offline') %></span>
     <button class="btn primary" data-sys-save="music"><%- icon('check', 13) %> <%- t('music.save') %></button>
   </div>
-  <div class="hero-strip">
-    <div class="hcell"><small><%- t('music.engine') %></small><b class="<%= engine.online ? 'ok-t' : '' %>"><%- engine.online ? t('music.online') : t('music.offline') %></b></div>
-    <div class="hcell"><small><%- t('music.nodes') %></small><b><%= engine.nodes %></b></div>
-    <div class="hcell"><small><%- t('music.queue') %></small><b data-count="<%= now.tracks.length %>">0</b></div>
-    <div class="hcell"><small><%- t('music.volume') %></small><b><%= now.volume %><em>%</em></b></div>
-  </div>
-</section>
+</div>
 
-<div class="grid split">
-  <div class="card reveal" style="--i:2" data-sys-card="music">
-    <div class="card-head"><h2><%- t('music.settings') %></h2><span class="sub"><%- t('music.settings-sub') %></span></div>
-    <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
-      <div class="row">
-        <div class="field"><label><%- t('music.dj-role') %></label>
-          <select class="input" data-skey="djRoleId" data-type="null-empty">
-            <option value=""><%- t('music.no-dj') %></option>
-            <% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= mc.djRoleId === r.id ? 'selected' : '' %>><%= r.name %></option><% }); %>
-          </select>
-        </div>
-        <div class="field" style="max-width:120px"><label><%- t('music.volume') %></label><input class="input" type="number" min="0" max="150" data-skey="defaultVolume" data-type="number" value="<%= mc.defaultVolume %>"></div>
-        <div class="field" style="max-width:120px"><label><%- t('music.max-queue') %></label><input class="input" type="number" min="10" max="500" data-skey="maxQueue" data-type="number" value="<%= mc.maxQueue %>"></div>
+<div class="nv-stats">
+  <div class="nv-stat">
+    <small><%- t('music.engine') %></small>
+    <b style="font-size:21px" class="<%= engine.online ? 'ok-t' : '' %>"><%- engine.online ? t('music.online') : t('music.offline') %></b>
+    <span class="delta muted"><%= engine.nodes %> <%- t('music.nodes') %></span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('music.nodes') %></small>
+    <b><%= engine.nodes %></b>
+    <span class="delta muted">Lavalink 4.x</span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('music.queue') %></small>
+    <b data-count="<%= now.tracks.length %>">0</b>
+    <span class="delta muted"><%- now.current ? now.current.info.title : t('music.nothing') %></span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('music.volume') %></small>
+    <b><%= now.volume %><span style="font-size:15px;color:var(--nv-text-3)">%</span></b>
+    <span class="delta muted"><%= now.loop %></span>
+  </div>
+</div>
+
+<div class="nv-grid">
+  <div>
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('music', 17) %></span>
+        <div><h2><%- t('music.settings') %></h2><div class="sub"><%- t('music.settings-sub') %></div></div>
       </div>
-      <div class="row">
-        <div class="field" style="max-width:200px"><label><%- t('music.state') %></label>
-          <select class="input" data-skey="enabled" data-type="bool">
-            <option value="true" <%= mc.enabled ? 'selected' : '' %>><%- t('music.on') %></option>
-            <option value="false" <%= !mc.enabled ? 'selected' : '' %>><%- t('music.off') %></option>
-          </select>
+      <div data-sys-card="music">
+        <div class="nv-fields">
+          <div class="nv-field"><label><%- t('music.dj-role') %></label>
+            <select class="input" data-skey="djRoleId" data-type="null-empty">
+              <option value=""><%- t('music.no-dj') %></option>
+              <% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= mc.djRoleId === r.id ? 'selected' : '' %>><%= r.name %></option><% }); %>
+            </select>
+          </div>
+          <div class="nv-field"><label><%- t('music.volume') %></label><input class="input" type="number" min="0" max="150" data-skey="defaultVolume" data-type="number" value="<%= mc.defaultVolume %>"></div>
+          <div class="nv-field"><label><%- t('music.max-queue') %></label><input class="input" type="number" min="10" max="500" data-skey="maxQueue" data-type="number" value="<%= mc.maxQueue %>"></div>
+          <div class="nv-field"><label><%- t('music.state') %></label>
+            <select class="input" data-skey="enabled" data-type="bool">
+              <option value="true" <%= mc.enabled ? 'selected' : '' %>><%- t('music.on') %></option>
+              <option value="false" <%= !mc.enabled ? 'selected' : '' %>><%- t('music.off') %></option>
+            </select>
+          </div>
         </div>
-        <div class="field" style="max-width:180px"><label>&nbsp;</label><button class="btn sm primary" style="width:100%;justify-content:center" data-sys-save="music"><%- icon('check', 13) %> <%- t('music.save') %></button></div>
+        <div class="nv-actions"><button class="btn primary" data-sys-save="music"><%- icon('check', 13) %> <%- t('music.save') %></button></div>
       </div>
-      <div class="notice"><%- t('music.node-note') %></div>
-    </div>
+      <div class="notice" style="margin-top:16px"><%- t('music.node-note') %></div>
+    </section>
+
   </div>
 
   <div style="display:flex;flex-direction:column;gap:16px">
-    <div class="card reveal" style="--i:2">
-      <div class="card-head"><h2><%- t('music.now') %></h2><span class="sub"><%- t('music.now-sub') %></span><span class="spacer"></span><span class="tag">🔁 <%= now.loop %></span></div>
-      <div class="card-body">
-        <% if (!now.current) { %>
-          <div class="empty" style="padding:22px 0"><%- t('music.nothing') %></div>
-        <% } else { %>
-          <div style="display:flex;gap:14px;align-items:center">
-            <% if (now.current.info.artworkUrl) { %><img src="<%= now.current.info.artworkUrl %>" alt="" style="width:74px;height:74px;border-radius:12px;object-fit:cover"><% } %>
-            <div style="flex:1;min-width:0">
-              <div style="font-weight:600;font-size:14px"><%= now.current.info.title %></div>
-              <div style="color:var(--muted);font-size:12px;margin-top:3px"><%= now.current.info.author %></div>
-            </div>
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('pulse', 17) %></span>
+        <div><h2><%- t('music.now') %></h2><div class="sub"><%- t('music.now-sub') %></div></div>
+      </div>
+      <% if (!now.current) { %>
+        <div class="sys-empty"><%- t('music.nothing') %></div>
+      <% } else { %>
+        <div style="display:flex;gap:12px;align-items:center">
+          <% if (now.current.info.artworkUrl) { %><img src="<%= now.current.info.artworkUrl %>" alt="" style="width:60px;height:60px;border-radius:10px;object-fit:cover"><% } %>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600;font-size:13.5px;color:var(--nv-text)"><%= now.current.info.title %></div>
+            <div style="color:var(--nv-text-3);font-size:12px;margin-top:2px"><%= now.current.info.author %></div>
           </div>
-        <% } %>
-        <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px">
-          <% now.tracks.slice(0, 8).forEach(function (track, i) { %>
-            <div style="display:flex;gap:10px;font-size:12px;color:var(--text-dim);align-items:center">
-              <span style="color:var(--muted);width:16px;font-family:var(--fm);font-size:11px"><%= i + 1 %></span>
-              <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><%= track.info.title %></span>
-              <span style="color:var(--muted);font-size:11px"><%= track.info.author %></span>
-            </div>
-          <% }); %>
-          <% if (!now.tracks.length) { %>
-            <div style="font-size:11.5px;color:var(--muted);border-top:1px solid rgba(90,130,230,.12);padding-top:12px"><%- t('music.queue-empty-hint') %></div>
-          <% } %>
         </div>
+      <% } %>
+      <div class="nv-rows" style="margin-top:14px">
+        <% now.tracks.slice(0, 8).forEach(function (track, i) { %>
+          <div class="nv-row">
+            <span class="rank"><%= i + 1 %></span>
+            <span class="who"><b style="font-weight:500;font-size:12.5px"><%= track.info.title %></b><span><%= track.info.author %></span></span>
+          </div>
+        <% }); %>
       </div>
-    </div>
-
-    <div class="card reveal" style="--i:3">
-      <div class="card-head"><h2><%- t('music.commands') %></h2><span class="sub"><%- t('music.commands-sub') %></span></div>
-      <div class="card-body" style="padding-top:2px">
-        <div class="grid cols-2" style="gap:2px 16px">
-          <% [
-            ['/music play', t('music.c-play')],
-            ['/music queue', t('music.c-queue')],
-            ['/music skip', t('music.c-skip')],
-            ['/music pause', t('music.c-pause')],
-            ['/music stop', t('music.c-stop')],
-            ['/music resume', t('music.c-resume')],
-            ['/music volume', t('music.c-volume')],
-            ['/music loop', t('music.c-loop')]
-          ].forEach(function (row) { %>
-            <div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid rgba(90,130,230,.10)">
-              <code style="font-family:var(--fm);font-size:11.5px;color:var(--blue-bright);white-space:nowrap"><%= row[0] %></code>
-              <span style="font-size:11.5px;color:var(--muted)"><%= row[1] %></span>
-            </div>
-          <% }); %>
-        </div>
+      <% if (!now.tracks.length) { %><div style="font-size:11.5px;color:var(--nv-text-3);margin-top:12px"><%- t('music.queue-empty-hint') %></div><% } %>
+    </section>
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('bolt', 17) %></span>
+        <div><h2><%- t('music.commands') %></h2><div class="sub"><%- t('music.commands-sub') %></div></div>
       </div>
-    </div>
+      <div class="nv-rows">
+        <% [
+          ['/music play', t('music.c-play')],
+          ['/music queue', t('music.c-queue')],
+          ['/music skip', t('music.c-skip')],
+          ['/music pause', t('music.c-pause')],
+          ['/music stop', t('music.c-stop')],
+          ['/music resume', t('music.c-resume')],
+          ['/music volume', t('music.c-volume')],
+          ['/music loop', t('music.c-loop')]
+        ].forEach(function (row) { %>
+          <div class="nv-row">
+            <code style="font-family:var(--fm,monospace);font-size:12px;color:var(--accent,#2563eb);white-space:nowrap"><%= row[0] %></code>
+            <span class="who"><span style="font-size:12.5px;color:var(--nv-text-2)"><%= row[1] %></span></span>
+          </div>
+        <% }); %>
+      </div>
+    </section>
   </div>
 </div>
 

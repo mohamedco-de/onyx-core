@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { securityHeaders, sameOriginGuard, rateLimit, pkcePair } from './security';
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
 import session from 'express-session';
 
@@ -134,6 +135,11 @@ export function createServer(deps: ServerDeps): express.Express {
     }),
   );
 
+  app.use(securityHeaders(config.baseUrl.startsWith('https')));
+  app.use(sameOriginGuard(config.baseUrl));
+  app.use('/auth', rateLimit({ windowMs: 60_000, max: 20, key: (req) => `auth:${req.ip ?? 'anon'}` }));
+  app.use('/api', rateLimit({ windowMs: 60_000, max: 120 }));
+
   // changes on every restart, so a deploy busts the browser's 7-day css cache
   app.locals.assetVersion = Date.now().toString(36);
   app.locals.icon = icon;
@@ -204,8 +210,10 @@ export function createServer(deps: ServerDeps): express.Express {
       return res.redirect('/?error=Discord+OAuth+is+not+configured.+Set+DISCORD_CLIENT_ID+and+DISCORD_CLIENT_SECRET.');
     }
     const state = auth.newState();
+    const { verifier, challenge } = pkcePair();
     req.session.oauthState = state;
-    res.redirect(auth.loginUrl(state));
+    req.session.oauthVerifier = verifier;
+    res.redirect(auth.loginUrl(state, challenge));
   });
 
   // Discord sends the install result here. The bot was added (or not) on Discord's
@@ -225,7 +233,7 @@ export function createServer(deps: ServerDeps): express.Express {
       if (typeof code !== 'string' || state !== req.session.oauthState) {
         throw new Error('State mismatch. Start the sign-in again.');
       }
-      const token = await auth.exchangeCode(code);
+      const token = await auth.exchangeCode(code, req.session.oauthVerifier);
       const me = await auth.fetchMe(token.access_token);
       const guilds = await auth.fetchGuilds(token.access_token);
       const avatar = auth.avatarUrl(me.id, me.avatar);
@@ -235,7 +243,7 @@ export function createServer(deps: ServerDeps): express.Express {
         handle: me.username,
         avatar,
       });
-      req.session.user = {
+      const sessionUser = {
         id: me.id,
         username: user.username,
         handle: user.handle,
@@ -243,9 +251,17 @@ export function createServer(deps: ServerDeps): express.Express {
         isAdmin: config.ownerIds.includes(me.id),
         guilds,
       };
-      req.session.firstLogin = firstLogin;
-      delete req.session.oauthState;
-      res.redirect('/app');
+      // rotate the session id on login so a pre-auth cookie cannot be reused
+      req.session.regenerate((regenerateError) => {
+        if (regenerateError) {
+          log.warn('session rotation failed', { error: regenerateError.message });
+          res.redirect('/?error=Sign-in+failed.+Try+again.');
+          return;
+        }
+        req.session.user = sessionUser;
+        req.session.firstLogin = firstLogin;
+        req.session.save(() => res.redirect('/app'));
+      });
     } catch (err) {
       log.warn('oauth callback failed', { error: (err as Error).message });
       res.redirect(`/?error=${encodeURIComponent((err as Error).message)}`);
