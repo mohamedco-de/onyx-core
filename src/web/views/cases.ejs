@@ -1,47 +1,55 @@
 <%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
-<div class="card reveal" style="--i:0">
-  <div class="card-head">
-    <h2><%- t('admin.cases') %></h2>
-    <span class="sub"><%- t('cases.0-matching', [total]) %></span>
+<div class="pb-wrap">
+  <div class="pb-crumb">
+    <h1><%- t('nav.logs') %></h1>
     <span class="spacer"></span>
-    <form method="get" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <select class="input" name="module" style="width:130px" onchange="this.form.submit()">
-        <option value=""><%- t('cases.all-modules') %></option>
-        <% Object.keys(moduleMeta).forEach(function (k) { %>
-          <option value="<%= k %>" <%= query.module === k ? 'selected' : '' %>><%= moduleMeta[k].label %></option>
-        <% }); %>
-      </select>
-      <select class="input" name="severity" style="width:120px" onchange="this.form.submit()">
+    <form method="get" style="display:flex;gap:8px;align-items:center">
+      <input class="pb-input" name="q" value="<%= query.q || '' %>" placeholder="<%= t('cases.search-case-actor-target') %>" style="width:260px">
+      <select class="pb-select" name="severity" onchange="this.form.submit()" style="width:170px">
         <option value=""><%- t('cases.any-severity') %></option>
-        <% ['critical','high','medium','low'].forEach(function (s) { %>
-          <option value="<%= s %>" <%= query.severity === s ? 'selected' : '' %>><%= s %></option>
+        <% ['critical','high','medium','low'].forEach(function (sev) { %>
+          <option value="<%= sev %>" <%= query.severity === sev ? 'selected' : '' %>><%= sev %></option>
         <% }); %>
       </select>
-      <select class="input" name="status" style="width:120px" onchange="this.form.submit()">
+      <select class="pb-select" name="status" onchange="this.form.submit()" style="width:170px">
         <option value=""><%- t('cases.any-status') %></option>
         <option value="open" <%= query.status === 'open' ? 'selected' : '' %>><%- t('admin.open') %></option>
         <option value="resolved" <%= query.status === 'resolved' ? 'selected' : '' %>><%- t('cases.resolved') %></option>
       </select>
-      <input class="input" name="q" value="<%= query.q || '' %>" placeholder="<%= t('cases.search-case-actor-target') %>" style="width:210px">
     </form>
   </div>
-  <div class="card-body" style="padding-top:6px">
-    <table class="table-cases">
-      <thead><tr><th><%- t('lab.case') %></th><th><%- t('lab.incident') %></th><th><%- t('cases.actor') %></th><th><%- t('lab.module') %></th><th><%- t('cases.severity') %></th><th><%- t('cases.action') %></th><th><%- t('cases.status') %></th><th><%- t('lab.when') %></th></tr></thead>
+
+  <div class="pb-tabs">
+    <a href="?" class="<%= !query.module ? 'on' : '' %>"><%- t('cases.all-modules') %></a>
+    <% Object.keys(moduleMeta).forEach(function (k) { %>
+      <a href="?module=<%= k %>" class="<%= query.module === k ? 'on' : '' %>"><%= moduleMeta[k].label %></a>
+    <% }); %>
+  </div>
+
+  <div class="pb-card" style="padding:0;overflow:hidden">
+    <table class="pb-table">
+      <thead>
+        <tr>
+          <th><%- t('lab.when') %></th>
+          <th><%- t('cases.actor') %></th>
+          <th><%- t('lab.incident') %></th>
+          <th><%- t('lab.module') %></th>
+          <th><%- t('cases.action') %></th>
+          <th><%- t('cases.status') %></th>
+        </tr>
+      </thead>
       <tbody>
         <% cases.forEach(function (c) { %>
           <tr style="cursor:pointer" data-case='<%= JSON.stringify(c) %>' data-open-case="<%= c.id %>">
-            <td class="mono"><%= c.id %><% if (c.dryRun) { %> <span class="tag low" style="margin-left:6px"><%- t('cases.dry') %></span><% } %></td>
-            <td><%- caseTitle(c) %></td>
+            <td style="white-space:nowrap"><%= new Date(c.createdAt).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) %></td>
             <td><span class="mono"><%= c.actorTag || c.actorId || '—' %></span></td>
-            <td><span class="tag off"><%- caseValue('bot.module', c.module) %></span></td>
-            <td><span class="tag <%= c.severity %>"><%- caseValue('bot.severity', c.severity) %></span></td>
+            <td><%- caseTitle(c) %><% if (c.dryRun) { %> <span class="tag low"><%- t('cases.dry') %></span><% } %></td>
+            <td><%- caseValue('bot.module', c.module) %></td>
             <td><%- caseValue('bot.action', c.action) %></td>
             <td><span class="tag <%= c.status === 'open' ? 'medium' : 'ok' %>"><%- caseValue('case-status', c.status) %></span></td>
-            <td style="color:var(--muted)"><%= ago(c.createdAt) %></td>
           </tr>
         <% }); %>
-        <% if (!cases.length) { %><tr><td colspan="8" class="empty"><%- t('cases.no-cases-match-those-filters') %></td></tr><% } %>
+        <% if (!cases.length) { %><tr><td colspan="6" class="pb-empty"><%- t('cases.no-cases-match-those-filters') %></td></tr><% } %>
       </tbody>
     </table>
   </div>
