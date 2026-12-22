@@ -99,3 +99,103 @@ Two columns: a 280px sidebar and the content column. No top header bar on deskto
 - Premium gem badges and "Battle Pass"/"Arcade" (no paid tier in Onyx Core).
 - The "New!" badge only where a page is genuinely new.
 - Their copy. Our wording stays Onyx Core's, in AR and EN, and the guild name stays Mohamed's.
+
+## Module settings inventory (read from the live account, 23 Dec 2026)
+Every option below was read off ProBot's own module pages while signed in. Format: card heading, then the option labels and the muted description under them, in page order. Empty modules render a single empty state line.
+
+### moderation
+- DM users on kick/ban/mute — DM USERS ON KICK/BAN/MUTE USE DISCORD TIMEOUTS FOR MUTE(NEW) DELETE MOD COMMANDS AFTER EXECUTED RESPOND WITH REASON PRESERVE MESSAGES ON BAN
+- Moderation Log Channel — MODERATION LOG CHANNEL Moderator actions will be logged in this channel. MODERATION LOG CHANNEL Select Channel
+- Moderator Roles — MODERATOR ROLES Members in moderator roles will have access to Moderator commands. Select Role
+- Protected Roles — PROTECTED ROLES Members in protected roles can't be muted, kicked, or banned by moderators. Select Role
+- Lockdown Channels — LOCKDOWN CHANNELS Select the channels to lock when using the lockdown command. Select Channel
+- Custom ResponsesStandard — CUSTOM RESPONSESStandard BAN MESSAGEUpdate UNBAN MESSAGEUpdate SOFTBAN MESSAGEUpdate KICK MESSAGEUpdate MUTE MESSAGEUpdate UNMUTE MESSAGEUpdate
+
+### actionlog
+- Specify Channels for Each Event — SPECIFY CHANNELS FOR EACH EVENT SHOW AVATAR ON JOIN/LEAVE NEW ACCOUNT AGE (DAYS) Update
+- Log Channel — LOG CHANNEL Where the events selected below will be posted. LOG CHANNEL Select Channel
+- Events — EVENTS Choose which events will be logged. Message Events MESSAGE DELETE MESSAGE EDIT IMAGE DELETE BULK MESSAGE DELETE LOG INVITES/INVITE INFO MODERATOR COMMANDS Member Events MEMBER JOIN MEMBER LEAVE MEMBER ROLE ADD MEMBER ROLE REMOVE MEMBER TIMEOUT(NEW) NICKNAME CHANGE MEMBER BAN MEMBER UNBAN Role Events ROLE CREATE ROLE DELETE ROLE UPDATE Channel Events CHANNEL CREATE CHANNEL UPDATE(NEW) CHANNEL DELETE Emoji Events(NEW) EMOJI CREATE EMOJI NAME CHANGE EMOJI DELETE Voice Events VOICE CHANNEL JOIN VOICE CHANNEL LEAVE VOICE CHANNEL MOVE
+- Ignored Channels — IGNORED CHANNELS Events will not be logged for these channels. Select Channel
+- Ignored Roles — IGNORED ROLES Deleted messages will not be logged for these roles. Select Role
+
+### autodelete
+- About — ABOUT Auto delete will automatically delete messages in a channel with optional filters and delay. Auto delete will not delete messages by bots, mods, or admins.
+- Add Auto Delete — ADD AUTO DELETE CHANNEL Select Channel + Add Filter MATCH ALL FILTERS MATCH ANY FILTER DELAY (OPTIONAL, IN SECONDS) Add
+- Auto Delete List — AUTO DELETE LIST
+
+### autopurge
+- About — ABOUT Auto purge will automatically purge a channel of up to 5,000 messages on a set interval.
+- Add Auto Purge — ADD AUTO PURGE CHANNEL Select Channel FILTER (OPTIONAL) Select Filter SELECT PURGE INTERVAL (HOURS) Add
+- Auto Purge List — AUTO PURGE LIST
+
+### slowmode
+- About — ABOUT Slowmode will rate limit the number of messages members can send in a channel.
+- Enable Slowmode — ENABLE SLOWMODE CHANNEL Select Channel SELECT RATE LIMIT (SECONDS) CHANNEL SLOWMODE USER SLOWMODE Add
+- Slowmode List — SLOWMODE LIST Channel Type Rate Limit
+
+### autoroles
+- Add Role — ADD ROLE Autoroles will be given (or removed) to members when joining the server immediately, or after a period of time. SELECT ROLE Select Role DELAY (MINUTES) TYPE ADD ROLE REMOVE ROLE Add
+- Autorole List — AUTOROLE LIST Rank Type Delay
+
+### welcome
+- Modules / Welcome Disable Module MESSAGE TYPE MESSAGE EMBED EMBED AND TEXT CUSTOM IMAGEPREMIUM CHANNEL OPTIONS WELCOME CHANNEL Select Channel SEND WELCOME MESSAGE IN A DM (PRIVATE MESSAGE) VARIABLES You can use these variables in the message boxes above. Variables: {user} - The mention of the user calling the command. Eg: Hello {user}! {avatar} - The avatar of the user. Eg: Have a look at {username} avatar! {avatar} {username} - The username of the user. Eg: Hello {username}! {server} - The server name {channel} - The channel name {&role} - Mention a role by name, replace role with the role name. Eg: {&Gamers}, We're streaming now! {#channel} - A channel link, replace channel with the name of the channel you want to link. Eg: Use {#testing} for all bot testing. {everyone} - @everyone {here} - @here
+
+### tickets
+- Modules / Tickets Disable Module + CREATE PANEL NEW TICKET PANEL Give your panel a name to get started. You'll configure channels and appearance in the next step. Set up your support ticket panel Ticket panels let your members open private support threads directly from Discord. Name your panel, set up routing and questions, then publish it. 1. Create the panel Choose a name your team will recognize, like 'Bug Reports' or 'General Support'. 2. Configure ticket flow Set the ticket channel, staff access, and any intake questions members fill out. 3. Send the panel message Drop the panel into a Discord channel so members can start opening tickets. Panel name Create Panel
+
+### levels
+- Modules / Levels Upgrade to the Standard plan to enable this module. To unlock it, please head over to our plans page MESSAGE DESTINATION Direct Message MESSAGE DESTINATION CHANNEL Select.. LEVELUP MESSAGE BOOST MODE Combined × SERVER XP RATE 0 1 2 CHANNELS Ignore Select.. ROLES Ignore Select.. BOOSTED CHANNELS Manage Boosted Channels BOOSTED ROLES Manage Boosted Roles LEVELLED ROLES Manage Levelled Roles MANAGE USER XPPremium Add XP Remove XP Save
+
+### points
+- Modules / Points Disable Module POINTS MANAGERS Choose which roles can add or remove points with /points. Server admins can always manage points. USE ROLES FROM THE MODERATION MODULE ROLE REWARDSPremium Automatically assign a role when a member reaches the configured points threshold. The role is removed if the member drops back below the threshold. Upgrade to premium to configure role rewards. POINT TRIGGERSPremium Award points when members reply to, mention, or include the user ID of someone with a matching phrase. Each trigger can have its own points and cooldown. Upgrade to premium to configure point triggers. Save
+
+### starboard
+- Modules / Starboard Disable Module Settings Custom Thresholds Secret Starboards STAR COUNT Update IGNORE SELF STARS REACT TO STARBOARD POST CUSTOM EMOJI Standard STARBOARD CHANNEL Messages that hit the star count (3 stars) will be highlighted in this channel. Select Channel IGNORED ROLES Members in these roles will not be starred nor be able to be star posts. Select Role IGNORED CHANNELS ProBot will not highlight any messages sent in any of these channels. Select Channel EMBED COLORStandard Change the embed bar color of starboarded posts. COLOR OPTIONS Specific Color × Save
+
+### announcements
+- Modules / Announcements Disable Module ENABLE JOIN MESSAGES ENABLE LEAVE MESSAGES ENABLE BAN MESSAGES SEND JOIN MESSAGES AS A DM ANNOUNCEMENT CHANNEL Select Channel JOIN MESSAGE PLAIN MESSAGE EMBED LEAVE MESSAGE PLAIN MESSAGE EMBED BAN MESSAGE PLAIN MESSAGE EMBED VARIABLES You can use these variables in the message boxes below. Variables: {user} - The mention of the user calling the command. Eg: Hello {user}! {avatar} - The avatar of the user. Eg: Have a look at {username} avatar! {avatar} {username} - The username of the user. Eg: Hello {username}! {server} - The server name {channel} - The channel name {&role} - Mention a role by name, replace role with the role name. Eg: {&Gamers}, We're streaming now! {#channel} - A channel link, replace channel with the name of the channel you want to link. Eg: Use {#testing} for all bot testing. {everyone} - @everyone {here} - @here
+
+### giveaways
+- Modules / Giveaways Disable Module Create Giveaway ACTIVE GIVEAWAYS ENDED GIVEAWAYS Select Editor Roles There are no active giveaways.
+
+### tags
+- Modules / Tags Disable Module Settings Tag List LIMIT CREATING TAGS TO ALLOWED ROLES CREATE TAG TAG NAME - 0 CHARACTERS TAG CONTENT - 0 CHARACTERS Add Tag ALLOWED ROLES These roles will be allowed to create tags. Select Role
+
+### reactionroles
+- Modules / Reaction Roles Disable Module + NEW MESSAGE MESSAGE SETTINGS Name Channel to post Select Channel Message Type Plain Message Embed Message Existing Message Selection Type Reactions Buttons Dropdowns REACTION SETTINGS Add Reaction Options Save
+
+### voicetextlinking
+- Modules / Voice Text Linking Upgrade to the Standard plan to enable this module. To unlock it, please head over to our plans page SHOW JOIN/LEAVE MESSAGES PURGE CHANNEL WHEN EMPTY ABOUT Link a voice channel to a text channel. Only members in the voice channel can see and use the linked text channel. ADD CHANNEL BINDING VOICE CHANNEL Select Channel TEXT CHANNEL Select Channel Add MESSAGE SETTINGS JOIN MESSAGE LEAVE MESSAGE CHANNEL BINDINGS Voice Channel Text Channel
+
+### kick
+- Modules / Kick Upgrade to the Premium plan to enable this module. To unlock it, please head over to our plans page ABOUT Subscribe to a Kick channel and receive notifications when it goes live! SUBSCRIBE TO KICK CHANNEL TO POST Select Channel STREAMER MESSAGE TYPE PLAIN MESSAGE EMBED MESSAGE CONTENT (EXAMPLE PREVIEW) ProBotBOT-Today at 12:53 AM @everyone ProBot is live! My first stream! ProBot is live! Game Posting streams Edit Message Add SUBSCRIPTIONS LIST
+
+### reddit
+- Modules / Reddit Upgrade to the Premium plan to enable this module. To unlock it, please head over to our plans page ABOUT Subscribe to a subreddit to receive new posts as a discord message. The simple message will attach videos while the embed message type looks prettier but requires you to browse to the video link to watch it. SUBSCRIBE TO SUBREDDIT CHANNEL TO POST Select Channel SUBREDDIT MESSAGE TYPE Select type FILTER BY FLAIR (OPTIONAL) Flair TITLE INCLUDES (OPTIONAL) Included words TITLE DOES NOT INCLUDE (OPTIONAL) Excluded words SHOW IMAGES INCLUDE NSFW Add SUBSCRIPTION LIST
+
+### twitch
+- Modules / Twitch Upgrade to the Premium plan to enable this module. To unlock it, please head over to our plans page ABOUT Subscribe to a Twitch channel and receive notifications when it goes live! SUBSCRIBE TO TWITCH CHANNEL TO POST Select Channel STREAMER MESSAGE TYPE PLAIN MESSAGE EMBED MESSAGE CONTENT (EXAMPLE PREVIEW) ProBotBOT-Today at 12:53 AM @everyone ProBot is live! My first stream! ProBot is live! Game Posting streams Edit Message Add SUBSCRIPTIONS LIST
+
+### youtube
+- Modules / YouTube Upgrade to the Premium plan to enable this module. To unlock it, please head over to our plans page ABOUT Subscribe to a YouTube channel and receive video notifications! SUBSCRIBE TO YOUTUBE CHANNEL TO POST Select Channel YOUTUBE CHANNEL URL MESSAGE TYPE PLAIN MESSAGE EMBED MESSAGE CONTENT (EXAMPLE PREVIEW) ProBotBOT-Today at 12:53 AM @everyone new video is out! https://www.youtube.com/watch?v=dQw4w9WgXcQ Edit Message Save SUBSCRIPTIONS LIST
+
+### automod
+- Modules / Automod Disable Module Create RuleManage Default Settings There are no rules.
+
+### autoban
+- Modules / Autoban Disable Module Create Rule There are no rules.
+
+### automessage
+- Modules / Automessage Disable Module Create Automessage Search There are no automessages.
+
+### autoresponder
+- Modules / Auto Responder (0/10) Disable Module Add Response There are no auto responses.
+
+### customcommands
+- Modules / Custom Commands (0/25) Disable Module Add Command FIRST PREV NEXT LAST
+
+### forms
+- Modules / Forms Disable Module Create Form There are no forms.
+
+### messageembedder
+- Modules / Message Embedder Disable Module + NEW EMBED MESSAGE SETTINGS NAME CHANNEL Select Channel MESSAGE EMBED COMPONENTS V2(NEW) * ALL FIELDS ARE OPTIONAL COLOR Choose Color TITLE TITLE URL DESCRIPTION Author Image/Thumb Footer Fields SaveSend OnlyCancel PREVIEW ProBot ✨BOT-Today at 12:53 AM
