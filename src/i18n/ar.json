@@ -1061,5 +1061,13 @@
   "pb.none": "بدون",
   "pb.copied": "تم نسخ آيدي السيرفر.",
   "pb.saved": "تم الحفظ.",
-  "pb.save-failed": "ما انحفظ."
+  "pb.save-failed": "ما انحفظ.",
+  "settings.tab-general": "عام",
+  "settings.tab-moderation": "الإشراف",
+  "settings.tab-language": "اللغة",
+  "settings.tab-danger": "منطقة الخطر",
+  "settings.log-channel-hint": "آي دي الروم اللي أونيكس يرسل فيه كل إجراء إشرافي.",
+  "settings.punishment-hint": "اللي يصير للعضو أول مرة يخالف قاعدة.",
+  "settings.escalation-hint": "اللي يكرر المخالفة يترقى خطوة، لحد البان.",
+  "settings.language-hint": "لغة ردود البوت ولوحة التحكم."
 }

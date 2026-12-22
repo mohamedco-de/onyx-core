@@ -263,6 +263,21 @@ $('[data-lockdown]')?.addEventListener('click', async (event) => {
   }
 });
 
+// settings tabs: one panel at a time, hash-addressable
+document.querySelectorAll<HTMLElement>('[data-pb-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const name = btn.dataset.pbTab as string;
+    document.querySelectorAll<HTMLElement>('[data-pb-tab]').forEach((b) => b.classList.toggle('on', b === btn));
+    document.querySelectorAll<HTMLElement>('[data-pb-panel]').forEach((panel) => panel.classList.toggle('on', panel.dataset.pbPanel === name));
+    history.replaceState(null, '', '#' + name);
+  });
+});
+(() => {
+  const hash = location.hash.replace('#', '');
+  const start = document.querySelector<HTMLElement>(`[data-pb-tab="${hash}"]`) ?? document.querySelector<HTMLElement>('[data-pb-tab]');
+  start?.click();
+})();
+
 $('#setSave')?.addEventListener('click', async () => {
   if (!guildId) return;
   try {

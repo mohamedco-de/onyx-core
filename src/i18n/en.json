@@ -1061,5 +1061,13 @@
   "pb.none": "None",
   "pb.copied": "Server ID copied.",
   "pb.saved": "Saved.",
-  "pb.save-failed": "That did not save."
+  "pb.save-failed": "That did not save.",
+  "settings.tab-general": "General",
+  "settings.tab-moderation": "Moderation",
+  "settings.tab-language": "Language",
+  "settings.tab-danger": "Danger zone",
+  "settings.log-channel-hint": "Channel ID where Onyx posts every moderation action.",
+  "settings.punishment-hint": "What happens to a member the first time a rule catches them.",
+  "settings.escalation-hint": "Repeat offenders move one step up, up to a ban.",
+  "settings.language-hint": "Language of the bot replies and this dashboard."
 }
