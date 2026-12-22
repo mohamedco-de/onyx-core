@@ -17,6 +17,14 @@ import type { EngineEventType } from '../types';
 import { ProtectionEngine } from './protection/engine';
 import { Executor } from './executor';
 import { clearGlobalCommands, handleCommand, handleComponent, syncAllGuildCommands, syncGuildCommands } from './commands';
+import type { SystemsStore } from '../db/systems';
+import type { SystemsContext } from '../systems/context';
+import { handleSystemCommand, handleSystemComponent, handleSystemModal, SYSTEM_COMMANDS } from '../systems/commands';
+import { MusicService } from '../systems/music';
+import { onMemberJoin } from '../systems/activation';
+import { onMessage as onEconomyMessage, onVoiceTick } from '../systems/economy';
+import { onVoiceState } from '../systems/voice';
+import { startGiveawayLoop, finishGiveaway } from '../systems/giveaways';
 
 const log = scoped('bot');
 
@@ -36,6 +44,8 @@ export interface BotHandle {
   client: Client;
   engine: ProtectionEngine;
   executor: Executor;
+  systems: SystemsStore;
+  music: MusicService;
   online: boolean;
 }
 
@@ -54,8 +64,16 @@ export function createClient(): Client {
   });
 }
 
-function wire(input: { client: Client; store: Store; engine: ProtectionEngine; executor: Executor }): void {
-  const { client, store, engine, executor } = input;
+function wire(input: {
+  client: Client;
+  store: Store;
+  systems: SystemsStore;
+  engine: ProtectionEngine;
+  executor: Executor;
+  music: MusicService;
+}): void {
+  const { client, store, systems, engine, executor, music } = input;
+  const sctx: SystemsContext = { client, store, systems, executor };
 
   client.once(Events.ClientReady, async (ready) => {
     log.info(`online as ${ready.user.tag} in ${client.guilds.cache.size} guild(s)`);
@@ -75,6 +93,22 @@ function wire(input: { client: Client; store: Store; engine: ProtectionEngine; e
     // each guild gets its own command surface in its own language
     const langs = new Map(store.listGuilds().map((g) => [g.id, g.locale] as [string, 'en' | 'ar']));
     await syncAllGuildCommands(client, langs).catch((err: Error) => log.error('guild command sync failed', { error: err.message }));
+    void music.start();
+    startGiveawayLoop(sctx, (row) => {
+      const lang = store.getGuild(row.guildId)?.locale ?? 'en';
+      void finishGiveaway(row.guildId, row.id, sctx, lang, client as never);
+    });
+    // voice activity pays per minute while a member is not alone in a channel
+    const tick = setInterval(() => {
+      for (const guild of client.guilds.cache.values()) {
+        for (const state of guild.voiceStates.cache.values()) {
+          if (!state.channelId || !state.member || state.member.user.bot) continue;
+          if ((state.channel?.members.size ?? 0) < 2) continue;
+          onVoiceTick(state.member.id, guild.id, state.member.user.tag, sctx);
+        }
+      }
+    }, 60000);
+    tick.unref?.();
   });
 
   client.on(Events.GuildCreate, (guild) => {
@@ -99,6 +133,7 @@ function wire(input: { client: Client; store: Store; engine: ProtectionEngine; e
 
   client.on(Events.GuildMemberAdd, async (member: GuildMember) => {
     if (!client.user) return;
+    if (!member.user.bot) await onMemberJoin(member, sctx).catch(() => undefined);
     if (member.user.bot) {
       const decisions = engine.evaluate({
         guildId: member.guild.id,
@@ -129,8 +164,13 @@ function wire(input: { client: Client; store: Store; engine: ProtectionEngine; e
     }
   });
 
+  client.on(Events.VoiceStateUpdate, async (oldState, newState) => {
+    await onVoiceState(oldState, newState, sctx).catch((err: Error) => log.error('voice state failed', { error: err.message }));
+  });
+
   client.on(Events.MessageCreate, async (message: Message) => {
     if (!message.inGuild() || message.author.bot || !client.user) return;
+    await onEconomyMessage(message, sctx).catch(() => undefined);
     const decisions = engine.evaluate({
       guildId: message.guild.id,
       type: 'message',
@@ -210,17 +250,31 @@ function wire(input: { client: Client; store: Store; engine: ProtectionEngine; e
   });
 
   client.on(Events.InteractionCreate, async (interaction: Interaction) => {
-    if (!interaction.isChatInputCommand() && !interaction.isButton()) return;
+    if (!interaction.isChatInputCommand() && !interaction.isButton() && !interaction.isModalSubmit()) return;
     try {
       const ctx = { client, store, engine, executor };
-      if (interaction.isButton()) await handleComponent(interaction, ctx);
-      else await handleCommand(interaction, ctx);
+      if (interaction.isModalSubmit()) {
+        await handleSystemModal(interaction, sctx);
+        return;
+      }
+      if (interaction.isButton()) {
+        if (await handleSystemComponent(interaction, sctx)) return;
+        await handleComponent(interaction, ctx);
+        return;
+      }
+      if (interaction.isChatInputCommand()) {
+        if (SYSTEM_COMMANDS.has(interaction.commandName)) {
+          await handleSystemCommand(interaction, sctx, music);
+          return;
+        }
+        await handleCommand(interaction, ctx);
+      }
     } catch (err) {
       const message = (err as Error).message;
-      log.error('interaction failed', {
-        command: interaction.isButton() ? interaction.customId : interaction.commandName,
-        error: message,
-      });
+      const what = interaction.isChatInputCommand()
+        ? interaction.commandName
+        : interaction.customId;
+      log.error('interaction failed', { command: what, error: message });
       const payload = { content: `Onyx Core could not run that: ${message}`, ephemeral: true } as const;
       if (interaction.deferred || interaction.replied) await interaction.followUp(payload).catch(() => null);
       else await interaction.reply(payload).catch(() => null);
@@ -233,16 +287,17 @@ function wire(input: { client: Client; store: Store; engine: ProtectionEngine; e
   process.on('unhandledRejection', (reason) => log.error('unhandled rejection', { error: (reason as Error)?.message }));
 }
 
-export function bootBot({ store }: { store: Store }): BotHandle {
+export function bootBot({ store, systems }: { store: Store; systems: SystemsStore }): BotHandle {
   const client = createClient();
   const engine = new ProtectionEngine({ store });
   const executor = new Executor({ client, store, engine });
-  wire({ client, store, engine, executor });
+  const music = new MusicService(client);
+  wire({ client, store, systems, engine, executor, music });
 
   if (!config.token) {
     log.warn('DISCORD_TOKEN is not set — the bot stays offline and the dashboard runs read-only');
-    return { client, engine, executor, online: false };
+    return { client, engine, executor, systems, music, online: false };
   }
   client.login(config.token).catch((err: Error) => log.error('login failed', { error: err.message }));
-  return { client, engine, executor, online: true };
+  return { client, engine, executor, systems, music, online: true };
 }

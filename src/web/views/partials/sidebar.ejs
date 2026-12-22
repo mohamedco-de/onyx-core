@@ -24,6 +24,14 @@
     <a href="<%= base %>/cases" class="<%= active === 'cases' ? 'active' : '' %>"><%- icon('cases') %><%- t('admin.cases') %></a>
     <a href="<%= base %>/whitelist" class="<%= active === 'whitelist' ? 'active' : '' %>"><%- icon('users') %><%- t('admin.whitelist') %></a>
     <a href="<%= base %>/lab" class="<%= active === 'lab' ? 'active' : '' %>"><%- icon('bolt') %><%- t('lab.dry-run-lab') %></a>
+    <div class="nav-label"><%- t('nav.systems') %></div>
+    <a href="<%= base %>/activation" class="<%= active === 'activation' ? 'active' : '' %>"><%- icon('key') %><%- t('nav.activation') %></a>
+    <a href="<%= base %>/economy" class="<%= active === 'economy' ? 'active' : '' %>"><%- icon('coin') %><%- t('nav.economy') %></a>
+    <a href="<%= base %>/moderation" class="<%= active === 'moderation' ? 'active' : '' %>"><%- icon('bolt') %><%- t('nav.moderation') %></a>
+    <a href="<%= base %>/tickets" class="<%= active === 'tickets' ? 'active' : '' %>"><%- icon('ticket') %><%- t('nav.tickets') %></a>
+    <a href="<%= base %>/giveaways" class="<%= active === 'giveaways' ? 'active' : '' %>"><%- icon('gift') %><%- t('nav.giveaways') %></a>
+    <a href="<%= base %>/voice" class="<%= active === 'voice' ? 'active' : '' %>"><%- icon('mic') %><%- t('nav.voice') %></a>
+    <a href="<%= base %>/music" class="<%= active === 'music' ? 'active' : '' %>"><%- icon('music') %><%- t('nav.music') %></a>
     <div class="nav-label"><%- t('admin.server') %></div>
     <a href="<%= base %>/settings" class="<%= active === 'settings' ? 'active' : '' %>"><%- icon('settings') %><%- t('p.sidebar.settings') %></a>
     <% if (user && user.isAdmin) { %>

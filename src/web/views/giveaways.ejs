@@ -1,0 +1,83 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<% const gw = sys.giveaways; const running = rows.filter(function (r) { return r.status === 'running'; }); const done = rows.filter(function (r) { return r.status !== 'running'; }); %>
+
+<section class="hero reveal">
+  <i class="hero-orb"></i>
+  <i class="hero-ring"></i>
+  <div class="hero-in">
+    <div class="date"><span class="dot"></span><%- t('give.title') %></div>
+    <h2><%- t('give.hero') %></h2>
+    <p><%- t('give.hero-sub') %></p>
+  </div>
+  <div class="hero-actions">
+    <button class="btn primary" data-sys-save="giveaways"><%- icon('check', 13) %> <%- t('give.save') %></button>
+  </div>
+  <div class="hero-strip">
+    <div class="hcell"><small><%- t('give.running') %></small><b data-count="<%= running.length %>">0</b></div>
+    <div class="hcell"><small><%- t('give.finished') %></small><b data-count="<%= done.length %>">0</b></div>
+    <div class="hcell"><small><%- t('give.entries') %></small><b data-count="<%= rows.reduce(function (n, r) { return n + r.entries.length; }, 0) %>">0</b></div>
+    <div class="hcell"><small><%- t('give.default-winners') %></small><b><%= gw.defaultWinners %></b></div>
+  </div>
+</section>
+
+<div class="card reveal" style="--i:2" data-sys-card="giveaways">
+  <div class="card-head"><h2><%- t('give.defaults') %></h2><span class="sub"><%- t('give.defaults-sub') %></span></div>
+  <div class="card-body">
+    <div class="row">
+      <div class="field"><label><%- t('give.default-minutes') %></label><input class="input" type="number" min="1" data-skey="defaultMinutes" data-type="number" value="<%= gw.defaultMinutes %>"></div>
+      <div class="field"><label><%- t('give.default-winners') %></label><input class="input" type="number" min="1" max="20" data-skey="defaultWinners" data-type="number" value="<%= gw.defaultWinners %>"></div>
+      <div class="field" style="max-width:140px"><label><%- t('give.emoji') %></label><input class="input" data-skey="emoji" value="<%= gw.emoji %>"></div>
+      <div class="field" style="max-width:200px"><label><%- t('give.state') %></label>
+        <select class="input" data-skey="enabled" data-type="bool">
+          <option value="true" <%= gw.enabled ? 'selected' : '' %>><%- t('give.on') %></option>
+          <option value="false" <%= !gw.enabled ? 'selected' : '' %>><%- t('give.off') %></option>
+        </select>
+      </div>
+      <div class="field" style="max-width:170px"><label>&nbsp;</label><button class="btn sm primary" style="width:100%;justify-content:center" data-sys-save="giveaways"><%- icon('check', 13) %> <%- t('give.save') %></button></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid cols-2">
+  <div class="card reveal" style="--i:3">
+    <div class="card-head"><h2><%- t('give.running') %></h2><span class="sub"><%- t('give.running-sub') %></span></div>
+    <div class="card-body" style="padding-top:2px">
+      <% if (!running.length) { %>
+        <div class="empty"><%- t('give.none-running') %></div>
+      <% } else { %>
+        <% running.forEach(function (row) { %>
+          <div class="mod-row">
+            <span class="mod-ico"><%- icon('gift') %></span>
+            <span class="info">
+              <span class="title"><%= row.prize %></span>
+              <span class="desc"><%= row.id %> · <%= row.entries.length %> <%- t('give.entries') %> · <%- t('give.ends') %> <span data-countdown="<%= row.endsAt %>"><%= row.endsAt %></span></span>
+            </span>
+            <button class="btn ghost sm" data-sys-action="giveaways" data-action="end" data-id="<%= row.id %>"><%- t('give.end') %></button>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="card reveal" style="--i:4">
+    <div class="card-head"><h2><%- t('give.finished') %></h2><span class="sub"><%- t('give.finished-sub') %></span></div>
+    <div class="card-body" style="padding-top:2px">
+      <% if (!done.length) { %>
+        <div class="empty"><%- t('give.none-finished') %></div>
+      <% } else { %>
+        <% done.slice(0, 8).forEach(function (row) { %>
+          <div class="mod-row off">
+            <span class="mod-ico"><%- icon('check') %></span>
+            <span class="info">
+              <span class="title"><%= row.prize %></span>
+              <span class="desc"><%= row.id %> · <%= row.winnerIds.length ? row.winnerIds.length + ' ' + t('give.winners') : t('give.no-winner') %></span>
+            </span>
+            <button class="btn ghost sm" data-sys-action="giveaways" data-action="reroll" data-id="<%= row.id %>"><%- t('give.reroll') %></button>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

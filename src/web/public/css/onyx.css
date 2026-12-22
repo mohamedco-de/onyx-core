@@ -680,6 +680,8 @@ svg { flex: none; }
   color: #fff;
 }
 .hcell b em { font-style: normal; font-size: 13px; color: #7f90bf; font-weight: 500; }
+.hcell b { display: block; line-height: 1.45; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hcell b.nm { font-size: 15px; font-family: var(--fd); letter-spacing: .01em; }
 .hcell .ok-t { color: var(--ok); }
 
 /* ------------------------------------------------------------------ stat */

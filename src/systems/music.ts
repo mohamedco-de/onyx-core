@@ -1,0 +1,314 @@
+import { Connectors, Shoukaku, type NodeOption, type Player } from 'shoukaku';
+import { MessageFlags, type ChatInputCommandInteraction, type Client, type GuildMember } from 'discord.js';
+import config from '../config';
+import { scoped } from '../logger';
+import type { Lang } from '../i18n';
+import type { SystemsContext } from './context';
+import { panelEmbed, label } from './cards';
+import { st } from './lang';
+
+const log = scoped('music');
+
+interface TrackInfo {
+  encoded: string;
+  info: { title: string; author: string; length: number; uri?: string; artworkUrl?: string; isStream: boolean };
+}
+
+interface Queue {
+  player: Player;
+  tracks: TrackInfo[];
+  textChannelId: string;
+  loop: 'off' | 'track' | 'queue';
+  volume: number;
+  current: TrackInfo | null;
+}
+
+function nodesFromEnv(): NodeOption[] {
+  const raw = (process.env.LAVALINK_NODES ?? '').trim();
+  if (!raw) return [];
+  return raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry, index) => {
+      const [name, url, auth, secure] = entry.split('|');
+      return {
+        name: name || `node-${index + 1}`,
+        url: (url ?? '').replace(/^https?:\/\//, ''),
+        auth: auth ?? 'youshallnotpass',
+        secure: secure === 'true' || (url ?? '').startsWith('https://'),
+      } as NodeOption;
+    })
+    .filter((node) => Boolean(node.url));
+}
+
+export class MusicService {
+  private shoukaku: Shoukaku | null = null;
+  private queues = new Map<string, Queue>();
+  private ready = false;
+
+  constructor(private readonly client: Client) {}
+
+  get online(): boolean {
+    return this.ready;
+  }
+
+  async start(): Promise<void> {
+    const nodes = nodesFromEnv();
+    if (!nodes.length) {
+      log.info('no lavalink nodes configured, music stays offline');
+      return;
+    }
+    try {
+      this.shoukaku = new Shoukaku(new Connectors.DiscordJS(this.client), nodes, {
+        resume: true,
+        resumeTimeout: 30,
+        reconnectTries: 3,
+        moveOnDisconnect: false,
+      });
+      this.shoukaku.on('ready', (name) => {
+        this.ready = true;
+        log.info(`lavalink node ready: ${name}`);
+      });
+      this.shoukaku.on('error', (name, error) => log.error(`lavalink node ${name} error`, { error: String(error) }));
+      this.shoukaku.on('close', (name, code, reason) => {
+        this.ready = this.shoukaku?.nodes.size ? this.ready : false;
+        log.warn(`lavalink node ${name} closed`, { code, reason });
+      });
+      // nodes connect asynchronously; a failure never blocks the bot
+      setTimeout(() => {
+        if (!this.ready) log.warn('no lavalink node came up; /music reports the engine as offline');
+      }, 15000).unref?.();
+    } catch (error) {
+      log.error('music engine failed to start', { error: String(error) });
+    }
+  }
+
+  private async join(guildId: string, channelId: string, textChannelId: string): Promise<Queue | null> {
+    if (!this.shoukaku || !this.ready) return null;
+    const existing = this.queues.get(guildId);
+    if (existing) {
+      existing.textChannelId = textChannelId;
+      return existing;
+    }
+    try {
+      const player = await this.shoukaku.joinVoiceChannel({ guildId, channelId, shardId: 0, deaf: true });
+      const queue: Queue = { player, tracks: [], textChannelId, loop: 'off', volume: 60, current: null };
+      player.on('end', () => void this.next(guildId));
+      player.on('exception', () => void this.next(guildId));
+      this.queues.set(guildId, queue);
+      return queue;
+    } catch (error) {
+      log.error('join failed', { error: String(error) });
+      return null;
+    }
+  }
+
+  private async next(guildId: string): Promise<void> {
+    const queue = this.queues.get(guildId);
+    if (!queue) return;
+    if (queue.loop === 'track' && queue.current) {
+      await queue.player.playTrack({ track: { encoded: queue.current.encoded } }).catch(() => undefined);
+      return;
+    }
+    if (queue.loop === 'queue' && queue.current) queue.tracks.push(queue.current);
+    const track = queue.tracks.shift() ?? null;
+    queue.current = track;
+    if (!track) {
+      queue.player.stopTrack().catch(() => undefined);
+      return;
+    }
+    await queue.player.playTrack({ track: { encoded: track.encoded } }).catch(() => undefined);
+  }
+
+  async play(interaction: ChatInputCommandInteraction, ctx: SystemsContext, query: string): Promise<void> {
+    const guild = interaction.guild!;
+    const lang: Lang = ctx.store.getGuild(guild.id)?.locale ?? 'en';
+    const cfg = ctx.systems.getGuild(guild.id);
+    const member = interaction.member as GuildMember | null;
+    const voiceChannel = member?.voice?.channelId ?? null;
+    if (!voiceChannel) {
+      await interaction.reply({ content: st(lang, 'music.no-voice'), flags: MessageFlags.Ephemeral });
+      return;
+    }
+    await interaction.deferReply();
+    const queue = await this.join(guild.id, voiceChannel, interaction.channelId);
+    if (!queue) {
+      await interaction.editReply({ content: st(lang, 'music.offline') });
+      return;
+    }
+    const identifier = /^https?:\/\//.test(query) ? query : `ytsearch:${query}`;
+    const result = await queue.player.node.rest.resolve(identifier).catch(() => undefined);
+    if (!result || result.loadType === 'empty' || result.loadType === 'error') {
+      await interaction.editReply({ content: st(lang, 'music.nothing') });
+      return;
+    }
+    const tracks: TrackInfo[] =
+      result.loadType === 'track' ? [result.data as TrackInfo] : result.loadType === 'playlist' ? ((result.data as { tracks: TrackInfo[] }).tracks ?? []) : result.loadType === 'search' ? [(result.data as TrackInfo[])[0]] : [];
+    if (!tracks.length) {
+      await interaction.editReply({ content: st(lang, 'music.nothing') });
+      return;
+    }
+    const room = cfg.music.maxQueue - queue.tracks.length;
+    const accepted = tracks.slice(0, Math.max(1, room));
+    queue.tracks.push(...accepted);
+    if (accepted.length > 1) queue.volume = queue.volume || cfg.music.defaultVolume;
+    if (!queue.current) await this.next(guild.id);
+    const first = accepted[0];
+    await interaction.editReply({
+      embeds: [
+        panelEmbed({
+          lang,
+          title: st(lang, queue.current === first ? 'music.nowplaying' : 'music.added'),
+          description: `**${first.info.title}**\n${first.info.author}`,
+          thumbnail: first.info.artworkUrl ?? null,
+          fields: accepted.length > 1 ? [{ name: st(lang, 'music.added'), value: `${accepted.length}` , inline: true }] : [],
+          footer: `${label(lang, 'Requested by', 'طلبها')} ${interaction.user.tag}`,
+        }),
+      ],
+    });
+  }
+
+  queueFor(guildId: string): Queue | null {
+    return this.queues.get(guildId) ?? null;
+  }
+
+  async skip(guildId: string): Promise<void> {
+    const queue = this.queues.get(guildId);
+    if (!queue) return;
+    await queue.player.stopTrack().catch(() => undefined);
+  }
+
+  async stop(guildId: string): Promise<void> {
+    const queue = this.queues.get(guildId);
+    if (!queue) return;
+    this.queues.delete(guildId);
+    await this.shoukaku?.leaveVoiceChannel(guildId).catch(() => undefined);
+  }
+
+  async pause(guildId: string, paused: boolean): Promise<void> {
+    await this.queues.get(guildId)?.player.setPaused(paused).catch(() => undefined);
+  }
+
+  async volume(guildId: string, volume: number): Promise<void> {
+    const queue = this.queues.get(guildId);
+    if (!queue) return;
+    queue.volume = Math.max(0, Math.min(150, volume));
+    await queue.player.setGlobalVolume(queue.volume).catch(() => undefined);
+  }
+
+  setLoop(guildId: string, loop: 'off' | 'track' | 'queue'): void {
+    const queue = this.queues.get(guildId);
+    if (queue) queue.loop = loop;
+  }
+
+  snapshot(guildId: string): { current: TrackInfo | null; tracks: TrackInfo[]; loop: string; volume: number } {
+    const queue = this.queues.get(guildId);
+    return {
+      current: queue?.current ?? null,
+      tracks: queue?.tracks ?? [],
+      loop: queue?.loop ?? 'off',
+      volume: queue?.volume ?? 0,
+    };
+  }
+}
+
+export async function handleMusic(interaction: ChatInputCommandInteraction, ctx: SystemsContext, music: MusicService): Promise<void> {
+  const guild = interaction.guild;
+  if (!guild) return;
+  const lang: Lang = ctx.store.getGuild(guild.id)?.locale ?? 'en';
+  const cfg = ctx.systems.getGuild(guild.id);
+  const sub = interaction.options.getSubcommand(true);
+  if (!cfg.music.enabled) {
+    await interaction.reply({ content: st(lang, 'music.disabled'), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  if (sub !== 'nowplaying' && sub !== 'queue' && !music.online) {
+    await interaction.reply({ content: st(lang, 'music.offline'), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  if (cfg.music.djRoleId && sub !== 'queue' && sub !== 'nowplaying') {
+    const member = interaction.member as GuildMember | null;
+    if (!member?.roles.cache.has(cfg.music.djRoleId) && !interaction.memberPermissions?.has(8n)) {
+      await interaction.reply({ content: st(lang, 'music.dj'), flags: MessageFlags.Ephemeral });
+      return;
+    }
+  }
+
+  switch (sub) {
+    case 'play':
+      await music.play(interaction, ctx, interaction.options.getString('query', true));
+      return;
+    case 'skip':
+      await music.skip(guild.id);
+      await interaction.reply({ content: st(lang, 'music.skipped') });
+      return;
+    case 'stop':
+      await music.stop(guild.id);
+      await interaction.reply({ content: st(lang, 'music.stopped') });
+      return;
+    case 'pause':
+      await music.pause(guild.id, true);
+      await interaction.reply({ content: st(lang, 'music.paused') });
+      return;
+    case 'resume':
+      await music.pause(guild.id, false);
+      await interaction.reply({ content: st(lang, 'music.resumed') });
+      return;
+    case 'volume': {
+      const volume = interaction.options.getInteger('percent', true);
+      await music.volume(guild.id, volume);
+      await interaction.reply({ content: st(lang, 'music.volume', [Math.max(0, Math.min(150, volume))]) });
+      return;
+    }
+    case 'loop': {
+      const mode = (interaction.options.getString('mode') ?? 'off') as 'off' | 'track' | 'queue';
+      music.setLoop(guild.id, mode);
+      await interaction.reply({ content: st(lang, 'music.loop', [mode]) });
+      return;
+    }
+    case 'queue': {
+      const snapshot = music.snapshot(guild.id);
+      const lines = snapshot.tracks
+        .slice(0, 15)
+        .map((track, index) => `**${index + 1}.** ${track.info.title} · ${track.info.author}`);
+      await interaction.reply({
+        embeds: [
+          panelEmbed({
+            lang,
+            title: st(lang, 'music.queue-title'),
+            description: lines.length ? lines.join('\n') : st(lang, 'music.queue-empty'),
+            fields: snapshot.current
+              ? [{ name: st(lang, 'music.nowplaying'), value: `${snapshot.current.info.title}` }]
+              : [],
+          }),
+        ],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    case 'nowplaying': {
+      const snapshot = music.snapshot(guild.id);
+      if (!snapshot.current) {
+        await interaction.reply({ content: st(lang, 'music.nothing'), flags: MessageFlags.Ephemeral });
+        return;
+      }
+      await interaction.reply({
+        embeds: [
+          panelEmbed({
+            lang,
+            title: st(lang, 'music.nowplaying'),
+            description: `**${snapshot.current.info.title}**\n${snapshot.current.info.author}`,
+            thumbnail: snapshot.current.info.artworkUrl ?? null,
+            footer: `🔁 ${snapshot.loop} · 🔈 ${snapshot.volume}%`,
+          }),
+        ],
+      });
+      return;
+    }
+    default:
+      await interaction.reply({ content: st(lang, 'error', [sub]), flags: MessageFlags.Ephemeral });
+  }
+}
+
+export const MUSIC_BRAND = config.brand.name;

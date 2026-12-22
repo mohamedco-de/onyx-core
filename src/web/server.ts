@@ -7,6 +7,7 @@ import { normalizeLang, textDir, translator } from '../i18n';
 import enKeys from '../i18n/en.json';
 import { icon } from './icons';
 import { componentEmbed } from './og';
+import { DEMO_CHANNELS, DEMO_ROLES } from './demo';
 import { inviteUrl } from '../core/invite';
 import { renderBanner, fallbackBanner, safeHost } from './banner';
 import { FileStore } from './session-store';
@@ -17,6 +18,7 @@ import { deployNativeRules, rulesFor } from '../core/protection/native-automod';
 import { scoped } from '../logger';
 import type { GuildConfig, GuildStats, ModuleKey, SessionUser } from '../types';
 import type { Store } from '../db/store';
+import type { SystemsStore } from '../db/systems';
 import type { ModuleView } from '../core/insights';
 import type { BotHandle } from '../core/client';
 
@@ -84,12 +86,13 @@ interface GuildView {
 
 export interface ServerDeps {
   store: Store;
+  systems: SystemsStore;
   bot: BotHandle | null;
   demoUser: SessionUser | null;
 }
 
 export function createServer(deps: ServerDeps): express.Express {
-  const { store, bot, demoUser } = deps;
+  const { store, systems, bot, demoUser } = deps;
   const app = express();
 
   app.disable('x-powered-by');
@@ -287,7 +290,8 @@ export function createServer(deps: ServerDeps): express.Express {
     }
     req.guildCfg = cfg;
     res.locals.guild = cfg;
-    const lang = normalizeLang(cfg.locale);
+    // the guild's language is the default; an explicit choice in the toggle wins
+    const lang = normalizeLang(req.session.lang ?? cfg.locale);
     res.locals.lang = lang;
     res.locals.dir = textDir(lang);
     res.locals.t = translator(lang);
@@ -483,6 +487,163 @@ export function createServer(deps: ServerDeps): express.Express {
     res.render('settings', { title: 'Settings', active: 'settings', stats, cfg });
   });
 
+  /* ---------------------------------------------------------------- systems */
+
+  const sysView = (guildId: string): { sys: ReturnType<SystemsStore['getGuild']>; economy: ReturnType<SystemsStore['economyTotals']> } => ({
+    sys: systems.getGuild(guildId),
+    economy: systems.economyTotals(guildId),
+  });
+
+  const liveChannels = (guildId: string, kinds: Array<'text' | 'voice' | 'category'> = ['text']) => {
+    const guild = bot?.client.guilds.cache.get(guildId);
+    if (!guild) return [];
+    return guild.channels.cache
+      .filter((channel) =>
+        kinds.includes('category') && channel.type === 4
+          ? true
+          : kinds.includes('voice') && (channel.type === 2 || channel.type === 13)
+            ? true
+            : kinds.includes('text') && channel.isTextBased() && !channel.isDMBased(),
+      )
+      .map((channel) => ({ id: channel.id, name: channel.name, type: channel.type }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  };
+
+  const channelList = (guildId: string, kinds: Array<'text' | 'voice' | 'category'> = ['text']) => {
+    const live = liveChannels(guildId, kinds);
+    if (live.length || !config.demo) return live;
+    return DEMO_CHANNELS.filter((channel) =>
+      kinds.includes('category') && channel.type === 4
+        ? true
+        : kinds.includes('voice') && (channel.type === 2 || channel.type === 13)
+          ? true
+          : kinds.includes('text') && channel.type === 0,
+    );
+  };
+
+  const roleList = (guildId: string) => {
+    const live = bot?.client.guilds.cache.get(guildId)?.roles.cache
+      .filter((role) => !role.managed && role.id !== guildId)
+      .sort((a, b) => b.position - a.position)
+      .map((role) => ({ id: role.id, name: role.name })) ?? [];
+    return live.length || !config.demo ? live : DEMO_ROLES;
+  };
+
+  app.get('/app/:guildId/activation', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { sys } = sysView(cfg.id);
+    res.render('activation', {
+      title: 'Activation',
+      active: 'activation',
+      stats,
+      cfg,
+      sys,
+      channels: channelList(cfg.id),
+      roles: roleList(cfg.id),
+      botOnline: Boolean(bot?.client.isReady()),
+      verified: systems.getGuild(cfg.id).activation.verified,
+    });
+  });
+
+  app.get('/app/:guildId/economy', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { sys, economy } = sysView(cfg.id);
+    const profiles = systems
+      .listProfiles(cfg.id)
+      .sort((a, b) => b.balance + b.bank - (a.balance + a.bank))
+      .slice(0, 12);
+    res.render('economy', {
+      title: 'Economy',
+      active: 'economy',
+      stats,
+      cfg,
+      sys,
+      economy,
+      profiles,
+      roles: roleList(cfg.id),
+      activity: systems.listProfiles(cfg.id).sort((a, b) => b.messages - a.messages).slice(0, 5),
+    });
+  });
+
+  app.get('/app/:guildId/moderation', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { rows } = store.listCases({ guildId: cfg.id, limit: 25 });
+    const modCases = rows.filter((record) => record.module === 'system');
+    res.render('moderation', {
+      title: 'Moderation',
+      active: 'moderation',
+      stats,
+      cfg,
+      modCases,
+      logChannel: cfg.logChannelId,
+    });
+  });
+
+  app.get('/app/:guildId/tickets', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { sys } = sysView(cfg.id);
+    res.render('tickets', {
+      title: 'Tickets',
+      active: 'tickets',
+      stats,
+      cfg,
+      sys,
+      open: systems.listTickets(cfg.id, 'open').concat(systems.listTickets(cfg.id, 'claimed')),
+      closed: systems.listTickets(cfg.id, 'closed').slice(0, 15),
+      channels: channelList(cfg.id, ['text', 'category']),
+      roles: roleList(cfg.id),
+      botOnline: Boolean(bot?.client.isReady()),
+    });
+  });
+
+  app.get('/app/:guildId/giveaways', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { sys } = sysView(cfg.id);
+    res.render('giveaways', {
+      title: 'Giveaways',
+      active: 'giveaways',
+      stats,
+      cfg,
+      sys,
+      rows: systems.listGiveaways(cfg.id),
+      channels: channelList(cfg.id),
+      botOnline: Boolean(bot?.client.isReady()),
+    });
+  });
+
+  app.get('/app/:guildId/voice', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { sys } = sysView(cfg.id);
+    res.render('voice', {
+      title: 'Voice',
+      active: 'voice',
+      stats,
+      cfg,
+      sys,
+      rooms: systems.listRooms(cfg.id),
+      channels: channelList(cfg.id, ['voice', 'category', 'text']),
+      botOnline: Boolean(bot?.client.isReady()),
+    });
+  });
+
+  app.get('/app/:guildId/music', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { sys } = sysView(cfg.id);
+    res.render('music', {
+      title: 'Music',
+      active: 'music',
+      stats,
+      cfg,
+      sys,
+      engine: {
+        online: Boolean(bot?.music.online),
+        nodes: (process.env.LAVALINK_NODES ?? '').split(',').filter(Boolean).length,
+      },
+      now: bot?.music.snapshot(cfg.id) ?? { current: null, tracks: [], loop: 'off', volume: 0 },
+      roles: roleList(cfg.id),
+    });
+  });
+
   /* ------------------------------------------------------------------ admin */
 
   app.get('/admin', requireAuth, requireAdmin, (_req, res) => {
@@ -640,6 +801,170 @@ export function createServer(deps: ServerDeps): express.Express {
       status: 'resolved',
     });
     res.json({ ok: true, active: on });
+  });
+
+  api.post('/guilds/:guildId/systems', apiGuild, (req: GuildRequest, res) => {
+    const { section, patch } = (req.body ?? {}) as { section?: string; patch?: Record<string, unknown> };
+    if (!section || !patch) {
+      res.status(400).json({ error: 'section and patch are required' });
+      return;
+    }
+    const cfg = systems.patchGuild(req.params.guildId as string, { [section]: patch } as never);
+    store.addEvent({
+      guildId: req.params.guildId as string,
+      level: 'info',
+      module: section,
+      message: `${section} settings updated by ${req.session.user?.username ?? 'operator'}`,
+    });
+    res.json({ ok: true, systems: cfg });
+  });
+
+  api.post('/guilds/:guildId/systems/action', apiGuild, async (req: GuildRequest, res) => {
+    const guildId = req.params.guildId as string;
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const section = String(body.section ?? '');
+    const action = String(body.action ?? '');
+    const guild = bot?.client.guilds.cache.get(guildId);
+    const cfg = systems.getGuild(guildId);
+
+    if (section === 'activation' && action === 'panel') {
+      if (!guild) {
+        res.status(409).json({ error: 'The bot is offline, so nothing was posted.' });
+        return;
+      }
+      const channelId = String(body.channelId ?? cfg.activation.channelId ?? '');
+      const channel = guild.channels.cache.get(channelId);
+      if (!channel || !channel.isTextBased()) {
+        res.status(400).json({ error: 'Pick a text channel first.' });
+        return;
+      }
+      const { postPanel } = await import('../systems/activation.js');
+      await postPanel(channel as never, { client: bot!.client, store, systems, executor: bot!.executor }, store.getGuild(guildId)?.locale ?? 'en');
+      res.json({ ok: true });
+      return;
+    }
+
+    if (section === 'tickets' && action === 'panel') {
+      if (!guild) {
+        res.status(409).json({ error: 'The bot is offline, so nothing was posted.' });
+        return;
+      }
+      const channelId = String(body.channelId ?? cfg.tickets.panelChannelId ?? '');
+      const channel = guild.channels.cache.get(channelId);
+      if (!channel || !channel.isTextBased()) {
+        res.status(400).json({ error: 'Pick a text channel first.' });
+        return;
+      }
+      const { postTicketPanel } = await import('../systems/tickets.js');
+      await postTicketPanel(channel as never, { client: bot!.client, store, systems, executor: bot!.executor }, store.getGuild(guildId)?.locale ?? 'en');
+      res.json({ ok: true });
+      return;
+    }
+
+    if (section === 'voice' && action === 'panel') {
+      if (!guild) {
+        res.status(409).json({ error: 'The bot is offline, so nothing was posted.' });
+        return;
+      }
+      const channelId = String(body.channelId ?? cfg.voice.panelChannelId ?? '');
+      const channel = guild.channels.cache.get(channelId);
+      if (!channel || !channel.isTextBased()) {
+        res.status(400).json({ error: 'Pick a text channel first.' });
+        return;
+      }
+      const { postVoicePanel } = await import('../systems/voice.js');
+      await postVoicePanel(channel as never, { client: bot!.client, store, systems, executor: bot!.executor }, store.getGuild(guildId)?.locale ?? 'en');
+      res.json({ ok: true });
+      return;
+    }
+
+    if (section === 'economy' && (action === 'shop-add' || action === 'shop-remove')) {
+      if (action === 'shop-add') {
+        const name = String(body.name ?? '').trim();
+        const price = Number(body.price ?? 0);
+        if (!name || !(price > 0)) {
+          res.status(400).json({ error: 'A name and a price above zero are required.' });
+          return;
+        }
+        const item = {
+          id: `item${cfg.economy.shop.length + 1}`,
+          name,
+          nameAr: name,
+          description: String(body.description ?? ''),
+          price: Math.round(price),
+          roleId: body.roleId ? String(body.roleId) : null,
+          stock: body.stock === undefined || body.stock === '' ? null : Math.max(0, Number(body.stock)),
+          sold: 0,
+        };
+        systems.patchGuild(guildId, { economy: { shop: [...cfg.economy.shop, item] } });
+        res.json({ ok: true, item });
+        return;
+      }
+      const id = String(body.id ?? '');
+      systems.patchGuild(guildId, { economy: { shop: cfg.economy.shop.filter((item) => item.id !== id) } });
+      res.json({ ok: true });
+      return;
+    }
+
+    if (section === 'economy' && action === 'adjust') {
+      const userId = String(body.userId ?? '').replace(/\D/g, '');
+      const amount = Math.round(Number(body.amount ?? 0));
+      if (!userId || !amount) {
+        res.status(400).json({ error: 'A member id and a non-zero amount are required.' });
+        return;
+      }
+      const profile = systems.profile(guildId, userId, '');
+      if (amount < 0 && profile.balance + amount < 0) {
+        res.status(409).json({ error: 'That would take the balance below zero.' });
+        return;
+      }
+      systems.adjust(guildId, userId, profile.tag, amount);
+      res.json({ ok: true, balance: systems.getProfile(guildId, userId)?.balance ?? 0 });
+      return;
+    }
+
+    if (section === 'tickets' && action === 'close') {
+      if (!guild) {
+        res.status(409).json({ error: 'The bot is offline, so the channel was left alone.' });
+        return;
+      }
+      const id = String(body.id ?? '');
+      const { closeTicket } = await import('../systems/tickets.js');
+      await closeTicket(guild, id, { client: bot!.client, store, systems, executor: bot!.executor }, store.getGuild(guildId)?.locale ?? 'en', req.session.user?.username ?? 'dashboard');
+      res.json({ ok: true });
+      return;
+    }
+
+    if (section === 'giveaways' && (action === 'end' || action === 'reroll')) {
+      const id = String(body.id ?? '');
+      const record = systems.getGiveaway(guildId, id);
+      if (!record) {
+        res.status(404).json({ error: 'No giveaway with that id.' });
+        return;
+      }
+      if (action === 'end') {
+        if (!bot || !guild) {
+          systems.updateGiveaway(guildId, id, { status: 'ended', endedAt: new Date().toISOString() });
+          res.json({ ok: true });
+          return;
+        }
+        const { finishGiveaway } = await import('../systems/giveaways.js');
+        await finishGiveaway(guildId, id, { client: bot.client, store, systems, executor: bot.executor }, store.getGuild(guildId)?.locale ?? 'en', bot.client as never);
+        res.json({ ok: true });
+        return;
+      }
+      const pool = record.entries.filter((entry) => !record.winnerIds.includes(entry));
+      if (!pool.length) {
+        res.status(409).json({ error: 'Nobody left to draw from.' });
+        return;
+      }
+      const winner = pool[Math.floor(Math.random() * pool.length)];
+      systems.updateGiveaway(guildId, id, { winnerIds: [winner] });
+      res.json({ ok: true, winner });
+      return;
+    }
+
+    res.status(400).json({ error: 'Unknown action.' });
   });
 
   api.post('/guilds/:guildId/onboarded', apiGuild, (req: GuildRequest, res) => {

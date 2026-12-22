@@ -1,0 +1,250 @@
+import type { Lang } from '../i18n';
+
+/** Bilingual strings for the systems layer. The dashboard keeps its strings in
+ *  src/i18n/*.json; bot replies for the new systems live here so a system file
+ *  carries its own words next to the code that sends them. */
+type Bi = { en: string; ar: string };
+
+export const S: Record<string, Bi> = {
+  /* shared */
+  'no-permission': { en: 'You need **{0}** for that.', ar: 'تحتاج صلاحية **{0}** لهذا.' },
+  'guild-only': { en: 'This command only works inside a server.', ar: 'هذا الأمر يشتغل داخل السيرفر فقط.' },
+  'user-not-found': { en: 'I could not find that member.', ar: 'ما قدرت ألقى هذا العضو.' },
+  'bot-higher': { en: 'My role sits below that member, so Discord refuses the action. Move my role up and try again.', ar: 'رتبتي تحت رتبة هذا العضو، فديسكورد يرفض. ارفع رتبتي وجرب مرة ثانية.' },
+  'done': { en: 'Done.', ar: 'تم.' },
+  'error': { en: 'That failed: {0}', ar: 'صار خطأ: {0}' },
+  'reason-none': { en: 'No reason given', ar: 'بدون سبب' },
+  'unknown': { en: 'Unknown', ar: 'غير معروف' },
+
+  /* activation */
+  'act.title': { en: 'Verification', ar: 'التفعيل' },
+  'act.body': {
+    en: 'Press **Verify** below to unlock the server.\nYou get <@&{0}> the moment you do.',
+    ar: 'اضغط **تفعيل** تحت عشان تفتح السيرفر.\nتاخذ <@&{0}> أول ما تسويها.',
+  },
+  'act.body-norole': {
+    en: 'Press **Verify** below to unlock the server.',
+    ar: 'اضغط **تفعيل** تحت عشان تفتح السيرفر.',
+  },
+  'act.button': { en: 'Verify', ar: 'تفعيل' },
+  'act.code-title': { en: 'Enter the code', ar: 'اكتب الكود' },
+  'act.code-label': { en: 'Code from the panel', ar: 'الكود من البانل' },
+  'act.code-hint': { en: 'Type the code shown in the verification message.', ar: 'اكتب الكود الموجود في رسالة التفعيل.' },
+  'act.code-wrong': { en: 'That code is not right. Try again.', ar: 'الكود غلط. جرب مرة ثانية.' },
+  'act.already': { en: 'You are already verified.', ar: 'أنت مفعّل من قبل.' },
+  'act.ok': { en: 'Verified. Welcome to **{0}**.', ar: 'تم التفعيل. أهلاً بك في **{0}**.' },
+  'act.setup-done': {
+    en: 'Verification is live in <#{0}>. Role: {1}',
+    ar: 'التفعيل شغال في <#{0}>. الرتبة: {1}',
+  },
+  'act.setup-missing-channel': { en: 'Pick a channel for the panel first: `/activation setup channel:#…`', ar: 'اختر روم للبانل أول: `/activation setup channel:#…`' },
+  'act.status': {
+    en: '**Verification** — {0}\nChannel: {1}\nRole: {2}\nMode: {3}\nVerified so far: **{4}**',
+    ar: '**التفعيل** — {0}\nالروم: {1}\nالرتبة: {2}\nالطريقة: {3}\nالمفعّلين: **{4}**',
+  },
+  'act.on': { en: 'on', ar: 'مفعّل' },
+  'act.off': { en: 'off', ar: 'مطفي' },
+  'act.mode-button': { en: 'one click', ar: 'ضغطة واحدة' },
+  'act.mode-code': { en: 'code', ar: 'كود' },
+  'act.panel-posted': { en: 'Panel posted in <#{0}>.', ar: 'انرسل البانل في <#{0}>.' },
+  'act.log': { en: '{0} verified.', ar: '{0} تفعّل.' },
+
+  /* economy */
+  'eco.disabled': { en: 'The economy is switched off in this server.', ar: 'الاقتصاد مطفي في هذا السيرفر.' },
+  'eco.balance': { en: '{0} · balance **{1}**', ar: '{0} · رصيدك **{1}**' },
+  'eco.balance-other': { en: '{0} · balance **{1}**', ar: '{0} · رصيده **{1}**' },
+  'eco.daily-ok': { en: 'Daily collected: **+{0}**{1}\nStreak **{2}** · balance **{3}**', ar: 'استلمت اليومي: **+{0}**{1}\nستريك **{2}** · رصيدك **{3}**' },
+  'eco.daily-wait': { en: 'Next daily in **{0}**.', ar: 'اليومي الجاي بعد **{0}**.' },
+  'eco.daily-streak': { en: ' (streak bonus +{0})', ar: ' (بونص الستريك +{0})' },
+  'eco.work-ok': { en: '{0}\n**+{1}** · balance **{2}**', ar: '{0}\n**+{1}** · رصيدك **{2}**' },
+  'eco.work-wait': { en: 'You are tired. Work again in **{0}**.', ar: 'تعبت. ارتاح **{0}** وارجع اشتغل.' },
+  'eco.pay-ok': { en: 'Sent **{0}** to {1}{2}.', ar: 'حوّلت **{0}** لـ {1}{2}.' },
+  'eco.pay-tax': { en: ' (tax {0})', ar: ' (ضريبة {0})' },
+  'eco.pay-min': { en: 'The smallest transfer is **{0}**.', ar: 'أقل تحويل **{0}**.' },
+  'eco.pay-self': { en: 'You cannot pay yourself.', ar: 'ما تقدر تحول لنفسك.' },
+  'eco.pay-broke': { en: 'You do not have that much.', ar: 'ما عندك هذا المبلغ.' },
+  'eco.pay-off': { en: 'Transfers are switched off here.', ar: 'التحويلات مطفية هنا.' },
+  'eco.top-title': { en: 'Top balances', ar: 'أعلى الأرصدة' },
+  'eco.top-empty': { en: 'Nobody has earned anything yet.', ar: 'ما في أحد جمع شي للحين.' },
+  'eco.shop-title': { en: 'Shop', ar: 'المتجر' },
+  'eco.shop-empty': { en: 'The shop is empty. An admin can add items with `/economy shop add`.', ar: 'المتجر فاضي. الأدمن يضيف عناصر بـ `/economy shop add`.' },
+  'eco.buy-ok': { en: 'Bought **{0}** for **{1}**.{2}', ar: 'اشتريت **{0}** بـ **{1}**.{2}' },
+  'eco.buy-role': { en: ' Role given.', ar: ' وانعطتك الرتبة.' },
+  'eco.buy-broke': { en: 'You need **{0}** more.', ar: 'ناقصك **{0}**.' },
+  'eco.buy-stock': { en: 'That item is sold out.', ar: 'هذا العنصر خلص.' },
+  'eco.buy-missing': { en: 'No item with that id.', ar: 'ما في عنصر بهذا المعرف.' },
+  'eco.inv-title': { en: 'Inventory', ar: 'المخزون' },
+  'eco.inv-empty': { en: 'Nothing yet.', ar: 'ما عندك شي.' },
+  'eco.added': { en: 'Adjusted {0}: **{1}** → **{2}**.', ar: 'عدّلت رصيد {0}: **{1}** → **{2}**.' },
+  'eco.amount-bad': { en: 'Give me a number above zero.', ar: 'أعطني رقم أكبر من صفر.' },
+  'eco.stats': { en: 'Members with a wallet: **{0}** · total supply **{1}**', ar: 'الأعضاء اللي عندهم محفظة: **{0}** · إجمالي المعروض **{1}**' },
+
+  /* profile / top */
+  'prof.title': { en: '{0}', ar: '{0}' },
+  'prof.balance': { en: 'Wallet', ar: 'المحفظة' },
+  'prof.level': { en: 'Level', ar: 'المستوى' },
+  'prof.streak': { en: 'Daily streak', ar: 'ستريك اليومي' },
+  'prof.earned': { en: 'Total earned', ar: 'إجمالي المكتسب' },
+  'prof.verified': { en: 'Verified', ar: 'مفعّل' },
+  'prof.joined': { en: 'Joined', ar: 'تاريخ الدخول' },
+  'top.balance': { en: 'Top by balance', ar: 'الأعلى بالرصيد' },
+  'top.level': { en: 'Top by level', ar: 'الأعلى بالمستوى' },
+  'top.activity': { en: 'Top by messages', ar: 'الأكثر تفاعلاً' },
+  'top.empty': { en: 'Nothing to rank yet.', ar: 'ما في شي للترتيب بعد.' },
+  'top.line': { en: '**{0}.** {1} — {2}', ar: '**{0}.** {1} — {2}' },
+
+  /* moderation */
+  'mod.banned': { en: '**{0}** was banned. {1}', ar: '**{0}** انحظر. {1}' },
+  'mod.kicked': { en: '**{0}** was kicked. {1}', ar: '**{0}** انطرد. {1}' },
+  'mod.timeout': { en: '**{0}** is timed out for **{1}**. {2}', ar: '**{0}** انعطى تايم أوت **{1}**. {2}' },
+  'mod.untimeout': { en: 'Timeout lifted for **{0}**.', ar: 'انشال التايم أوت عن **{0}**.' },
+  'mod.warned': { en: '**{0}** warned ({1} total). {2}', ar: '**{0}** انعطى تحذير (المجموع {1}). {2}' },
+  'mod.warnings-title': { en: 'Warnings for {0}', ar: 'تحذيرات {0}' },
+  'mod.warnings-empty': { en: 'No warnings on that member.', ar: 'ما عليه ولا تحذير.' },
+  'mod.purged': { en: 'Deleted **{0}** messages.', ar: 'انحذفت **{0}** رسالة.' },
+  'mod.purge-range': { en: 'Give me a count between 1 and 100.', ar: 'أعطني رقم بين ١ و ١٠٠.' },
+  'mod.slowmode': { en: 'Slowmode set to **{0}**.', ar: 'السلو مود صار **{0}**.' },
+  'mod.locked': { en: 'Locked **{0}**.', ar: 'انقفل **{0}**.' },
+  'mod.unlocked': { en: 'Unlocked **{0}**.', ar: 'انفتح **{0}**.' },
+  'mod.role-added': { en: 'Gave **{0}** to {1}.', ar: 'أعطيت **{0}** لـ {1}.' },
+  'mod.role-removed': { en: 'Took **{0}** from {1}.', ar: 'شلت **{0}** من {1}.' },
+  'mod.nick': { en: 'Nickname set for **{0}**.', ar: 'انغير لقب **{0}**.' },
+  'mod.unbanned': { en: 'Unbanned `{0}`.', ar: 'انفك الحظر عن `{0}`.' },
+  'mod.warn-cleared': { en: 'Cleared {0} warnings for **{1}**.', ar: 'انمسحت {0} تحذيرات عن **{1}**.' },
+  'mod.case': { en: 'Case `{0}`', ar: 'الحالة `{0}`' },
+
+  /* say / announce */
+  'say.sent': { en: 'Sent.', ar: 'انرسلت.' },
+  'say.empty': { en: 'Write something first.', ar: 'اكتب شي أول.' },
+  'ann.sent': { en: 'Announcement sent to <#{0}>.', ar: 'انرسل الإعلان في <#{0}>.' },
+
+  /* tickets */
+  'tick.disabled': { en: 'Tickets are switched off here.', ar: 'التكتات مطفية هنا.' },
+  'tick.panel-title': { en: 'Support', ar: 'الدعم' },
+  'tick.panel-body': {
+    en: 'Need help? Open a ticket and a member of staff will answer.\nOne ticket per member at a time.',
+    ar: 'تحتاج مساعدة؟ افتح تكت وفريق الدعم يرد عليك.\nتكت واحد لكل عضو في نفس الوقت.',
+  },
+  'tick.panel-button': { en: 'Open a ticket', ar: 'افتح تكت' },
+  'tick.panel-posted': { en: 'Ticket panel posted in <#{0}>.', ar: 'انرسل بانل التكتات في <#{0}>.' },
+  'tick.setup-needed': { en: 'Set the category first: `/ticket setup category:#…`', ar: 'حدد الكاتيجوري أول: `/ticket setup category:#…`' },
+  'tick.opened': { en: 'Ticket opened: {0}', ar: 'انفتح التكت: {0}' },
+  'tick.limit': { en: 'You already have an open ticket: {0}', ar: 'عندك تكت مفتوح: {0}' },
+  'tick.subject': { en: 'What do you need help with?', ar: 'بأيش نساعدك؟' },
+  'tick.intro': { en: '{0} opened a ticket.\n**{1}**\n\nStaff will be with you shortly. Use the buttons below.', ar: '{0} فتح تكت.\n**{1}**\n\nالدعم بيجيك. استخدم الأزرار تحت.' },
+  'tick.claimed': { en: 'Claimed by {0}.', ar: 'استلمه {0}.' },
+  'tick.claimed-already': { en: 'Already claimed by {0}.', ar: 'مستلم من {0}.' },
+  'tick.closed': { en: 'Ticket closed by {0}.', ar: 'انقفل التكت بواسطة {0}.' },
+  'tick.closed-note': { en: 'This channel closes in 5 seconds.', ar: 'هذا الروم ينحذف بعد ٥ ثواني.' },
+  'tick.not-ticket': { en: 'This is not a ticket channel.', ar: 'هذا مو روم تكت.' },
+  'tick.added': { en: 'Added {0} to the ticket.', ar: 'أضفت {0} للتكت.' },
+  'tick.removed': { en: 'Removed {0} from the ticket.', ar: 'شلت {0} من التكت.' },
+  'tick.transcript': { en: 'Transcript saved.', ar: 'انحفظ الترانسكريبت.' },
+  'tick.none': { en: 'No tickets yet.', ar: 'ما في تكتات بعد.' },
+  'tick.list': { en: 'Tickets', ar: 'التكتات' },
+  'tick.rename': { en: 'Ticket renamed.', ar: 'انغير اسم التكت.' },
+
+  /* giveaways */
+  'give.created': { en: 'Giveaway started: **{0}**', ar: 'انطلق الجيف أواي: **{0}**' },
+  'give.enter': { en: 'You are in. Good luck.', ar: 'دخلت. بالتوفيق.' },
+  'give.left': { en: 'You left the giveaway.', ar: 'خرجت من الجيف أواي.' },
+  'give.ended': { en: 'Giveaway ended', ar: 'انتهى الجيف أواي' },
+  'give.winners': { en: 'Winners: {0}', ar: 'الفائزين: {0}' },
+  'give.nowinners': { en: 'Nobody entered, so there is no winner.', ar: 'ما دخل أحد، فما في فائز.' },
+  'give.none': { en: 'No giveaway with that id.', ar: 'ما في جيف أواي بهذا المعرف.' },
+  'give.rerolled': { en: 'New winner: {0}', ar: 'الفائز الجديد: {0}' },
+  'give.entry-line': { en: '{0} entries', ar: '{0} مشارك' },
+  'give.host': { en: 'Hosted by {0}', ar: 'من {0}' },
+  'give.list': { en: 'Giveaways', ar: 'الجيف أوايات' },
+  'give.button': { en: 'Enter', ar: 'شارك' },
+
+  /* voice */
+  'voice.disabled': { en: 'Temporary voice is switched off here.', ar: 'الصوت المؤقت مطفي هنا.' },
+  'voice.setup-needed': { en: 'Set the hub channel first: `/voice setup hub:#…`', ar: 'حدد روم الإنشاء أول: `/voice setup hub:#…`' },
+  'voice.created': { en: 'Your room is ready: {0}', ar: 'رومك جاهز: {0}' },
+  'voice.panel-title': { en: 'Voice controls', ar: 'تحكم الصوت' },
+  'voice.panel-body': {
+    en: '**{0}**\nOwner: {1}\nUse the buttons to manage your room. It disappears when everyone leaves.',
+    ar: '**{0}**\nصاحبها: {1}\nاستخدم الأزرار لتدير رومك. تنحذف لما يطلع الكل.',
+  },
+  'voice.locked': { en: 'Room locked.', ar: 'الروم انقفل.' },
+  'voice.unlocked': { en: 'Room unlocked.', ar: 'الروم انفتح.' },
+  'voice.renamed': { en: 'Room renamed.', ar: 'انغير اسم الروم.' },
+  'voice.limit': { en: 'Member limit set to **{0}**.', ar: 'حد الأعضاء صار **{0}**.' },
+  'voice.claimed': { en: 'You own this room now.', ar: 'الروم صار لك.' },
+  'voice.not-owner': { en: 'Only the room owner can do that.', ar: 'صاحب الروم بس يقدر يسويها.' },
+  'voice.not-in-room': { en: 'Join your voice room first.', ar: 'ادخل رومك الصوتي أول.' },
+  'voice.kicked': { en: '{0} was moved out.', ar: '{0} انطلع من الروم.' },
+  'voice.transferred': { en: 'Room given to {0}.', ar: 'الروم انتقل لـ {0}.' },
+  'voice.limit-bad': { en: 'Give me 0–99 (0 = no limit).', ar: 'أعطني ٠–٩٩ (٠ = بلا حد).' },
+  'voice.panel-posted': { en: 'Voice panel posted in <#{0}>.', ar: 'انرسل بانل الصوت في <#{0}>.' },
+  'voice.hub-panel-title': { en: 'Join to create', ar: 'ادخل وسوّ روم' },
+  'voice.hub-panel-body': { en: 'Join **{0}** and you get your own room, with a control panel.', ar: 'ادخل **{0}** ويصير لك روم خاص، مع بانل تحكم.' },
+
+  /* music */
+  'music.offline': { en: 'The music engine is not connected right now.', ar: 'محرك الأغاني مو متصل حالياً.' },
+  'music.disabled': { en: 'Music is switched off here.', ar: 'الأغاني مطفية هنا.' },
+  'music.no-voice': { en: 'Join a voice channel first.', ar: 'ادخل روم صوتي أول.' },
+  'music.queued': { en: 'Queued **{0}** ({1}).', ar: 'انضافت **{0}** ({1}).' },
+  'music.nowplaying': { en: 'Now playing', ar: 'شغال الآن' },
+  'music.added': { en: 'Added to queue', ar: 'انضافت للقائمة' },
+  'music.queue-title': { en: 'Queue', ar: 'القائمة' },
+  'music.queue-empty': { en: 'The queue is empty.', ar: 'القائمة فاضية.' },
+  'music.skipped': { en: 'Skipped.', ar: 'تخطيت.' },
+  'music.stopped': { en: 'Stopped and left the channel.', ar: 'وقفت وطلعت من الروم.' },
+  'music.paused': { en: 'Paused.', ar: 'وقفت مؤقتاً.' },
+  'music.resumed': { en: 'Resumed.', ar: 'كملت.' },
+  'music.volume': { en: 'Volume set to **{0}%**.', ar: 'الصوت صار **{0}%**.' },
+  'music.loop': { en: 'Loop: **{0}**.', ar: 'التكرار: **{0}**.' },
+  'music.nothing': { en: 'Nothing is playing.', ar: 'ما في شي شغال.' },
+  'music.dj': { en: 'You need the DJ role for that.', ar: 'تحتاج رتبة الـDJ لهذا.' },
+
+  /* info / fun */
+  'info.created': { en: 'Created', ar: 'تاريخ الإنشاء' },
+  'info.joined': { en: 'Joined', ar: 'تاريخ الدخول' },
+  'info.roles': { en: 'Roles', ar: 'الرتبات' },
+  'info.members': { en: 'Members', ar: 'الأعضاء' },
+  'info.channels': { en: 'Channels', ar: 'الرومات' },
+  'info.boosts': { en: 'Boosts', ar: 'البوستات' },
+  'info.owner': { en: 'Owner', ar: 'المالك' },
+  'info.ping': { en: 'Gateway **{0} ms** · uptime **{1}**', ar: 'الاتصال **{0} مللي** · مدة التشغيل **{1}**' },
+  'fun.self': { en: 'You cannot do that to yourself.', ar: 'ما تقدر تسويها لنفسك.' },
+  'fun.hug': { en: '{0} hugs {1}', ar: '{0} عانق {1}' },
+  'fun.pat': { en: '{0} pats {1}', ar: '{0} ربت على {1}' },
+  'fun.slap': { en: '{0} slaps {1}', ar: '{0} كفخ {1}' },
+  'fun.poke': { en: '{0} pokes {1}', ar: '{0} نكز {1}' },
+  'fun.kiss': { en: '{0} kisses {1}', ar: '{0} باس {1}' },
+  'fun.bite': { en: '{0} bites {1}', ar: '{0} عض {1}' },
+  'fun.wave': { en: '{0} waves at {1}', ar: '{0} سلّم على {1}' },
+  'fun.highfive': { en: '{0} high-fives {1}', ar: '{0} صفق كف مع {1}' },
+  'fun.cuddle': { en: '{0} cuddles {1}', ar: '{0} تحاضن مع {1}' },
+};
+
+export function st(lang: Lang, key: string, vars: Array<string | number | null | undefined> = []): string {
+  const entry = S[key];
+  const template = entry ? entry[lang] ?? entry.en : key;
+  return template.replace(/\{(\d+)\}/g, (_match, index: string) => {
+    const value = vars[Number(index)];
+    return value === null || value === undefined ? '' : String(value);
+  });
+}
+
+export function money(lang: Lang, currency: { symbol: string; name: string; nameAr: string; icon: string | null }, amount: number): string {
+  const n = Math.round(amount).toLocaleString('en-US');
+  const unit = lang === 'ar' ? currency.nameAr : currency.name;
+  if (currency.icon) {
+    const emoji = /^\d{15,25}$/.test(currency.icon) ? `<:onyx:${currency.icon}>` : currency.icon;
+    return `${n} ${emoji}`;
+  }
+  return `${n} ${currency.symbol}`;
+}
+
+export function duration(ms: number, lang: Lang): string {
+  const mins = Math.max(0, Math.round(ms / 60000));
+  if (mins < 60) return lang === 'ar' ? `${mins} دقيقة` : `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  const rest = mins % 60;
+  if (hours < 24) return lang === 'ar' ? `${hours} س ${rest ? `${rest} د` : ''}`.trim() : `${hours}h ${rest ? `${rest}m` : ''}`.trim();
+  const days = Math.floor(hours / 24);
+  return lang === 'ar' ? `${days} يوم` : `${days}d`;
+}

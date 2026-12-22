@@ -1,0 +1,79 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<%
+  const cmds = [
+    ['/mod ban', t('mod.ban'), 'BanMembers'],
+    ['/mod kick', t('mod.kick'), 'KickMembers'],
+    ['/mod timeout', t('mod.timeout'), 'ModerateMembers'],
+    ['/mod warn', t('mod.warn'), 'ModerateMembers'],
+    ['/mod warnings', t('mod.warnings'), 'ModerateMembers'],
+    ['/mod clearwarnings', t('mod.clear'), 'ModerateMembers'],
+    ['/mod purge', t('mod.purge'), 'ManageMessages'],
+    ['/mod slowmode', t('mod.slowmode'), 'ManageChannels'],
+    ['/mod lock', t('mod.lock'), 'ManageChannels'],
+    ['/mod unlock', t('mod.unlock'), 'ManageChannels'],
+    ['/mod role', t('mod.role'), 'ManageRoles'],
+    ['/mod nick', t('mod.nick'), 'ManageNicknames'],
+    ['/mod unban', t('mod.unban'), 'BanMembers'],
+    ['/say', t('mod.say'), 'ManageMessages'],
+    ['/announce', t('mod.announce'), 'ManageServer'],
+  ];
+%>
+
+<section class="hero reveal">
+  <i class="hero-orb"></i>
+  <i class="hero-ring"></i>
+  <div class="hero-in">
+    <div class="date"><span class="dot"></span><%- t('mod.title') %></div>
+    <h2><%- t('mod.hero') %></h2>
+    <p><%- t('mod.hero-sub') %></p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn primary" href="/app/<%= guild.id %>/cases"><%- icon('cases', 13) %> <%- t('mod.open-cases') %></a>
+  </div>
+  <div class="hero-strip">
+    <div class="hcell"><small><%- t('mod.actions') %></small><b data-count="<%= modCases.length %>">0</b></div>
+    <div class="hcell"><small><%- t('mod.log-channel') %></small><b style="font-size:13px"><%= logChannel ? '#' + logChannel : t('mod.not-set') %></b></div>
+    <div class="hcell"><small><%- t('mod.commands') %></small><b><%= cmds.length %></b></div>
+    <div class="hcell"><small><%- t('mod.automod') %></small><b style="font-size:14px"><%= stats.blocked %> <%- t('mod.blocked') %></b></div>
+  </div>
+</section>
+
+<div class="grid split">
+  <div class="card reveal" style="--i:2">
+    <div class="card-head"><h2><%- t('mod.command-list') %></h2><span class="sub"><%- t('mod.command-list-sub') %></span></div>
+    <div class="card-body" style="padding-top:2px">
+      <% cmds.forEach(function (row) { %>
+        <div class="mod-row">
+          <span class="mod-ico"><%- icon('bolt') %></span>
+          <span class="info">
+            <span class="title"><code style="font-family:var(--fm);font-size:12px;color:var(--blue-bright)"><%= row[0] %></code></span>
+            <span class="desc"><%= row[1] %></span>
+          </span>
+          <span class="tag off"><%= row[2] %></span>
+        </div>
+      <% }); %>
+    </div>
+  </div>
+
+  <div class="card reveal" style="--i:3">
+    <div class="card-head"><h2><%- t('mod.recent') %></h2><span class="sub"><%- t('mod.recent-sub') %></span></div>
+    <div class="card-body" style="padding-top:2px">
+      <% if (!modCases.length) { %>
+        <div class="empty"><%- t('mod.none') %></div>
+      <% } else { %>
+        <% modCases.forEach(function (record) { %>
+          <div class="mod-row">
+            <span class="mod-ico"><%- icon('shield') %></span>
+            <span class="info">
+              <span class="title"><%= record.title %> <span class="tag off"><%= record.id %></span></span>
+              <span class="desc"><%= record.detail %> · <%= ago(record.createdAt) %></span>
+            </span>
+            <span class="tag"><%= record.action %></span>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

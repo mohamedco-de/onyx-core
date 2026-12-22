@@ -97,16 +97,17 @@ function setPath(target: Patch, path: string, value: unknown): void {
 
 function collectPatch(scope: Element): Patch {
   const patch: Patch = {};
-  $$<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('[data-key]', scope).forEach((input) => {
+  $$<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('[data-key],[data-skey]', scope).forEach((input) => {
     const type = input.dataset.type ?? 'string';
     const raw = input.value;
     let value: unknown = raw;
     if (type === 'number') value = Number(raw);
     else if (type === 'ms') value = Number(raw) * 1000;
     else if (type === 'bool') value = raw === 'true';
+    else if (type === 'null-empty') value = raw === '' ? null : raw;
     else if (type === 'list') value = raw.split(',').map((item) => item.trim()).filter(Boolean);
     else if (type === 'lines') value = raw.split(/[\n,]+/).map((item) => item.trim()).filter(Boolean);
-    setPath(patch, input.dataset.key as string, value);
+    setPath(patch, (input.dataset.key ?? input.dataset.skey) as string, value);
   });
   return patch;
 }
@@ -540,3 +541,67 @@ if (heroDate) {
 }
 
 export {};
+
+/* ------------------------------------------------------------- systems pages */
+
+function cardFor(section: string, near: HTMLElement): HTMLElement | null {
+  return ($(`[data-sys-card="${section}"]`) as HTMLElement | null) ?? (near.closest('.card') as HTMLElement | null);
+}
+
+$$('[data-sys-save]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    if (!guildId) return;
+    const section = (btn as HTMLElement).dataset.sysSave as string;
+    const card = cardFor(section, btn as HTMLElement);
+    const saveBtn = btn as HTMLButtonElement;
+    saveBtn.disabled = true;
+    try {
+      await api(`/api/guilds/${guildId}/systems`, { method: 'POST', body: { section, patch: card ? collectPatch(card) : {} } });
+      toast(cs('client.saved'));
+      window.setTimeout(() => location.reload(), 400);
+    } catch (err) {
+      toast((err as Error).message, true);
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+});
+
+$$('[data-sys-action]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    if (!guildId) return;
+    const el = btn as HTMLElement;
+    const section = el.dataset.sysAction as string;
+    const action = el.dataset.action as string;
+    const card = action === 'shop-add' ? (($('[data-sys-card="economy-shop"]') as HTMLElement | null) ?? null) : cardFor(section, el);
+    const payload: Record<string, unknown> = { section, action, ...(card ? collectPatch(card) : {}) };
+    if (el.dataset.id) payload.id = el.dataset.id;
+    const actionBtn = el as HTMLButtonElement;
+    actionBtn.disabled = true;
+    try {
+      await api(`/api/guilds/${guildId}/systems/action`, { method: 'POST', body: payload });
+      toast(cs('client.saved'));
+      window.setTimeout(() => location.reload(), 400);
+    } catch (err) {
+      toast((err as Error).message, true);
+    } finally {
+      actionBtn.disabled = false;
+    }
+  });
+});
+
+$$('[data-countdown]').forEach((el) => {
+  const ends = new Date((el as HTMLElement).dataset.countdown as string).getTime();
+  const tick = (): void => {
+    const ms = ends - Date.now();
+    if (ms <= 0) {
+      el.textContent = cs('client.ended');
+      return;
+    }
+    const mins = Math.floor(ms / 60000);
+    const hours = Math.floor(mins / 60);
+    el.textContent = hours >= 1 ? `${hours}h ${mins % 60}m` : `${Math.max(1, mins)}m`;
+  };
+  tick();
+  window.setInterval(tick, 30000);
+});

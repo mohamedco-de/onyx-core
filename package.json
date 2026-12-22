@@ -2,7 +2,7 @@
   "name": "onyx-core",
   "version": "1.0.0",
   "private": true,
-  "description": "Onyx Core \u2014 Discord server protection: anti-nuke, anti-raid, anti-spam, AutoMod, with a web dashboard and admin panel.",
+  "description": "Onyx Core — Discord server protection: anti-nuke, anti-raid, anti-spam, AutoMod, with a web dashboard and admin panel.",
   "main": "dist/index.js",
   "scripts": {
     "build": "npm run build:server && npm run build:client && tsx scripts/build-assets.ts",
@@ -25,7 +25,8 @@
     "dotenv": "^16.4.5",
     "ejs": "^3.1.10",
     "express": "^4.21.1",
-    "express-session": "^1.18.1"
+    "express-session": "^1.18.1",
+    "shoukaku": "^4.3.0"
   },
   "devDependencies": {
     "@types/ejs": "^3.1.5",

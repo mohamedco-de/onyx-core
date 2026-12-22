@@ -1,0 +1,1130 @@
+{
+  "schema": 1,
+  "meta": {
+    "caseSeq": 1015,
+    "eventSeq": 20,
+    "adminSeq": 5,
+    "createdAt": "2026-12-22T19:27:53.201Z"
+  },
+  "guilds": {
+    "1180000000000000001": {
+      "id": "1180000000000000001",
+      "name": "Onyx Labs",
+      "icon": null,
+      "ownerId": "100000000000000001",
+      "memberCount": 4820,
+      "locale": "ar",
+      "enabled": true,
+      "modules": {
+        "antinuke": {
+          "enabled": true,
+          "punishment": "ban",
+          "thresholds": {
+            "channelDelete": {
+              "count": 3,
+              "windowMs": 60000
+            },
+            "roleDelete": {
+              "count": 3,
+              "windowMs": 60000
+            },
+            "ban": {
+              "count": 5,
+              "windowMs": 60000
+            },
+            "kick": {
+              "count": 5,
+              "windowMs": 60000
+            },
+            "channelCreate": {
+              "count": 6,
+              "windowMs": 60000
+            },
+            "roleCreate": {
+              "count": 6,
+              "windowMs": 60000
+            },
+            "webhookCreate": {
+              "count": 3,
+              "windowMs": 60000
+            },
+            "emojiDelete": {
+              "count": 10,
+              "windowMs": 60000
+            }
+          },
+          "burst": {
+            "count": 7,
+            "windowMs": 60000
+          }
+        },
+        "antiraid": {
+          "enabled": true,
+          "joinRate": {
+            "count": 10,
+            "windowMs": 30000
+          },
+          "raidCooldownMs": 300000,
+          "minAccountAgeDays": 7,
+          "strictNewAccounts": false,
+          "punishment": "kick",
+          "lockdown": true
+        },
+        "antispam": {
+          "enabled": true,
+          "rate": {
+            "count": 6,
+            "windowMs": 5000
+          },
+          "duplicate": {
+            "count": 4,
+            "windowMs": 20000
+          },
+          "mentionLimit": 6,
+          "punishment": "timeout",
+          "timeoutMinutes": 10,
+          "escalateAfter": 3
+        },
+        "automod": {
+          "enabled": true,
+          "punishment": "delete",
+          "timeoutMinutes": 10,
+          "filters": {
+            "badwords": {
+              "enabled": true,
+              "words": [],
+              "action": "delete"
+            },
+            "caps": {
+              "enabled": true,
+              "minLength": 12,
+              "percent": 70
+            },
+            "emojis": {
+              "enabled": true,
+              "max": 8
+            },
+            "newlines": {
+              "enabled": true,
+              "max": 8
+            },
+            "links": {
+              "enabled": true,
+              "blockLinks": false,
+              "blockInvites": true,
+              "allowlist": []
+            },
+            "phishing": {
+              "enabled": true,
+              "action": "timeout",
+              "domains": []
+            },
+            "nsfw": {
+              "enabled": true,
+              "mode": "native"
+            }
+          }
+        },
+        "massdelete": {
+          "enabled": true,
+          "count": 8,
+          "windowMs": 20000,
+          "punishment": "timeout",
+          "timeoutMinutes": 30
+        },
+        "webhookguard": {
+          "enabled": true,
+          "action": "delete"
+        },
+        "botguard": {
+          "enabled": true,
+          "action": "kick"
+        }
+      },
+      "whitelist": [
+        {
+          "userId": "100000000000000001",
+          "tag": "mohamed",
+          "addedBy": "system",
+          "note": "Owner",
+          "addedAt": "2026-12-22T19:27:53.203Z"
+        },
+        {
+          "userId": "603811477222719500",
+          "tag": "sara.ops",
+          "addedBy": "Mohamed",
+          "note": "Ops lead, night shift",
+          "addedAt": "2026-12-22T19:27:53.203Z"
+        }
+      ],
+      "logChannelId": "1180000000000000912",
+      "quarantineRoleId": null,
+      "punishment": {
+        "default": "ban",
+        "escalate": true,
+        "notifyMember": true
+      },
+      "raidMode": {
+        "active": false,
+        "since": null
+      },
+      "lockdownSnapshot": null,
+      "createdAt": "2026-12-22T19:27:53.202Z",
+      "updatedAt": "2026-12-22T19:27:53.203Z"
+    },
+    "1180000000000000002": {
+      "id": "1180000000000000002",
+      "name": "Capy Hub",
+      "icon": null,
+      "ownerId": "100000000000000001",
+      "memberCount": 11240,
+      "locale": "en",
+      "enabled": true,
+      "modules": {
+        "antinuke": {
+          "enabled": true,
+          "punishment": "ban",
+          "thresholds": {
+            "channelDelete": {
+              "count": 3,
+              "windowMs": 60000
+            },
+            "roleDelete": {
+              "count": 3,
+              "windowMs": 60000
+            },
+            "ban": {
+              "count": 5,
+              "windowMs": 60000
+            },
+            "kick": {
+              "count": 5,
+              "windowMs": 60000
+            },
+            "channelCreate": {
+              "count": 6,
+              "windowMs": 60000
+            },
+            "roleCreate": {
+              "count": 6,
+              "windowMs": 60000
+            },
+            "webhookCreate": {
+              "count": 3,
+              "windowMs": 60000
+            },
+            "emojiDelete": {
+              "count": 10,
+              "windowMs": 60000
+            }
+          },
+          "burst": {
+            "count": 7,
+            "windowMs": 60000
+          }
+        },
+        "antiraid": {
+          "enabled": true,
+          "joinRate": {
+            "count": 10,
+            "windowMs": 30000
+          },
+          "raidCooldownMs": 300000,
+          "minAccountAgeDays": 7,
+          "strictNewAccounts": false,
+          "punishment": "kick",
+          "lockdown": true
+        },
+        "antispam": {
+          "enabled": true,
+          "rate": {
+            "count": 6,
+            "windowMs": 5000
+          },
+          "duplicate": {
+            "count": 4,
+            "windowMs": 20000
+          },
+          "mentionLimit": 6,
+          "punishment": "timeout",
+          "timeoutMinutes": 10,
+          "escalateAfter": 3
+        },
+        "automod": {
+          "enabled": true,
+          "punishment": "delete",
+          "timeoutMinutes": 10,
+          "filters": {
+            "badwords": {
+              "enabled": true,
+              "words": [],
+              "action": "delete"
+            },
+            "caps": {
+              "enabled": true,
+              "minLength": 12,
+              "percent": 70
+            },
+            "emojis": {
+              "enabled": true,
+              "max": 8
+            },
+            "newlines": {
+              "enabled": true,
+              "max": 8
+            },
+            "links": {
+              "enabled": true,
+              "blockLinks": false,
+              "blockInvites": true,
+              "allowlist": []
+            },
+            "phishing": {
+              "enabled": true,
+              "action": "timeout",
+              "domains": []
+            },
+            "nsfw": {
+              "enabled": true,
+              "mode": "native"
+            }
+          }
+        },
+        "massdelete": {
+          "enabled": true,
+          "count": 8,
+          "windowMs": 20000,
+          "punishment": "timeout",
+          "timeoutMinutes": 30
+        },
+        "webhookguard": {
+          "enabled": true,
+          "action": "delete"
+        },
+        "botguard": {
+          "enabled": true,
+          "action": "kick"
+        }
+      },
+      "whitelist": [],
+      "logChannelId": null,
+      "quarantineRoleId": null,
+      "punishment": {
+        "default": "ban",
+        "escalate": true,
+        "notifyMember": true
+      },
+      "raidMode": {
+        "active": false,
+        "since": null
+      },
+      "lockdownSnapshot": null,
+      "createdAt": "2026-12-22T19:27:53.202Z",
+      "updatedAt": "2026-12-22T19:27:53.202Z"
+    },
+    "1180000000000000003": {
+      "id": "1180000000000000003",
+      "name": "Nebula Market",
+      "icon": null,
+      "ownerId": null,
+      "memberCount": 2180,
+      "locale": "en",
+      "enabled": true,
+      "modules": {
+        "antinuke": {
+          "enabled": true,
+          "punishment": "ban",
+          "thresholds": {
+            "channelDelete": {
+              "count": 3,
+              "windowMs": 60000
+            },
+            "roleDelete": {
+              "count": 3,
+              "windowMs": 60000
+            },
+            "ban": {
+              "count": 5,
+              "windowMs": 60000
+            },
+            "kick": {
+              "count": 5,
+              "windowMs": 60000
+            },
+            "channelCreate": {
+              "count": 6,
+              "windowMs": 60000
+            },
+            "roleCreate": {
+              "count": 6,
+              "windowMs": 60000
+            },
+            "webhookCreate": {
+              "count": 3,
+              "windowMs": 60000
+            },
+            "emojiDelete": {
+              "count": 10,
+              "windowMs": 60000
+            }
+          },
+          "burst": {
+            "count": 7,
+            "windowMs": 60000
+          }
+        },
+        "antiraid": {
+          "enabled": false,
+          "joinRate": {
+            "count": 10,
+            "windowMs": 30000
+          },
+          "raidCooldownMs": 300000,
+          "minAccountAgeDays": 7,
+          "strictNewAccounts": false,
+          "punishment": "kick",
+          "lockdown": true
+        },
+        "antispam": {
+          "enabled": true,
+          "rate": {
+            "count": 6,
+            "windowMs": 5000
+          },
+          "duplicate": {
+            "count": 4,
+            "windowMs": 20000
+          },
+          "mentionLimit": 6,
+          "punishment": "timeout",
+          "timeoutMinutes": 10,
+          "escalateAfter": 3
+        },
+        "automod": {
+          "enabled": false,
+          "punishment": "delete",
+          "timeoutMinutes": 10,
+          "filters": {
+            "badwords": {
+              "enabled": true,
+              "words": [],
+              "action": "delete"
+            },
+            "caps": {
+              "enabled": true,
+              "minLength": 12,
+              "percent": 70
+            },
+            "emojis": {
+              "enabled": true,
+              "max": 8
+            },
+            "newlines": {
+              "enabled": true,
+              "max": 8
+            },
+            "links": {
+              "enabled": true,
+              "blockLinks": false,
+              "blockInvites": true,
+              "allowlist": []
+            },
+            "phishing": {
+              "enabled": true,
+              "action": "timeout",
+              "domains": []
+            },
+            "nsfw": {
+              "enabled": true,
+              "mode": "native"
+            }
+          }
+        },
+        "massdelete": {
+          "enabled": true,
+          "count": 8,
+          "windowMs": 20000,
+          "punishment": "timeout",
+          "timeoutMinutes": 30
+        },
+        "webhookguard": {
+          "enabled": true,
+          "action": "delete"
+        },
+        "botguard": {
+          "enabled": true,
+          "action": "kick"
+        }
+      },
+      "whitelist": [],
+      "logChannelId": null,
+      "quarantineRoleId": null,
+      "punishment": {
+        "default": "ban",
+        "escalate": true,
+        "notifyMember": true
+      },
+      "raidMode": {
+        "active": false,
+        "since": null
+      },
+      "lockdownSnapshot": null,
+      "createdAt": "2026-12-22T19:27:53.202Z",
+      "updatedAt": "2026-12-22T19:27:53.202Z"
+    }
+  },
+  "users": {},
+  "cases": [
+    {
+      "id": "C-1015",
+      "guildId": "1180000000000000001",
+      "module": "antinuke",
+      "severity": "critical",
+      "title": "Nuke pattern detected",
+      "detail": "vex.control performed 7 destructive actions across 1m: 4 channels deleted, 3 roles deleted.",
+      "actorId": "312905774418231296",
+      "actorTag": "vex.control",
+      "targetId": null,
+      "targetTag": null,
+      "action": "ban",
+      "status": "open",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Trigger",
+          "value": "4x channelDelete / limit 3"
+        },
+        {
+          "label": "Burst",
+          "value": "7 actions / limit 7"
+        },
+        {
+          "label": "Rollback",
+          "value": "2 bans reversed"
+        },
+        {
+          "label": "Outcome",
+          "value": "banned"
+        }
+      ],
+      "createdAt": "2026-12-22T18:15:53.203Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "C-1014",
+      "guildId": "1180000000000000001",
+      "module": "antispam",
+      "severity": "medium",
+      "title": "Spam blocked",
+      "detail": "promo.nexus: 9 messages in 5s, 7 duplicate messages, 7 mentions, Discord invite posted.",
+      "actorId": "771204559308177410",
+      "actorTag": "promo.nexus",
+      "targetId": null,
+      "targetTag": null,
+      "action": "timeout",
+      "status": "open",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Rate",
+          "value": "9 / 6 per 5s"
+        },
+        {
+          "label": "Duplicates",
+          "value": "7"
+        },
+        {
+          "label": "Outcome",
+          "value": "timed out 10m"
+        }
+      ],
+      "createdAt": "2026-12-22T17:03:53.203Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "C-1013",
+      "guildId": "1180000000000000001",
+      "module": "antiraid",
+      "severity": "medium",
+      "title": "New account blocked",
+      "detail": "join_wave_04 joined with a 1-day-old account (minimum 7).",
+      "actorId": "984510221183746051",
+      "actorTag": "join_wave_04",
+      "targetId": null,
+      "targetTag": null,
+      "action": "kick",
+      "status": "resolved",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Account age",
+          "value": "1d"
+        },
+        {
+          "label": "Raid mode",
+          "value": "active"
+        }
+      ],
+      "createdAt": "2026-12-22T16:21:53.203Z",
+      "resolvedAt": "2026-12-22T16:43:53.203Z"
+    },
+    {
+      "id": "C-1012",
+      "guildId": "1180000000000000001",
+      "module": "webhookguard",
+      "severity": "high",
+      "title": "Webhook created by unauthorised member",
+      "detail": "mod.alex created webhook \"alerts\" in #general. Webhook deleted before first use.",
+      "actorId": "440918237751328801",
+      "actorTag": "mod.alex",
+      "targetId": null,
+      "targetTag": null,
+      "action": "delete-webhook",
+      "status": "open",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Webhook",
+          "value": "hook_9921"
+        },
+        {
+          "label": "Channel",
+          "value": "general"
+        },
+        {
+          "label": "Outcome",
+          "value": "webhook deleted"
+        }
+      ],
+      "createdAt": "2026-12-22T14:51:53.203Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "C-1011",
+      "guildId": "1180000000000000001",
+      "module": "automod",
+      "severity": "critical",
+      "title": "Phishing link blocked",
+      "detail": "promo.nexus posted discord-gift.ru/claim — matched the nitro-bait pattern, message deleted and member timed out.",
+      "actorId": "771204559308177410",
+      "actorTag": "promo.nexus",
+      "targetId": null,
+      "targetTag": null,
+      "action": "timeout",
+      "status": "open",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Phishing host",
+          "value": "discord-gift.ru"
+        },
+        {
+          "label": "Outcome",
+          "value": "message removed, timed out 10m"
+        }
+      ],
+      "createdAt": "2026-12-22T14:21:53.203Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "C-1010",
+      "guildId": "1180000000000000001",
+      "module": "antiraid",
+      "severity": "critical",
+      "title": "Raid detected",
+      "detail": "10 joins in 30s. Lockdown engaged, verification raised to Highest, 8 invites cleared.",
+      "actorId": null,
+      "actorTag": null,
+      "targetId": null,
+      "targetTag": null,
+      "action": "lockdown",
+      "status": "open",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Join rate",
+          "value": "10 / 30s"
+        },
+        {
+          "label": "Lockdown",
+          "value": "engaged"
+        },
+        {
+          "label": "Invites",
+          "value": "8 deleted"
+        }
+      ],
+      "createdAt": "2026-12-22T13:15:53.203Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "C-1009",
+      "guildId": "1180000000000000001",
+      "module": "automod",
+      "severity": "medium",
+      "title": "AutoMod blocked a message",
+      "detail": "A member sent a 100% caps message (64 letters) in #general.",
+      "actorId": "603811477222719500",
+      "actorTag": "sara.ops",
+      "targetId": null,
+      "targetTag": null,
+      "action": "delete-message",
+      "status": "resolved",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Caps",
+          "value": "100% of 64 letters"
+        },
+        {
+          "label": "Outcome",
+          "value": "message deleted"
+        }
+      ],
+      "createdAt": "2026-12-22T12:09:53.203Z",
+      "resolvedAt": "2026-12-22T12:31:53.203Z"
+    },
+    {
+      "id": "C-1008",
+      "guildId": "1180000000000000001",
+      "module": "massdelete",
+      "severity": "high",
+      "title": "Mass message deletion",
+      "detail": "mod.alex deleted 14 messages in #general within 20s.",
+      "actorId": "440918237751328801",
+      "actorTag": "mod.alex",
+      "targetId": null,
+      "targetTag": null,
+      "action": "timeout",
+      "status": "open",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Deletions",
+          "value": "14 / 8"
+        },
+        {
+          "label": "Channel",
+          "value": "general"
+        },
+        {
+          "label": "Outcome",
+          "value": "timed out 30m"
+        }
+      ],
+      "createdAt": "2026-12-22T11:03:53.203Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "C-1007",
+      "guildId": "1180000000000000001",
+      "module": "antinuke",
+      "severity": "high",
+      "title": "Mass channel deletion",
+      "detail": "vex.control exceeded the channelDelete limit: 4 in 1m.",
+      "actorId": "312905774418231296",
+      "actorTag": "vex.control",
+      "targetId": null,
+      "targetTag": null,
+      "action": "ban",
+      "status": "resolved",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Trigger",
+          "value": "4x channelDelete / limit 3"
+        },
+        {
+          "label": "Outcome",
+          "value": "banned"
+        }
+      ],
+      "createdAt": "2026-12-22T09:39:53.203Z",
+      "resolvedAt": "2026-12-22T10:01:53.203Z"
+    },
+    {
+      "id": "C-1006",
+      "guildId": "1180000000000000001",
+      "module": "botguard",
+      "severity": "high",
+      "title": "Unauthorised bot added",
+      "detail": "A bot application was added by an account that is not on the whitelist.",
+      "actorId": "603811477222719500",
+      "actorTag": "sara.ops",
+      "targetId": null,
+      "targetTag": null,
+      "action": "kick",
+      "status": "resolved",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Bot",
+          "value": "verify-helper"
+        },
+        {
+          "label": "Outcome",
+          "value": "kicked"
+        }
+      ],
+      "createdAt": "2026-12-22T08:09:53.203Z",
+      "resolvedAt": "2026-12-22T08:31:53.203Z"
+    },
+    {
+      "id": "C-1005",
+      "guildId": "1180000000000000001",
+      "module": "automod",
+      "severity": "low",
+      "title": "Invite link removed",
+      "detail": "A member posted discord.gg/claim-fast in #general.",
+      "actorId": "771204559308177410",
+      "actorTag": "promo.nexus",
+      "targetId": null,
+      "targetTag": null,
+      "action": "delete-message",
+      "status": "resolved",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Invite",
+          "value": "claim-fast"
+        }
+      ],
+      "createdAt": "2026-12-22T06:21:53.203Z",
+      "resolvedAt": "2026-12-22T06:43:53.203Z"
+    },
+    {
+      "id": "C-1004",
+      "guildId": "1180000000000000001",
+      "module": "antiraid",
+      "severity": "high",
+      "title": "Raid join removed",
+      "detail": "3 accounts from the same wave were removed during lockdown.",
+      "actorId": "984510221183746051",
+      "actorTag": "join_wave_04",
+      "targetId": null,
+      "targetTag": null,
+      "action": "kick",
+      "status": "resolved",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Accounts",
+          "value": "3"
+        },
+        {
+          "label": "Raid mode",
+          "value": "active"
+        }
+      ],
+      "createdAt": "2026-12-22T03:51:53.203Z",
+      "resolvedAt": "2026-12-22T04:13:53.203Z"
+    },
+    {
+      "id": "C-1003",
+      "guildId": "1180000000000000001",
+      "module": "automod",
+      "severity": "low",
+      "title": "Emoji flood removed",
+      "detail": "14 emojis in one message in #media.",
+      "actorId": "440918237751328801",
+      "actorTag": "mod.alex",
+      "targetId": null,
+      "targetTag": null,
+      "action": "delete-message",
+      "status": "resolved",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Emojis",
+          "value": "14 / 8"
+        },
+        {
+          "label": "Outcome",
+          "value": "message deleted"
+        }
+      ],
+      "createdAt": "2026-12-22T03:03:53.203Z",
+      "resolvedAt": "2026-12-22T03:25:53.203Z"
+    },
+    {
+      "id": "C-1002",
+      "guildId": "1180000000000000001",
+      "module": "antinuke",
+      "severity": "low",
+      "title": "Whitelisted action spike",
+      "detail": "Owner deleted 3 channels during a restructure. Logged, not punished.",
+      "actorId": "100000000000000001",
+      "actorTag": "demo-user",
+      "targetId": null,
+      "targetTag": null,
+      "action": "alert",
+      "status": "resolved",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Count",
+          "value": "3 / 3"
+        }
+      ],
+      "createdAt": "2026-12-22T01:15:53.203Z",
+      "resolvedAt": "2026-12-22T01:37:53.203Z"
+    },
+    {
+      "id": "C-1001",
+      "guildId": "1180000000000000001",
+      "module": "antispam",
+      "severity": "medium",
+      "title": "Mention spam blocked",
+      "detail": "An account mentioned 14 members in one message and repeated it 4 times.",
+      "actorId": "440918237751328801",
+      "actorTag": "mod.alex",
+      "targetId": null,
+      "targetTag": null,
+      "action": "timeout",
+      "status": "resolved",
+      "dryRun": false,
+      "evidence": [
+        {
+          "label": "Mentions",
+          "value": "14 / 6"
+        },
+        {
+          "label": "Outcome",
+          "value": "timed out 10m"
+        }
+      ],
+      "createdAt": "2026-12-21T21:57:53.203Z",
+      "resolvedAt": "2026-12-21T22:19:53.203Z"
+    }
+  ],
+  "events": [
+    {
+      "id": 2,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T19:03:53.203Z",
+      "level": "info",
+      "module": "system",
+      "message": "Heartbeat — audit log listener healthy, 0 dropped events",
+      "messageKey": "demo.act.1",
+      "meta": null
+    },
+    {
+      "id": 3,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T18:15:53.203Z",
+      "level": "critical",
+      "module": "antinuke",
+      "message": "Nuke pattern detected — vex.control banned, 2 bans rolled back",
+      "messageKey": "demo.act.2",
+      "meta": null
+    },
+    {
+      "id": 4,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T17:03:53.203Z",
+      "level": "warn",
+      "module": "antispam",
+      "message": "Spam blocked — promo.nexus timed out 10m for invite spam",
+      "messageKey": "demo.act.3",
+      "meta": null
+    },
+    {
+      "id": 5,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T16:21:53.203Z",
+      "level": "warn",
+      "module": "antiraid",
+      "message": "New account blocked — 1-day-old account kicked during raid mode",
+      "messageKey": "demo.act.4",
+      "meta": null
+    },
+    {
+      "id": 6,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T14:51:53.203Z",
+      "level": "warn",
+      "module": "webhookguard",
+      "message": "Webhook deleted — \"alerts\" created outside the whitelist",
+      "messageKey": "demo.act.5",
+      "meta": null
+    },
+    {
+      "id": 7,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T14:21:53.203Z",
+      "level": "critical",
+      "module": "automod",
+      "message": "Phishing link blocked — discord-gift.ru removed, member timed out",
+      "messageKey": "demo.act.6",
+      "meta": null
+    },
+    {
+      "id": 8,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T13:33:53.203Z",
+      "level": "info",
+      "module": "antiraid",
+      "message": "Lockdown lifted — verification level restored to High",
+      "messageKey": "demo.act.7",
+      "meta": null
+    },
+    {
+      "id": 9,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T13:15:53.203Z",
+      "level": "critical",
+      "module": "antiraid",
+      "message": "Raid detected — 10 joins in 30s, lockdown engaged",
+      "messageKey": "demo.act.8",
+      "meta": null
+    },
+    {
+      "id": 10,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T12:09:53.203Z",
+      "level": "warn",
+      "module": "automod",
+      "message": "AutoMod blocked a message — 100% caps in #general",
+      "messageKey": "demo.act.9",
+      "meta": null
+    },
+    {
+      "id": 11,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T11:03:53.203Z",
+      "level": "warn",
+      "module": "massdelete",
+      "message": "Mass deletion stopped — 14 messages purged in #general",
+      "messageKey": "demo.act.10",
+      "meta": null
+    },
+    {
+      "id": 12,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T09:39:53.203Z",
+      "level": "warn",
+      "module": "antinuke",
+      "message": "Mass channel deletion — 4 channels deleted by vex.control",
+      "messageKey": "demo.act.11",
+      "meta": null
+    },
+    {
+      "id": 13,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T08:09:53.203Z",
+      "level": "warn",
+      "module": "botguard",
+      "message": "Unauthorised bot removed — verify-helper kicked",
+      "messageKey": "demo.act.12",
+      "meta": null
+    },
+    {
+      "id": 14,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T06:21:53.203Z",
+      "level": "info",
+      "module": "automod",
+      "message": "Invite link removed in #general",
+      "messageKey": "demo.act.13",
+      "meta": null
+    },
+    {
+      "id": 15,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T03:51:53.203Z",
+      "level": "warn",
+      "module": "antiraid",
+      "message": "Raid join removed — 3 accounts from the same wave",
+      "messageKey": "demo.act.14",
+      "meta": null
+    },
+    {
+      "id": 16,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T03:03:53.203Z",
+      "level": "info",
+      "module": "automod",
+      "message": "Emoji flood removed — 14 emojis in #media",
+      "messageKey": "demo.act.15",
+      "meta": null
+    },
+    {
+      "id": 17,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T01:15:53.203Z",
+      "level": "info",
+      "module": "antinuke",
+      "message": "Whitelisted action spike — owner deleted 3 channels, no punishment",
+      "messageKey": "demo.act.16",
+      "meta": null
+    },
+    {
+      "id": 18,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-22T00:03:53.203Z",
+      "level": "info",
+      "module": "whitelist",
+      "message": "sara.ops whitelisted by Mohamed",
+      "messageKey": "demo.act.17",
+      "meta": null
+    },
+    {
+      "id": 19,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-21T21:57:53.203Z",
+      "level": "warn",
+      "module": "antispam",
+      "message": "Mention spam blocked — 14 mentions in one message",
+      "messageKey": "demo.act.18",
+      "meta": null
+    },
+    {
+      "id": 20,
+      "guildId": "1180000000000000001",
+      "ts": "2026-12-21T20:21:53.203Z",
+      "level": "info",
+      "module": "system",
+      "message": "Onyx Core deployed to Onyx Labs",
+      "messageKey": "demo.act.19",
+      "meta": null
+    }
+  ],
+  "adminActions": [
+    {
+      "id": "A-5",
+      "ts": "2026-12-21T17:27:53.203Z",
+      "actorId": "100000000000000001",
+      "actorTag": "Mohamed",
+      "action": "disable-protection",
+      "scope": "Nebula Market",
+      "detail": "paused during migration"
+    },
+    {
+      "id": "A-4",
+      "ts": "2026-12-21T23:57:53.203Z",
+      "actorId": "100000000000000001",
+      "actorTag": "Mohamed",
+      "action": "enable-protection",
+      "scope": "Onyx Labs",
+      "detail": ""
+    },
+    {
+      "id": "A-3",
+      "ts": "2026-12-22T12:39:53.203Z",
+      "actorId": "100000000000000001",
+      "actorTag": "Mohamed",
+      "action": "restore-defaults",
+      "scope": "Nebula Market",
+      "detail": "modules restored"
+    },
+    {
+      "id": "A-2",
+      "ts": "2026-12-22T17:21:53.203Z",
+      "actorId": "100000000000000001",
+      "actorTag": "Mohamed",
+      "action": "automod-sync",
+      "scope": "Onyx Labs",
+      "detail": "3 rules created, 1 updated"
+    }
+  ]
+}

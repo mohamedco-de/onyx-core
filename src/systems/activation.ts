@@ -1,0 +1,248 @@
+import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  ChannelType,
+  MessageFlags,
+  PermissionFlagsBits,
+  TextInputBuilder,
+  TextInputStyle,
+  ModalBuilder,
+  type ButtonInteraction,
+  type ChatInputCommandInteraction,
+  type GuildMember,
+  type ModalSubmitInteraction,
+  type TextChannel,
+} from 'discord.js';
+import { translator, type Lang } from '../i18n';
+import type { SystemsContext } from './context';
+import { panelEmbed, label } from './cards';
+import { st } from './lang';
+
+export const VERIFY_BUTTON = 'onyx:verify';
+export const VERIFY_MODAL = 'onyx:verify:code';
+
+function langOf(ctx: SystemsContext, guildId: string): Lang {
+  return ctx.store.getGuild(guildId)?.locale ?? 'en';
+}
+
+function verifyRows(lang: Lang): ActionRowBuilder<ButtonBuilder> {
+  return new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder().setCustomId(VERIFY_BUTTON).setLabel(st(lang, 'act.button')).setStyle(ButtonStyle.Success),
+  );
+}
+
+export async function postPanel(channel: TextChannel, ctx: SystemsContext, lang: Lang): Promise<void> {
+  const cfg = ctx.systems.getGuild(channel.guild.id);
+  const role = cfg.activation.roleId ? `<@&${cfg.activation.roleId}>` : '';
+  const body = role ? st(lang, 'act.body', [cfg.activation.roleId]) : st(lang, 'act.body-norole');
+  const lines = [body];
+  if (cfg.activation.mode === 'code') {
+    lines.push('', lang === 'ar' ? `الكود: \`${cfg.activation.code}\`` : `Code: \`${cfg.activation.code}\``);
+  }
+  const embed = panelEmbed({
+    lang,
+    title: st(lang, 'act.title'),
+    description: lines.join('\n'),
+    thumbnail: channel.guild.iconURL({ size: 128 }) ?? null,
+    footer: `${channel.guild.name} · ${st(lang, 'act.title')}`,
+  });
+  await channel.send({ embeds: [embed], components: [verifyRows(lang)] });
+  cfg.activation.channelId = channel.id;
+  cfg.activation.lastPanelAt = new Date().toISOString();
+  ctx.systems.patchGuild(channel.guild.id, { activation: cfg.activation });
+}
+
+export async function handleActivation(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild;
+  if (!guild) return;
+  const lang = langOf(ctx, guild.id);
+  const cfg = ctx.systems.getGuild(guild.id);
+  const sub = interaction.options.getSubcommand(true);
+
+  if (sub === 'status') {
+    const channel = cfg.activation.channelId ? `<#${cfg.activation.channelId}>` : st(lang, 'unknown');
+    const role = cfg.activation.roleId ? `<@&${cfg.activation.roleId}>` : st(lang, 'unknown');
+    await interaction.reply({
+      content: st(lang, 'act.status', [
+        st(lang, cfg.activation.enabled ? 'act.on' : 'act.off'),
+        channel,
+        role,
+        st(lang, cfg.activation.mode === 'code' ? 'act.mode-code' : 'act.mode-button'),
+        cfg.activation.verified,
+      ]),
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
+
+  if (sub === 'toggle') {
+    const enabled = interaction.options.getBoolean('enabled', true);
+    cfg.activation.enabled = enabled;
+    ctx.systems.patchGuild(guild.id, { activation: cfg.activation });
+    await interaction.reply({
+      content: st(lang, enabled ? 'act.on' : 'act.off'),
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
+
+  const channelOption = interaction.options.getChannel('channel');
+  const roleOption = interaction.options.getRole('role');
+  const mode = interaction.options.getString('mode');
+  const minAge = interaction.options.getInteger('min_age');
+  const strip = interaction.options.getBoolean('strip_roles');
+
+  if (channelOption) cfg.activation.channelId = channelOption.id;
+  if (roleOption) cfg.activation.roleId = roleOption.id;
+  if (mode === 'button' || mode === 'code') cfg.activation.mode = mode;
+  if (typeof minAge === 'number') cfg.activation.minAccountAgeDays = Math.max(0, minAge);
+  if (typeof strip === 'boolean') cfg.activation.stripRoles = strip;
+  cfg.activation.enabled = true;
+  ctx.systems.patchGuild(guild.id, { activation: cfg.activation });
+
+  if (sub === 'setup' || sub === 'panel') {
+    const target = (channelOption ?? (cfg.activation.channelId ? guild.channels.cache.get(cfg.activation.channelId) : null)) as TextChannel | null;
+    if (!target) {
+      await interaction.reply({ content: st(lang, 'act.setup-missing-channel'), flags: MessageFlags.Ephemeral });
+      return;
+    }
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    await postPanel(target, ctx, lang);
+    if (sub === 'setup') {
+      await interaction.editReply({
+        content: st(lang, 'act.setup-done', [target.id, cfg.activation.roleId ? `<@&${cfg.activation.roleId}>` : st(lang, 'unknown')]),
+      });
+    } else {
+      await interaction.editReply({ content: st(lang, 'act.panel-posted', [target.id]) });
+    }
+    ctx.store.addEvent({
+      guildId: guild.id,
+      level: 'info',
+      module: 'activation',
+      message: `Verification panel posted in #${target.name} by ${interaction.user.tag}`,
+    });
+    return;
+  }
+
+  await interaction.reply({ content: st(lang, 'done'), flags: MessageFlags.Ephemeral });
+}
+
+async function grant(interaction: ButtonInteraction | ModalSubmitInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild;
+  if (!guild) return;
+  const lang = langOf(ctx, guild.id);
+  const cfg = ctx.systems.getGuild(guild.id);
+  const member = await guild.members.fetch(interaction.user.id).catch(() => null);
+  if (!member) {
+    await interaction.reply({ content: st(lang, 'user-not-found'), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  if (cfg.activation.roleId && !member.roles.cache.has(cfg.activation.roleId)) {
+    const role = guild.roles.cache.get(cfg.activation.roleId);
+    if (role && role.position < guild.members.me!.roles.highest.position) {
+      await member.roles.add(role, 'Onyx Core verification').catch(() => undefined);
+    }
+  }
+  ctx.systems.markVerified(guild.id, member.id, member.user.tag);
+  const text = st(lang, 'act.ok', [guild.name]);
+  if (interaction.deferred || interaction.replied) await interaction.editReply({ content: text }).catch(() => undefined);
+  else await interaction.reply({ content: text, flags: MessageFlags.Ephemeral });
+
+  ctx.store.addEvent({
+    guildId: guild.id,
+    level: 'info',
+    module: 'activation',
+    message: st(lang, 'act.log', [member.user.tag]),
+  });
+  const logId = ctx.store.getGuild(guild.id)?.logChannelId;
+  if (logId) {
+    const channel = guild.channels.cache.get(logId);
+    if (channel?.isTextBased()) {
+      await channel
+        .send({ content: st(lang, 'act.log', [`${member.user.tag} (\`${member.id}\`)`]) })
+        .catch(() => undefined);
+    }
+  }
+}
+
+export async function handleVerifyButton(interaction: ButtonInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild;
+  if (!guild) return;
+  const lang = langOf(ctx, guild.id);
+  const cfg = ctx.systems.getGuild(guild.id);
+  const profile = ctx.systems.getProfile(guild.id, interaction.user.id);
+  if (profile?.verified || (cfg.activation.roleId && interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild))) {
+    // staff and already-verified members get a quiet answer instead of a second role
+    if (profile?.verified) {
+      await interaction.reply({ content: st(lang, 'act.already'), flags: MessageFlags.Ephemeral });
+      return;
+    }
+  }
+  if (cfg.activation.mode === 'code') {
+    const modal = new ModalBuilder()
+      .setCustomId(VERIFY_MODAL)
+      .setTitle(st(lang, 'act.code-title'))
+      .addComponents(
+        new ActionRowBuilder<TextInputBuilder>().addComponents(
+          new TextInputBuilder()
+            .setCustomId('code')
+            .setLabel(st(lang, 'act.code-label'))
+            .setPlaceholder(st(lang, 'act.code-hint'))
+            .setStyle(TextInputStyle.Short)
+            .setMinLength(1)
+            .setMaxLength(32)
+            .setRequired(true),
+        ),
+      );
+    await interaction.showModal(modal);
+    return;
+  }
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  await grant(interaction, ctx);
+}
+
+export async function handleVerifyModal(interaction: ModalSubmitInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild;
+  if (!guild) return;
+  const lang = langOf(ctx, guild.id);
+  const cfg = ctx.systems.getGuild(guild.id);
+  const given = interaction.fields.getTextInputValue('code').trim();
+  if (given.toUpperCase() !== cfg.activation.code.toUpperCase()) {
+    await interaction.reply({ content: st(lang, 'act.code-wrong'), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  await grant(interaction, ctx);
+}
+
+/** On join: strip roles the gate should not hand out before verification. */
+export async function onMemberJoin(member: GuildMember, ctx: SystemsContext): Promise<void> {
+  const cfg = ctx.systems.getGuild(member.guild.id);
+  if (!cfg.activation.enabled) return;
+  const me = member.guild.members.me;
+  if (!me) return;
+  if (cfg.activation.stripRoles) {
+    const removable = member.roles.cache.filter(
+      (role) => role.id !== member.guild.id && !role.managed && role.position < me.roles.highest.position,
+    );
+    if (removable.size) await member.roles.remove(removable, 'Onyx Core verification gate').catch(() => undefined);
+  }
+  const profile = ctx.systems.profile(member.guild.id, member.id, member.user.tag);
+  if (!profile.verified) {
+    const lang = langOf(ctx, member.guild.id);
+    const t = translator(lang);
+    const channel = cfg.activation.channelId ? `<#${cfg.activation.channelId}>` : '';
+    await member
+      .send({
+        content: label(
+          lang,
+          `Welcome to **${member.guild.name}**. To unlock the server, open ${channel || 'the verification channel'} and press **${t('act.button')}**.`,
+          `أهلاً بك في **${member.guild.name}**. عشان تفتح السيرفر، افتح ${channel || 'روم التفعيل'} واضغط **${t('act.button')}**.`,
+        ),
+      })
+      .catch(() => undefined);
+  }
+}
+
+export const ACTIVATION_PERMS = PermissionFlagsBits.ManageGuild;

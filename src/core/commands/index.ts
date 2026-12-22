@@ -19,6 +19,7 @@ import type { Executor } from '../executor';
 import { caseEmbed, dashboardCard, isolateNum } from '../ui/embeds';
 import { MODULE_KEYS, moduleList, moduleLabel, postureKey, protectionScore } from '../insights';
 import { deployNativeRules } from '../protection/native-automod';
+import { buildSystemCommands } from '../../systems/commands';
 
 export interface CommandContext {
   client: Client;
@@ -223,7 +224,7 @@ export function buildCommands(lang: Lang = 'en'): RESTPostAPIChatInputApplicatio
 
   // Names stay English on both surfaces (he wants to type /onyx and its subcommands as
   // they are); only the descriptions carry the guild's language.
-  const json = surface;
+  const json = [...surface, ...buildSystemCommands(lang)];
   activeLang = 'en';
   return json;
 }

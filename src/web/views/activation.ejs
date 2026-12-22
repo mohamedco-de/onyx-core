@@ -1,0 +1,91 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<% const act = sys.activation; %>
+
+<section class="hero reveal">
+  <i class="hero-orb"></i>
+  <i class="hero-ring"></i>
+  <div class="hero-in">
+    <div class="date"><span class="dot"></span><%- t('activation.title') %></div>
+    <h2><%- t('activation.hero') %></h2>
+    <p><%- t('activation.hero-sub') %></p>
+  </div>
+  <div class="hero-actions">
+    <button class="btn primary" data-sys-action="activation" data-action="panel"><%- icon('shield', 13) %> <%- t('activation.post-panel') %></button>
+    <button class="btn ghost" data-sys-save="activation"><%- icon('check', 13) %> <%- t('activation.save') %></button>
+  </div>
+  <div class="hero-strip">
+    <div class="hcell"><small><%- t('activation.state') %></small><b class="<%= act.enabled ? 'ok-t' : '' %>" style="font-size:15px"><%- act.enabled ? t('activation.on') : t('activation.off') %></b></div>
+    <div class="hcell"><small><%- t('activation.verified') %></small><b data-count="<%= act.verified %>">0</b></div>
+    <div class="hcell"><small><%- t('activation.mode') %></small><b style="font-size:14px"><%- act.mode === 'code' ? t('activation.mode-code') : t('activation.mode-button') %></b></div>
+    <div class="hcell"><small><%- t('activation.min-age') %></small><b><%= act.minAccountAgeDays %><em>d</em></b></div>
+  </div>
+</section>
+
+<div class="grid split">
+  <div class="card reveal" style="--i:2" data-sys-card="activation">
+    <div class="card-head">
+      <h2><%- t('activation.settings') %></h2>
+      <span class="sub"><%- t('activation.settings-sub') %></span>
+    </div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+      <div class="row">
+        <div class="field"><label><%- t('activation.channel') %></label>
+          <select class="input" data-skey="channelId" data-type="null-empty">
+            <option value=""><%- t('activation.none') %></option>
+            <% channels.forEach(function (c) { %><option value="<%= c.id %>" <%= act.channelId === c.id ? 'selected' : '' %>>#<%= c.name %></option><% }); %>
+          </select>
+        </div>
+        <div class="field"><label><%- t('activation.role') %></label>
+          <select class="input" data-skey="roleId" data-type="null-empty">
+            <option value=""><%- t('activation.none') %></option>
+            <% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= act.roleId === r.id ? 'selected' : '' %>><%= r.name %></option><% }); %>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field"><label><%- t('activation.mode') %></label>
+          <select class="input" data-skey="mode">
+            <option value="button" <%= act.mode === 'button' ? 'selected' : '' %>><%- t('activation.mode-button') %></option>
+            <option value="code" <%= act.mode === 'code' ? 'selected' : '' %>><%- t('activation.mode-code') %></option>
+          </select>
+        </div>
+        <div class="field"><label><%- t('activation.code') %></label><input class="input" data-skey="code" value="<%= act.code %>"></div>
+        <div class="field" style="max-width:140px"><label><%- t('activation.min-age') %></label><input class="input" type="number" min="0" max="365" data-skey="minAccountAgeDays" data-type="number" value="<%= act.minAccountAgeDays %>"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label><%- t('activation.strip') %></label>
+          <select class="input" data-skey="stripRoles" data-type="bool">
+            <option value="true" <%= act.stripRoles ? 'selected' : '' %>><%- t('activation.strip-on') %></option>
+            <option value="false" <%= !act.stripRoles ? 'selected' : '' %>><%- t('activation.strip-off') %></option>
+          </select>
+        </div>
+        <div class="field"><label><%- t('activation.state') %></label>
+          <select class="input" data-skey="enabled" data-type="bool">
+            <option value="true" <%= act.enabled ? 'selected' : '' %>><%- t('activation.on') %></option>
+            <option value="false" <%= !act.enabled ? 'selected' : '' %>><%- t('activation.off') %></option>
+          </select>
+        </div>
+      </div>
+      <div class="save-row">
+        <button class="btn sm primary" data-sys-save="activation"><%- icon('check', 13) %> <%- t('activation.save') %></button>
+        <button class="btn sm" data-sys-action="activation" data-action="panel"><%- icon('bolt', 13) %> <%- t('activation.post-panel') %></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card reveal" style="--i:3">
+    <div class="card-head"><h2><%- t('activation.how') %></h2><span class="sub"><%- t('activation.how-sub') %></span></div>
+    <div class="card-body">
+      <div class="steps">
+        <div class="step"><span class="step-num">1</span><div class="step-body"><b><%- t('activation.step1') %></b><span><%- t('activation.step1-sub') %></span></div></div>
+        <div class="step"><span class="step-num">2</span><div class="step-body"><b><%- t('activation.step2') %></b><span><%- t('activation.step2-sub') %></span></div></div>
+        <div class="step"><span class="step-num">3</span><div class="step-body"><b><%- t('activation.step3') %></b><span><%- t('activation.step3-sub') %></span></div></div>
+      </div>
+      <div class="notice" style="margin-top:14px">
+        <%- t('activation.panel-note') %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

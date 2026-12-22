@@ -1,0 +1,106 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<% const tk = sys.tickets; const textChannels = channels.filter(function (c) { return c.type !== 4; }); const cats = channels.filter(function (c) { return c.type === 4; }); %>
+
+<section class="hero reveal">
+  <i class="hero-orb"></i>
+  <i class="hero-ring"></i>
+  <div class="hero-in">
+    <div class="date"><span class="dot"></span><%- t('tickets.title') %></div>
+    <h2><%- t('tickets.hero') %></h2>
+    <p><%- t('tickets.hero-sub') %></p>
+  </div>
+  <div class="hero-actions">
+    <button class="btn primary" data-sys-action="tickets" data-action="panel"><%- icon('plus', 13) %> <%- t('tickets.post-panel') %></button>
+    <button class="btn ghost" data-sys-save="tickets"><%- icon('check', 13) %> <%- t('tickets.save') %></button>
+  </div>
+  <div class="hero-strip">
+    <div class="hcell"><small><%- t('tickets.open') %></small><b data-count="<%= open.length %>">0</b></div>
+    <div class="hcell"><small><%- t('tickets.closed') %></small><b data-count="<%= closed.length %>">0</b></div>
+    <div class="hcell"><small><%- t('tickets.total') %></small><b data-count="<%= tk.counter %>">0</b></div>
+    <div class="hcell"><small><%- t('tickets.state') %></small><b style="font-size:15px"><%- tk.enabled ? t('tickets.on') : t('tickets.off') %></b></div>
+  </div>
+</section>
+
+<div class="card reveal" style="--i:2" data-sys-card="tickets">
+  <div class="card-head"><h2><%- t('tickets.settings') %></h2><span class="sub"><%- t('tickets.settings-sub') %></span></div>
+  <div class="card-body">
+    <div class="row">
+      <div class="field"><label><%- t('tickets.category') %></label>
+        <select class="input" data-skey="categoryId" data-type="null-empty">
+          <option value=""><%- t('tickets.none') %></option>
+          <% cats.forEach(function (c) { %><option value="<%= c.id %>" <%= tk.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option><% }); %>
+        </select>
+      </div>
+      <div class="field"><label><%- t('tickets.support-role') %></label>
+        <select class="input" data-skey="supportRoleId" data-type="null-empty">
+          <option value=""><%- t('tickets.none') %></option>
+          <% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= tk.supportRoleId === r.id ? 'selected' : '' %>><%= r.name %></option><% }); %>
+        </select>
+      </div>
+      <div class="field"><label><%- t('tickets.log') %></label>
+        <select class="input" data-skey="logChannelId" data-type="null-empty">
+          <option value=""><%- t('tickets.none') %></option>
+          <% textChannels.forEach(function (c) { %><option value="<%= c.id %>" <%= tk.logChannelId === c.id ? 'selected' : '' %>>#<%= c.name %></option><% }); %>
+        </select>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="field"><label><%- t('tickets.panel-channel') %></label>
+        <select class="input" data-skey="panelChannelId" data-type="null-empty">
+          <option value=""><%- t('tickets.none') %></option>
+          <% textChannels.forEach(function (c) { %><option value="<%= c.id %>" <%= tk.panelChannelId === c.id ? 'selected' : '' %>>#<%= c.name %></option><% }); %>
+        </select>
+      </div>
+      <div class="field" style="max-width:180px"><label><%- t('tickets.max') %></label><input class="input" type="number" min="0" max="10" data-skey="maxPerMember" data-type="number" value="<%= tk.maxPerMember %>"></div>
+      <div class="field" style="max-width:180px"><label><%- t('tickets.state') %></label>
+        <select class="input" data-skey="enabled" data-type="bool">
+          <option value="true" <%= tk.enabled ? 'selected' : '' %>><%- t('tickets.on') %></option>
+          <option value="false" <%= !tk.enabled ? 'selected' : '' %>><%- t('tickets.off') %></option>
+        </select>
+      </div>
+      <div class="field" style="max-width:180px"><label>&nbsp;</label><button class="btn sm primary" style="width:100%;justify-content:center" data-sys-save="tickets"><%- icon('check', 13) %> <%- t('tickets.save') %></button></div>
+    </div>
+  </div>
+</div>
+
+<div class="card reveal" style="--i:3">
+  <div class="card-head"><h2><%- t('tickets.open') %></h2><span class="sub"><%- t('tickets.open-sub') %></span></div>
+  <div class="card-body" style="padding-top:2px">
+    <% if (!open.length) { %>
+      <div class="empty"><%- t('tickets.none-open') %></div>
+    <% } else { %>
+      <% open.forEach(function (ticket) { %>
+        <div class="mod-row">
+          <span class="mod-ico"><%- icon('ticket') %></span>
+          <span class="info">
+            <span class="title"><%= ticket.id %> · <%= ticket.subject %></span>
+            <span class="desc"><%= ticket.userTag %> · <%= ago(ticket.createdAt) %><%= ticket.claimedByTag ? ' · ' + ticket.claimedByTag : '' %></span>
+          </span>
+          <span class="tag <%= ticket.status === 'claimed' ? '' : 'off' %>"><%= ticket.status %></span>
+          <button class="btn ghost sm" data-sys-action="tickets" data-action="close" data-id="<%= ticket.id %>"><%- t('tickets.close') %></button>
+        </div>
+      <% }); %>
+    <% } %>
+  </div>
+</div>
+
+<div class="card reveal" style="--i:4">
+  <div class="card-head"><h2><%- t('tickets.closed') %></h2><span class="sub"><%- t('tickets.closed-sub') %></span></div>
+  <div class="card-body" style="padding-top:2px">
+    <% if (!closed.length) { %>
+      <div class="empty"><%- t('tickets.none-closed') %></div>
+    <% } else { %>
+      <% closed.forEach(function (ticket) { %>
+        <div class="mod-row off">
+          <span class="mod-ico"><%- icon('check') %></span>
+          <span class="info">
+            <span class="title"><%= ticket.id %> · <%= ticket.subject %></span>
+            <span class="desc"><%= ticket.userTag %> · <%= ticket.closedByTag || '—' %> · <%= ticket.closedAt ? ago(ticket.closedAt) : '' %></span>
+          </span>
+        </div>
+      <% }); %>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/foot') %>
