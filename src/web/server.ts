@@ -551,7 +551,7 @@ export function createServer(deps: ServerDeps): express.Express {
     const profiles = systems
       .listProfiles(cfg.id)
       .sort((a, b) => b.balance + b.bank - (a.balance + a.bank))
-      .slice(0, 12);
+      .slice(0, 10);
     res.render('economy', {
       title: 'Economy',
       active: 'economy',

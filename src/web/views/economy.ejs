@@ -1,147 +1,161 @@
-<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<%- include('partials/sys-start', { title: title, active: active, guild: guild }) %>
 <%
   const eco = sys.economy;
   const cur = lang === 'ar' ? eco.currency.nameAr : eco.currency.name;
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
+  const topShare = economy.supply > 0 && economy.top ? Math.round(((economy.top.balance + economy.top.bank) / economy.supply) * 100) : 0;
+  const maxBal = Math.max(1, ...profiles.map(function (p) { return p.balance + p.bank; }));
+  const maxMsg = Math.max(1, ...activity.map(function (a) { return a.messages; }));
 %>
 
-<section class="hero reveal">
-  <i class="hero-orb"></i>
-  <i class="hero-ring"></i>
-  <div class="hero-in">
-    <div class="date"><span class="dot"></span><%- t('eco.title') %></div>
-    <h2><%- t('eco.hero', [cur, fmt(economy.supply)]) %></h2>
-    <p><%- t('eco.hero-sub', [fmt(economy.members), fmt(economy.average)]) %></p>
+<section class="sys-stage">
+  <i class="stage-orb" data-depth="1.6" aria-hidden="true"></i>
+  <i class="stage-ring" data-depth="2.6" aria-hidden="true"></i>
+  <div class="stage-copy" data-depth="0.7">
+    <span class="stage-kicker"><span class="pip"></span><%- t('eco.title') %></span>
+    <h1 class="stage-title"><%= cur %></h1>
+    <p class="stage-sub"><%- t('eco.hero-sub', [fmt(economy.members), fmt(economy.average)]) %></p>
   </div>
-  <div class="hero-actions">
-    <button class="btn primary" data-sys-save="economy"><%- icon('check', 13) %> <%- t('eco.save') %></button>
-    <a class="btn ghost" href="/app/<%= guild.id %>/moderation"><%- t('nav.moderation') %></a>
-  </div>
-  <div class="hero-strip">
-    <div class="hcell"><small><%- t('eco.supply') %></small><b data-count="<%= economy.supply %>">0</b></div>
-    <div class="hcell"><small><%- t('eco.wallets') %></small><b data-count="<%= economy.members %>">0</b></div>
-    <div class="hcell"><small><%- t('eco.average') %></small><b data-count="<%= economy.average %>">0</b></div>
-    <div class="hcell"><small><%- t('eco.richest') %></small><b class="nm" title="<%= economy.top ? (economy.top.tag || economy.top.userId) : '' %>"><%= economy.top ? (economy.top.tag || economy.top.userId) : '—' %></b></div>
+  <div class="stage-tiles" data-depth="1.1">
+    <div class="stage-tile"><small><%- t('eco.supply') %></small><b data-count="<%= economy.supply %>">0</b></div>
+    <div class="stage-tile"><small><%- t('eco.wallets') %></small><b data-count="<%= economy.members %>">0</b></div>
+    <div class="stage-tile"><small><%- t('eco.richest') %></small><b class="nm" style="font-size:17px"><%= economy.top ? (economy.top.tag || economy.top.userId) : '—' %></b></div>
   </div>
 </section>
 
-<div class="grid split">
-  <div class="card reveal" style="--i:2" data-sys-card="economy">
-    <div class="card-head">
+<div class="bento">
+  <div class="tile-card b-7 rv">
+    <div class="tile-head">
+      <span class="tile-ico"><%- icon('coin', 17) %></span>
       <h2><%- t('eco.currency') %></h2>
       <span class="sub"><%- t('eco.currency-sub') %></span>
       <span class="spacer"></span>
-      <span class="tag <%= eco.enabled ? '' : 'off' %>"><%- eco.enabled ? t('eco.on') : t('eco.off') %></span>
+      <span class="sys-tag <%= eco.enabled ? '' : 'off' %>"><%- eco.enabled ? t('eco.on') : t('eco.off') %></span>
     </div>
-    <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
-      <div class="row">
-        <div class="field"><label><%- t('eco.name') %></label><input class="input" data-skey="currency.name" value="<%= eco.currency.name %>"></div>
-        <div class="field"><label><%- t('eco.name-ar') %></label><input class="input" data-skey="currency.nameAr" value="<%= eco.currency.nameAr %>"></div>
-        <div class="field" style="max-width:110px"><label><%- t('eco.symbol') %></label><input class="input" data-skey="currency.symbol" value="<%= eco.currency.symbol %>"></div>
+    <div data-sys-card="economy" style="display:flex;flex-direction:column;gap:14px">
+      <div class="sys-row">
+        <div class="sys-field"><label><%- t('eco.name') %></label><input class="input" data-skey="currency.name" value="<%= eco.currency.name %>"></div>
+        <div class="sys-field"><label><%- t('eco.name-ar') %></label><input class="input" data-skey="currency.nameAr" value="<%= eco.currency.nameAr %>"></div>
+        <div class="sys-field" style="max-width:96px"><label><%- t('eco.symbol') %></label><input class="input" data-skey="currency.symbol" value="<%= eco.currency.symbol %>"></div>
       </div>
-      <div class="row">
-        <div class="field"><label><%- t('eco.daily') %></label><input class="input" type="number" min="0" data-skey="daily.amount" data-type="number" value="<%= eco.daily.amount %>"></div>
-        <div class="field"><label><%- t('eco.streak-step') %></label><input class="input" type="number" min="0" data-skey="daily.streakStep" data-type="number" value="<%= eco.daily.streakStep %>"></div>
-        <div class="field"><label><%- t('eco.cooldown-h') %></label><input class="input" type="number" min="1" max="168" data-skey="daily.hours" data-type="number" value="<%= eco.daily.hours %>"></div>
+      <div class="sys-row">
+        <div class="sys-field"><label><%- t('eco.daily') %></label><input class="input" type="number" min="0" data-skey="daily.amount" data-type="number" value="<%= eco.daily.amount %>"></div>
+        <div class="sys-field"><label><%- t('eco.streak-step') %></label><input class="input" type="number" min="0" data-skey="daily.streakStep" data-type="number" value="<%= eco.daily.streakStep %>"></div>
+        <div class="sys-field"><label><%- t('eco.cooldown-h') %></label><input class="input" type="number" min="1" max="168" data-skey="daily.hours" data-type="number" value="<%= eco.daily.hours %>"></div>
       </div>
-      <div class="row">
-        <div class="field"><label><%- t('eco.work-min') %></label><input class="input" type="number" min="0" data-skey="work.min" data-type="number" value="<%= eco.work.min %>"></div>
-        <div class="field"><label><%- t('eco.work-max') %></label><input class="input" type="number" min="0" data-skey="work.max" data-type="number" value="<%= eco.work.max %>"></div>
-        <div class="field"><label><%- t('eco.work-cooldown') %></label><input class="input" type="number" min="1" data-skey="work.minutes" data-type="number" value="<%= eco.work.minutes %>"></div>
+      <div class="sys-row">
+        <div class="sys-field"><label><%- t('eco.work-min') %></label><input class="input" type="number" min="0" data-skey="work.min" data-type="number" value="<%= eco.work.min %>"></div>
+        <div class="sys-field"><label><%- t('eco.work-max') %></label><input class="input" type="number" min="0" data-skey="work.max" data-type="number" value="<%= eco.work.max %>"></div>
+        <div class="sys-field"><label><%- t('eco.work-cooldown') %></label><input class="input" type="number" min="1" data-skey="work.minutes" data-type="number" value="<%= eco.work.minutes %>"></div>
       </div>
-      <div class="row">
-        <div class="field"><label><%- t('eco.chat-reward') %></label><input class="input" type="number" min="0" data-skey="chat.max" data-type="number" value="<%= eco.chat.max %>"></div>
-        <div class="field"><label><%- t('eco.chat-cooldown') %></label><input class="input" type="number" min="0" data-skey="chat.seconds" data-type="number" value="<%= eco.chat.seconds %>"></div>
-        <div class="field"><label><%- t('eco.voice-reward') %></label><input class="input" type="number" min="0" data-skey="voice.perMinute" data-type="number" value="<%= eco.voice.perMinute %>"></div>
+      <div class="sys-row">
+        <div class="sys-field"><label><%- t('eco.chat-reward') %></label><input class="input" type="number" min="0" data-skey="chat.max" data-type="number" value="<%= eco.chat.max %>"></div>
+        <div class="sys-field"><label><%- t('eco.chat-cooldown') %></label><input class="input" type="number" min="0" data-skey="chat.seconds" data-type="number" value="<%= eco.chat.seconds %>"></div>
+        <div class="sys-field"><label><%- t('eco.voice-reward') %></label><input class="input" type="number" min="0" data-skey="voice.perMinute" data-type="number" value="<%= eco.voice.perMinute %>"></div>
       </div>
-      <div class="row">
-        <div class="field"><label><%- t('eco.transfer-tax') %></label><input class="input" type="number" min="0" max="50" data-skey="transfer.taxPercent" data-type="number" value="<%= eco.transfer.taxPercent %>"></div>
-        <div class="field"><label><%- t('eco.transfer-min') %></label><input class="input" type="number" min="1" data-skey="transfer.min" data-type="number" value="<%= eco.transfer.min %>"></div>
-        <div class="field"><label><%- t('eco.start-balance') %></label><input class="input" type="number" min="0" data-skey="startBalance" data-type="number" value="<%= eco.startBalance %>"></div>
+      <div class="sys-row">
+        <div class="sys-field"><label><%- t('eco.transfer-tax') %></label><input class="input" type="number" min="0" max="50" data-skey="transfer.taxPercent" data-type="number" value="<%= eco.transfer.taxPercent %>"></div>
+        <div class="sys-field"><label><%- t('eco.transfer-min') %></label><input class="input" type="number" min="1" data-skey="transfer.min" data-type="number" value="<%= eco.transfer.min %>"></div>
+        <div class="sys-field"><label><%- t('eco.start-balance') %></label><input class="input" type="number" min="0" data-skey="startBalance" data-type="number" value="<%= eco.startBalance %>"></div>
       </div>
-      <div class="save-row">
-        <button class="btn sm primary" data-sys-save="economy"><%- icon('check', 13) %> <%- t('eco.save') %></button>
+      <div style="display:flex;justify-content:flex-end">
+        <button class="sys-btn" data-sys-save="economy"><%- icon('check', 14) %> <%- t('eco.save') %></button>
       </div>
     </div>
   </div>
 
-  <div style="display:flex;flex-direction:column;gap:16px">
-    <div class="card reveal" style="--i:3">
-      <div class="card-head"><h2><%- t('eco.leaderboard') %></h2><span class="sub"><%- t('eco.leaderboard-sub') %></span></div>
-      <div class="card-body" style="padding-top:2px">
-        <% if (!profiles.length) { %>
-          <div class="empty"><%- t('eco.no-wallets') %></div>
-        <% } else { %>
-          <% profiles.forEach(function (p, i) { %>
-            <div class="mod-row">
-              <span class="mod-ico" style="font-family:var(--fd);font-size:13px"><%= i + 1 %></span>
-              <span class="info">
-                <span class="title"><%= p.tag || p.userId %></span>
-                <span class="desc"><%- t('eco.level-messages', [p.level, p.messages]) %></span>
-              </span>
-              <span class="tag"><%= fmt(p.balance + p.bank) %> <%= eco.currency.symbol %></span>
-            </div>
-          <% }); %>
-        <% } %>
+  <div class="tile-card b-5 rv">
+    <div class="tile-head">
+      <span class="tile-ico"><%- icon('pulse', 17) %></span>
+      <h2><%- t('eco.flow') %></h2>
+      <span class="sub"><%- t('eco.flow-sub') %></span>
+    </div>
+    <div class="ring-wrap">
+      <svg class="ring-svg" width="104" height="104" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="ringGrad2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3ee"/>
+          </linearGradient>
+        </defs>
+        <circle class="track" cx="50" cy="50" r="42"/>
+        <circle class="val" cx="50" cy="50" r="42" data-pct="<%= topShare %>"/>
+      </svg>
+      <div>
+        <div style="font-family:var(--fd);font-size:26px"><%= topShare %>%</div>
+        <div style="font-size:11.5px;color:#8494bd;margin-top:2px"><%- t('eco.top-share') %></div>
+        <div style="font-size:11px;color:#6f7ea8;margin-top:6px"><%= economy.top ? (economy.top.tag || economy.top.userId) : '—' %></div>
       </div>
     </div>
-
-    <div class="card reveal" style="--i:4">
-      <div class="card-head"><h2><%- t('eco.activity') %></h2><span class="sub"><%- t('eco.activity-sub') %></span></div>
-      <div class="card-body">
-        <div class="bar-chart">
-          <% const maxMsg = Math.max(1, ...activity.map(function (a) { return a.messages; })); %>
-          <% activity.forEach(function (a, i) { %>
-            <div class="bar-row">
-              <span class="name"><%= a.tag || a.userId %></span>
-              <span class="track"><span class="fill" style="width:<%= Math.round((a.messages / maxMsg) * 100) %>%;animation-delay:<%= 120 + i * 70 %>ms"></span></span>
-              <span class="num"><%= a.messages %></span>
-            </div>
-          <% }); %>
-          <% if (!activity.length) { %><div class="empty"><%- t('eco.no-activity') %></div><% } %>
-        </div>
+    <div style="margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+      <div><small style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7d8cb4"><%- t('eco.average') %></small><b style="display:block;font-family:var(--fd);font-size:18px;margin-top:4px"><%= fmt(economy.average) %></b></div>
+      <div><small style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7d8cb4"><%- t('eco.active') %></small><b style="display:block;font-family:var(--fd);font-size:18px;margin-top:4px"><%= activity.length %></b></div>
+      <div><small style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7d8cb4"><%- t('eco.items') %></small><b style="display:block;font-family:var(--fd);font-size:18px;margin-top:4px"><%= eco.shop.length %></b></div>
+    </div>
+    <div style="margin-top:18px">
+      <div style="font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7d8cb4;margin-bottom:8px"><%- t('eco.activity') %></div>
+      <div class="spark">
+        <% activity.forEach(function (a) { %><i data-h="<%= Math.max(8, Math.round((a.messages / maxMsg) * 100)) %>" title="<%= a.tag %> · <%= a.messages %>"></i><% }); %>
+        <% if (!activity.length) { %><span class="sys-empty" style="padding:0"><%- t('eco.no-activity') %></span><% } %>
       </div>
     </div>
   </div>
-</div>
 
-<div class="card reveal" style="--i:5">
-  <div class="card-head">
-    <h2><%- t('eco.shop') %></h2>
-    <span class="sub"><%- t('eco.shop-sub') %></span>
-    <span class="spacer"></span>
-    <span class="tag"><%= eco.shop.length %> <%- t('eco.items') %></span>
-  </div>
-  <div class="card-body">
-    <div class="grid cols-2" style="gap:12px">
-      <% eco.shop.forEach(function (item) { %>
-        <div class="tile" style="padding:14px;display:flex;align-items:center;gap:12px">
-          <span class="mod-ico"><%- icon('gift') %></span>
-          <span style="flex:1;min-width:0">
-            <span style="display:block;font-weight:600;font-size:13px"><%= lang === 'ar' ? item.nameAr : item.name %></span>
-            <span style="display:block;color:var(--muted);font-size:11.5px;margin-top:2px"><%= item.description || '—' %></span>
+  <div class="tile-card b-7 rv">
+    <div class="tile-head">
+      <span class="tile-ico"><%- icon('crown', 17) %></span>
+      <h2><%- t('eco.leaderboard') %></h2>
+      <span class="sub"><%- t('eco.leaderboard-sub') %></span>
+    </div>
+    <% if (!profiles.length) { %>
+      <div class="sys-empty"><%- t('eco.no-wallets') %></div>
+    <% } else { %>
+      <% profiles.forEach(function (p, i) { %>
+        <div class="lb-row">
+          <span class="lb-rank"><%= i + 1 %></span>
+          <span class="lb-who">
+            <b><%= p.tag || p.userId %></b>
+            <span><%- t('eco.level-messages', [p.level, p.messages]) %></span>
+            <span class="lb-bar"><i data-fill="<%= Math.round(((p.balance + p.bank) / maxBal) * 100) %>"></i></span>
           </span>
-          <span class="tag"><%= fmt(item.price) %> <%= eco.currency.symbol %></span>
-          <button class="btn ghost sm" data-sys-action="economy" data-action="shop-remove" data-id="<%= item.id %>"><%- icon('trash', 13) %></button>
+          <span class="lb-amt"><%= fmt(p.balance + p.bank) %> <%= eco.currency.symbol %></span>
         </div>
       <% }); %>
+    <% } %>
+  </div>
+
+  <div class="tile-card b-5 rv">
+    <div class="tile-head">
+      <span class="tile-ico"><%- icon('gift', 17) %></span>
+      <h2><%- t('eco.shop') %></h2>
+      <span class="spacer"></span>
+      <span class="sys-tag"><%= eco.shop.length %> <%- t('eco.items') %></span>
     </div>
-    <div class="row" style="margin-top:14px" data-sys-card="economy-shop">
-      <div class="field"><label><%- t('eco.item-name') %></label><input class="input" data-skey="name"></div>
-      <div class="field" style="max-width:120px"><label><%- t('eco.price') %></label><input class="input" type="number" min="1" data-skey="price" data-type="number"></div>
-      <div class="field" style="max-width:120px"><label><%- t('eco.stock') %></label><input class="input" type="number" min="0" data-skey="stock" data-type="number" placeholder="∞"></div>
-      <div class="field"><label><%- t('eco.role') %></label>
+    <div style="display:flex;flex-direction:column;gap:9px">
+      <% eco.shop.forEach(function (item) { %>
+        <div class="sys-item">
+          <span class="t"><b><%= lang === 'ar' ? item.nameAr : item.name %></b><span><%= item.description || '—' %></span></span>
+          <span class="sys-tag"><%= fmt(item.price) %> <%= eco.currency.symbol %></span>
+          <button class="btn ghost sm" data-sys-action="economy" data-action="shop-remove" data-id="<%= item.id %>"><%- icon('trash', 12) %></button>
+        </div>
+      <% }); %>
+      <% if (!eco.shop.length) { %><div class="sys-empty"><%- t('eco.shop-empty') %></div><% } %>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:14px" data-sys-card="economy-shop">
+      <div class="sys-field" style="flex:1;min-width:130px"><label><%- t('eco.item-name') %></label><input class="input" data-skey="name"></div>
+      <div class="sys-field" style="max-width:86px"><label><%- t('eco.price') %></label><input class="input" type="number" min="1" data-skey="price" data-type="number"></div>
+      <div class="sys-field" style="max-width:86px"><label><%- t('eco.stock') %></label><input class="input" type="number" min="0" data-skey="stock" data-type="number" placeholder="∞"></div>
+      <div class="sys-field" style="flex:1;min-width:120px"><label><%- t('eco.role') %></label>
         <select class="input" data-skey="roleId">
           <option value=""><%- t('eco.no-role') %></option>
           <% roles.forEach(function (role) { %><option value="<%= role.id %>"><%= role.name %></option><% }); %>
         </select>
       </div>
-      <div class="field" style="max-width:160px">
+      <div class="sys-field" style="min-width:120px">
         <label>&nbsp;</label>
-        <button class="btn sm" style="width:100%;justify-content:center" data-sys-action="economy" data-action="shop-add"><%- icon('plus', 13) %> <%- t('eco.add-item') %></button>
+        <button class="sys-btn ghost" style="width:100%;justify-content:center" data-sys-action="economy" data-action="shop-add"><%- icon('plus', 13) %> <%- t('eco.add-item') %></button>
       </div>
     </div>
   </div>
 </div>
 
-<%- include('partials/foot') %>
+<%- include('partials/sys-foot') %>

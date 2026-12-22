@@ -11,7 +11,7 @@
         "minAccountAgeDays": 3,
         "stripRoles": true,
         "verified": 412,
-        "lastPanelAt": "2026-12-22T19:27:53.205Z"
+        "lastPanelAt": "2026-12-22T19:40:02.760Z"
       },
       "economy": {
         "enabled": true,
@@ -123,14 +123,14 @@
         "xp": 31,
         "level": 12,
         "streak": 62,
-        "lastDaily": "2026-12-22T13:27:53.205Z",
+        "lastDaily": "2026-12-22T13:40:02.760Z",
         "lastWork": null,
         "lastChat": null,
         "totalEarned": 36840,
         "totalSpent": 0,
         "messages": 2440,
         "verified": true,
-        "joinedAt": "2026-12-22T19:27:53.205Z",
+        "joinedAt": "2026-12-22T19:40:02.760Z",
         "inventory": []
       },
       "1000000000000000102": {
@@ -141,14 +141,14 @@
         "xp": 24,
         "level": 10,
         "streak": 48,
-        "lastDaily": "2026-12-22T13:27:53.205Z",
+        "lastDaily": "2026-12-22T13:40:02.760Z",
         "lastWork": null,
         "lastChat": null,
         "totalEarned": 25560,
         "totalSpent": 0,
         "messages": 1980,
         "verified": true,
-        "joinedAt": "2026-12-22T19:27:53.205Z",
+        "joinedAt": "2026-12-22T19:40:02.760Z",
         "inventory": []
       },
       "1000000000000000103": {
@@ -159,14 +159,14 @@
         "xp": 19,
         "level": 9,
         "streak": 51,
-        "lastDaily": "2026-12-22T13:27:53.205Z",
+        "lastDaily": "2026-12-22T13:40:02.760Z",
         "lastWork": null,
         "lastChat": null,
         "totalEarned": 19280,
         "totalSpent": 0,
         "messages": 1420,
         "verified": true,
-        "joinedAt": "2026-12-22T19:27:53.205Z",
+        "joinedAt": "2026-12-22T19:40:02.760Z",
         "inventory": []
       },
       "1000000000000000104": {
@@ -177,14 +177,14 @@
         "xp": 16,
         "level": 8,
         "streak": 33,
-        "lastDaily": "2026-12-22T13:27:53.205Z",
+        "lastDaily": "2026-12-22T13:40:02.760Z",
         "lastWork": null,
         "lastChat": null,
         "totalEarned": 16230,
         "totalSpent": 0,
         "messages": 1210,
         "verified": true,
-        "joinedAt": "2026-12-22T19:27:53.205Z",
+        "joinedAt": "2026-12-22T19:40:02.760Z",
         "inventory": []
       },
       "1000000000000000105": {
@@ -195,14 +195,14 @@
         "xp": 22,
         "level": 8,
         "streak": 41,
-        "lastDaily": "2026-12-22T13:27:53.205Z",
+        "lastDaily": "2026-12-22T13:40:02.760Z",
         "lastWork": null,
         "lastChat": null,
         "totalEarned": 15280,
         "totalSpent": 0,
         "messages": 1180,
         "verified": true,
-        "joinedAt": "2026-12-22T19:27:53.205Z",
+        "joinedAt": "2026-12-22T19:40:02.760Z",
         "inventory": []
       },
       "1000000000000000106": {
@@ -213,14 +213,14 @@
         "xp": 12,
         "level": 7,
         "streak": 27,
-        "lastDaily": "2026-12-22T13:27:53.205Z",
+        "lastDaily": "2026-12-22T13:40:02.760Z",
         "lastWork": null,
         "lastChat": null,
         "totalEarned": 11840,
         "totalSpent": 0,
         "messages": 890,
         "verified": true,
-        "joinedAt": "2026-12-22T19:27:53.205Z",
+        "joinedAt": "2026-12-22T19:40:02.760Z",
         "inventory": []
       },
       "1000000000000000107": {
@@ -231,14 +231,14 @@
         "xp": 9,
         "level": 6,
         "streak": 19,
-        "lastDaily": "2026-12-22T13:27:53.205Z",
+        "lastDaily": "2026-12-22T13:40:02.760Z",
         "lastWork": null,
         "lastChat": null,
         "totalEarned": 9620,
         "totalSpent": 0,
         "messages": 640,
         "verified": true,
-        "joinedAt": "2026-12-22T19:27:53.205Z",
+        "joinedAt": "2026-12-22T19:40:02.760Z",
         "inventory": []
       },
       "1000000000000000108": {
@@ -249,14 +249,14 @@
         "xp": 14,
         "level": 6,
         "streak": 22,
-        "lastDaily": "2026-12-22T13:27:53.205Z",
+        "lastDaily": "2026-12-22T13:40:02.760Z",
         "lastWork": null,
         "lastChat": null,
         "totalEarned": 7280,
         "totalSpent": 0,
         "messages": 520,
         "verified": true,
-        "joinedAt": "2026-12-22T19:27:53.205Z",
+        "joinedAt": "2026-12-22T19:40:02.760Z",
         "inventory": []
       },
       "1000000000000000109": {
@@ -267,14 +267,14 @@
         "xp": 7,
         "level": 5,
         "streak": 16,
-        "lastDaily": "2026-12-22T13:27:53.206Z",
+        "lastDaily": "2026-12-22T13:40:02.760Z",
         "lastWork": null,
         "lastChat": null,
         "totalEarned": 5740,
         "totalSpent": 0,
         "messages": 410,
         "verified": true,
-        "joinedAt": "2026-12-22T19:27:53.205Z",
+        "joinedAt": "2026-12-22T19:40:02.760Z",
         "inventory": []
       },
       "1000000000000000110": {
@@ -285,14 +285,14 @@
         "xp": 5,
         "level": 4,
         "streak": 12,
-        "lastDaily": "2026-12-22T13:27:53.206Z",
+        "lastDaily": "2026-12-22T13:40:02.760Z",
         "lastWork": null,
         "lastChat": null,
         "totalEarned": 3960,
         "totalSpent": 0,
         "messages": 260,
         "verified": true,
-        "joinedAt": "2026-12-22T19:27:53.206Z",
+        "joinedAt": "2026-12-22T19:40:02.760Z",
         "inventory": []
       },
       "1000000000000000111": {
@@ -303,14 +303,14 @@
         "xp": 4,
         "level": 3,
         "streak": 9,
-        "lastDaily": "2026-12-22T13:27:53.206Z",
+        "lastDaily": "2026-12-22T13:40:02.760Z",
         "lastWork": null,
         "lastChat": null,
         "totalEarned": 2480,
         "totalSpent": 0,
         "messages": 180,
         "verified": true,
-        "joinedAt": "2026-12-22T19:27:53.206Z",
+        "joinedAt": "2026-12-22T19:40:02.760Z",
         "inventory": []
       },
       "1000000000000000112": {
@@ -321,14 +321,14 @@
         "xp": 3,
         "level": 2,
         "streak": 6,
-        "lastDaily": "2026-12-22T13:27:53.206Z",
+        "lastDaily": "2026-12-22T13:40:02.760Z",
         "lastWork": null,
         "lastChat": null,
         "totalEarned": 1560,
         "totalSpent": 0,
         "messages": 90,
         "verified": true,
-        "joinedAt": "2026-12-22T19:27:53.206Z",
+        "joinedAt": "2026-12-22T19:40:02.760Z",
         "inventory": []
       }
     }
@@ -344,7 +344,7 @@
       "status": "open",
       "claimedBy": null,
       "claimedByTag": null,
-      "createdAt": "2026-12-22T17:03:53.206Z",
+      "createdAt": "2026-12-22T17:16:02.760Z",
       "closedAt": null,
       "closedByTag": null,
       "messages": 6,
@@ -360,7 +360,7 @@
       "status": "claimed",
       "claimedBy": "1000000000000000105",
       "claimedByTag": "sajjad",
-      "createdAt": "2026-12-22T18:21:53.206Z",
+      "createdAt": "2026-12-22T18:34:02.760Z",
       "closedAt": null,
       "closedByTag": null,
       "messages": 3,
@@ -376,8 +376,8 @@
       "status": "closed",
       "claimedBy": "1000000000000000105",
       "claimedByTag": "sajjad",
-      "createdAt": "2026-12-22T10:27:53.206Z",
-      "closedAt": "2026-12-22T11:57:53.206Z",
+      "createdAt": "2026-12-22T10:40:02.760Z",
+      "closedAt": "2026-12-22T12:10:02.760Z",
       "closedByTag": "sajjad",
       "messages": 14,
       "rating": 5
@@ -392,8 +392,8 @@
       "status": "closed",
       "claimedBy": null,
       "claimedByTag": null,
-      "createdAt": "2026-12-21T17:27:53.206Z",
-      "closedAt": "2026-12-21T18:27:53.206Z",
+      "createdAt": "2026-12-21T17:40:02.760Z",
+      "closedAt": "2026-12-21T18:40:02.760Z",
       "closedByTag": "mohamed",
       "messages": 5,
       "rating": 4
@@ -409,8 +409,8 @@
       "winners": 1,
       "hostId": "1000000000000000101",
       "hostTag": "mohamed",
-      "endsAt": "2026-12-22T22:27:53.206Z",
-      "createdAt": "2026-12-22T17:57:53.206Z",
+      "endsAt": "2026-12-22T22:40:02.760Z",
+      "createdAt": "2026-12-22T18:10:02.760Z",
       "status": "running",
       "entries": [
         "1000000000000000100",
@@ -510,8 +510,8 @@
       "winners": 3,
       "hostId": "1000000000000000105",
       "hostTag": "sajjad",
-      "endsAt": "2026-12-23T21:27:53.206Z",
-      "createdAt": "2026-12-22T15:27:53.206Z",
+      "endsAt": "2026-12-23T21:40:02.760Z",
+      "createdAt": "2026-12-22T15:40:02.760Z",
       "status": "running",
       "entries": [
         "1000000000000000200",
@@ -664,8 +664,8 @@
       "winners": 2,
       "hostId": "1000000000000000101",
       "hostTag": "mohamed",
-      "endsAt": "2026-12-21T23:27:53.206Z",
-      "createdAt": "2026-12-20T23:27:53.206Z",
+      "endsAt": "2026-12-21T23:40:02.760Z",
+      "createdAt": "2026-12-20T23:40:02.760Z",
       "status": "ended",
       "entries": [
         "1000000000000000300",
@@ -885,13 +885,13 @@
         "1000000000000000104",
         "1000000000000000109"
       ],
-      "endedAt": "2026-12-21T23:27:53.206Z"
+      "endedAt": "2026-12-21T23:40:02.760Z"
     }
   ],
   "voice": {
     "1180000000000000501": {
       "guildId": "1180000000000000001",
-      "createdAt": "2026-12-22T18:15:53.206Z",
+      "createdAt": "2026-12-22T18:28:02.760Z",
       "panelChannelId": "1180000000000000107",
       "channelId": "1180000000000000501",
       "ownerId": "1000000000000000103",
@@ -902,7 +902,7 @@
     },
     "1180000000000000502": {
       "guildId": "1180000000000000001",
-      "createdAt": "2026-12-22T18:15:53.206Z",
+      "createdAt": "2026-12-22T18:28:02.760Z",
       "panelChannelId": "1180000000000000107",
       "channelId": "1180000000000000502",
       "ownerId": "1000000000000000107",
@@ -913,7 +913,7 @@
     },
     "1180000000000000503": {
       "guildId": "1180000000000000001",
-      "createdAt": "2026-12-22T18:15:53.206Z",
+      "createdAt": "2026-12-22T18:28:02.760Z",
       "panelChannelId": "1180000000000000107",
       "channelId": "1180000000000000503",
       "ownerId": "1000000000000000108",
@@ -925,6 +925,6 @@
   },
   "warnings": {},
   "meta": {
-    "createdAt": "2026-12-22T19:27:53.202Z"
+    "createdAt": "2026-12-22T19:40:02.756Z"
   }
 }

@@ -847,5 +847,21 @@
   "music.now-sub": "What this server is playing",
   "music.nothing": "Nothing is playing.",
   "client.saved": "Saved",
-  "client.ended": "Ended"
+  "client.ended": "Ended",
+  "eco.shop-empty": "No items yet. Add the first one below.",
+  "music.commands": "Commands",
+  "music.commands-sub": "What members type in the server",
+  "music.c-play": "play a link or a search",
+  "music.c-queue": "what is lined up",
+  "music.c-skip": "next track",
+  "music.c-pause": "hold the music",
+  "music.c-stop": "stop and leave",
+  "music.c-resume": "keep playing",
+  "music.c-volume": "0 to 150 percent",
+  "music.c-loop": "off, track or queue",
+  "music.queue-empty-hint": "The queue is empty. Members add tracks with /music play.",
+  "eco.flow": "Money flow",
+  "eco.flow-sub": "Where the supply sits",
+  "eco.top-share": "held by the top earner",
+  "eco.active": "Active"
 }

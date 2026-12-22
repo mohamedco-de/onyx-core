@@ -44,10 +44,12 @@ async function main(): Promise<void> {
   page.on('pageerror', (error) => console.log('[pageerror]', error.message));
 
   const base = `http://localhost:${config.port}`;
+  const only = (process.env.SHOT_ONLY ?? '').split(',').map((v) => v.trim()).filter(Boolean);
   const shot = async (name: string, url: string, full = true): Promise<void> => {
+    if (only.length && !only.some((key) => name.includes(key))) return;
     await page.goto(`${base}${url}`, { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle').catch(() => undefined);
-    await page.waitForTimeout(1100);
+    await page.waitForTimeout(2600);
     await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: full });
     console.log('shot', name);
   };

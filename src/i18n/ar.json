@@ -847,5 +847,21 @@
   "music.now-sub": "شنو يشغّل هذا السيرفر",
   "music.nothing": "ما في شي شغال.",
   "client.saved": "انحفظ",
-  "client.ended": "انتهى"
+  "client.ended": "انتهى",
+  "eco.shop-empty": "ما في عناصر بعد. أضف أول واحد تحت.",
+  "music.commands": "الأوامر",
+  "music.commands-sub": "اللي يكتبه الأعضاء في السيرفر",
+  "music.c-play": "شغّل رابط أو بحث",
+  "music.c-queue": "شنو في القائمة",
+  "music.c-skip": "الأغنية الجاية",
+  "music.c-pause": "وقّف مؤقتاً",
+  "music.c-stop": "وقّف واطلع",
+  "music.c-resume": "كمّل",
+  "music.c-volume": "من ٠ إلى ١٥٠ بالمية",
+  "music.c-loop": "طفي، أغنية، أو قائمة",
+  "music.queue-empty-hint": "القائمة فاضية. الأعضاء يضيفون بـ /music play.",
+  "eco.flow": "حركة الفلوس",
+  "eco.flow-sub": "وين المعروض",
+  "eco.top-share": "عند أغنى عضو",
+  "eco.active": "نشيط"
 }

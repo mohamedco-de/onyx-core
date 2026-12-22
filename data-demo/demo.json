@@ -4,7 +4,7 @@
     "caseSeq": 1015,
     "eventSeq": 20,
     "adminSeq": 5,
-    "createdAt": "2026-12-22T19:27:53.201Z"
+    "createdAt": "2026-12-22T19:40:02.756Z"
   },
   "guilds": {
     "1180000000000000001": {
@@ -147,14 +147,14 @@
           "tag": "mohamed",
           "addedBy": "system",
           "note": "Owner",
-          "addedAt": "2026-12-22T19:27:53.203Z"
+          "addedAt": "2026-12-22T19:40:02.757Z"
         },
         {
           "userId": "603811477222719500",
           "tag": "sara.ops",
           "addedBy": "Mohamed",
           "note": "Ops lead, night shift",
-          "addedAt": "2026-12-22T19:27:53.203Z"
+          "addedAt": "2026-12-22T19:40:02.757Z"
         }
       ],
       "logChannelId": "1180000000000000912",
@@ -169,8 +169,8 @@
         "since": null
       },
       "lockdownSnapshot": null,
-      "createdAt": "2026-12-22T19:27:53.202Z",
-      "updatedAt": "2026-12-22T19:27:53.203Z"
+      "createdAt": "2026-12-22T19:40:02.757Z",
+      "updatedAt": "2026-12-22T19:40:02.757Z"
     },
     "1180000000000000002": {
       "id": "1180000000000000002",
@@ -319,8 +319,8 @@
         "since": null
       },
       "lockdownSnapshot": null,
-      "createdAt": "2026-12-22T19:27:53.202Z",
-      "updatedAt": "2026-12-22T19:27:53.202Z"
+      "createdAt": "2026-12-22T19:40:02.757Z",
+      "updatedAt": "2026-12-22T19:40:02.757Z"
     },
     "1180000000000000003": {
       "id": "1180000000000000003",
@@ -469,8 +469,8 @@
         "since": null
       },
       "lockdownSnapshot": null,
-      "createdAt": "2026-12-22T19:27:53.202Z",
-      "updatedAt": "2026-12-22T19:27:53.202Z"
+      "createdAt": "2026-12-22T19:40:02.757Z",
+      "updatedAt": "2026-12-22T19:40:02.757Z"
     }
   },
   "users": {},
@@ -507,7 +507,7 @@
           "value": "banned"
         }
       ],
-      "createdAt": "2026-12-22T18:15:53.203Z",
+      "createdAt": "2026-12-22T18:28:02.758Z",
       "resolvedAt": null
     },
     {
@@ -538,7 +538,7 @@
           "value": "timed out 10m"
         }
       ],
-      "createdAt": "2026-12-22T17:03:53.203Z",
+      "createdAt": "2026-12-22T17:16:02.758Z",
       "resolvedAt": null
     },
     {
@@ -565,8 +565,8 @@
           "value": "active"
         }
       ],
-      "createdAt": "2026-12-22T16:21:53.203Z",
-      "resolvedAt": "2026-12-22T16:43:53.203Z"
+      "createdAt": "2026-12-22T16:34:02.758Z",
+      "resolvedAt": "2026-12-22T16:56:02.758Z"
     },
     {
       "id": "C-1012",
@@ -596,7 +596,7 @@
           "value": "webhook deleted"
         }
       ],
-      "createdAt": "2026-12-22T14:51:53.203Z",
+      "createdAt": "2026-12-22T15:04:02.758Z",
       "resolvedAt": null
     },
     {
@@ -623,7 +623,7 @@
           "value": "message removed, timed out 10m"
         }
       ],
-      "createdAt": "2026-12-22T14:21:53.203Z",
+      "createdAt": "2026-12-22T14:34:02.758Z",
       "resolvedAt": null
     },
     {
@@ -654,7 +654,7 @@
           "value": "8 deleted"
         }
       ],
-      "createdAt": "2026-12-22T13:15:53.203Z",
+      "createdAt": "2026-12-22T13:28:02.758Z",
       "resolvedAt": null
     },
     {
@@ -681,8 +681,8 @@
           "value": "message deleted"
         }
       ],
-      "createdAt": "2026-12-22T12:09:53.203Z",
-      "resolvedAt": "2026-12-22T12:31:53.203Z"
+      "createdAt": "2026-12-22T12:22:02.758Z",
+      "resolvedAt": "2026-12-22T12:44:02.758Z"
     },
     {
       "id": "C-1008",
@@ -712,7 +712,7 @@
           "value": "timed out 30m"
         }
       ],
-      "createdAt": "2026-12-22T11:03:53.203Z",
+      "createdAt": "2026-12-22T11:16:02.758Z",
       "resolvedAt": null
     },
     {
@@ -739,8 +739,8 @@
           "value": "banned"
         }
       ],
-      "createdAt": "2026-12-22T09:39:53.203Z",
-      "resolvedAt": "2026-12-22T10:01:53.203Z"
+      "createdAt": "2026-12-22T09:52:02.758Z",
+      "resolvedAt": "2026-12-22T10:14:02.758Z"
     },
     {
       "id": "C-1006",
@@ -766,8 +766,8 @@
           "value": "kicked"
         }
       ],
-      "createdAt": "2026-12-22T08:09:53.203Z",
-      "resolvedAt": "2026-12-22T08:31:53.203Z"
+      "createdAt": "2026-12-22T08:22:02.758Z",
+      "resolvedAt": "2026-12-22T08:44:02.758Z"
     },
     {
       "id": "C-1005",
@@ -789,8 +789,8 @@
           "value": "claim-fast"
         }
       ],
-      "createdAt": "2026-12-22T06:21:53.203Z",
-      "resolvedAt": "2026-12-22T06:43:53.203Z"
+      "createdAt": "2026-12-22T06:34:02.758Z",
+      "resolvedAt": "2026-12-22T06:56:02.758Z"
     },
     {
       "id": "C-1004",
@@ -816,8 +816,8 @@
           "value": "active"
         }
       ],
-      "createdAt": "2026-12-22T03:51:53.203Z",
-      "resolvedAt": "2026-12-22T04:13:53.203Z"
+      "createdAt": "2026-12-22T04:04:02.757Z",
+      "resolvedAt": "2026-12-22T04:26:02.757Z"
     },
     {
       "id": "C-1003",
@@ -843,8 +843,8 @@
           "value": "message deleted"
         }
       ],
-      "createdAt": "2026-12-22T03:03:53.203Z",
-      "resolvedAt": "2026-12-22T03:25:53.203Z"
+      "createdAt": "2026-12-22T03:16:02.757Z",
+      "resolvedAt": "2026-12-22T03:38:02.757Z"
     },
     {
       "id": "C-1002",
@@ -866,8 +866,8 @@
           "value": "3 / 3"
         }
       ],
-      "createdAt": "2026-12-22T01:15:53.203Z",
-      "resolvedAt": "2026-12-22T01:37:53.203Z"
+      "createdAt": "2026-12-22T01:28:02.757Z",
+      "resolvedAt": "2026-12-22T01:50:02.757Z"
     },
     {
       "id": "C-1001",
@@ -893,15 +893,15 @@
           "value": "timed out 10m"
         }
       ],
-      "createdAt": "2026-12-21T21:57:53.203Z",
-      "resolvedAt": "2026-12-21T22:19:53.203Z"
+      "createdAt": "2026-12-21T22:10:02.757Z",
+      "resolvedAt": "2026-12-21T22:32:02.757Z"
     }
   ],
   "events": [
     {
       "id": 2,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T19:03:53.203Z",
+      "ts": "2026-12-22T19:16:02.758Z",
       "level": "info",
       "module": "system",
       "message": "Heartbeat — audit log listener healthy, 0 dropped events",
@@ -911,7 +911,7 @@
     {
       "id": 3,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T18:15:53.203Z",
+      "ts": "2026-12-22T18:28:02.758Z",
       "level": "critical",
       "module": "antinuke",
       "message": "Nuke pattern detected — vex.control banned, 2 bans rolled back",
@@ -921,7 +921,7 @@
     {
       "id": 4,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T17:03:53.203Z",
+      "ts": "2026-12-22T17:16:02.758Z",
       "level": "warn",
       "module": "antispam",
       "message": "Spam blocked — promo.nexus timed out 10m for invite spam",
@@ -931,7 +931,7 @@
     {
       "id": 5,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T16:21:53.203Z",
+      "ts": "2026-12-22T16:34:02.758Z",
       "level": "warn",
       "module": "antiraid",
       "message": "New account blocked — 1-day-old account kicked during raid mode",
@@ -941,7 +941,7 @@
     {
       "id": 6,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T14:51:53.203Z",
+      "ts": "2026-12-22T15:04:02.758Z",
       "level": "warn",
       "module": "webhookguard",
       "message": "Webhook deleted — \"alerts\" created outside the whitelist",
@@ -951,7 +951,7 @@
     {
       "id": 7,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T14:21:53.203Z",
+      "ts": "2026-12-22T14:34:02.758Z",
       "level": "critical",
       "module": "automod",
       "message": "Phishing link blocked — discord-gift.ru removed, member timed out",
@@ -961,7 +961,7 @@
     {
       "id": 8,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T13:33:53.203Z",
+      "ts": "2026-12-22T13:46:02.758Z",
       "level": "info",
       "module": "antiraid",
       "message": "Lockdown lifted — verification level restored to High",
@@ -971,7 +971,7 @@
     {
       "id": 9,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T13:15:53.203Z",
+      "ts": "2026-12-22T13:28:02.758Z",
       "level": "critical",
       "module": "antiraid",
       "message": "Raid detected — 10 joins in 30s, lockdown engaged",
@@ -981,7 +981,7 @@
     {
       "id": 10,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T12:09:53.203Z",
+      "ts": "2026-12-22T12:22:02.758Z",
       "level": "warn",
       "module": "automod",
       "message": "AutoMod blocked a message — 100% caps in #general",
@@ -991,7 +991,7 @@
     {
       "id": 11,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T11:03:53.203Z",
+      "ts": "2026-12-22T11:16:02.758Z",
       "level": "warn",
       "module": "massdelete",
       "message": "Mass deletion stopped — 14 messages purged in #general",
@@ -1001,7 +1001,7 @@
     {
       "id": 12,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T09:39:53.203Z",
+      "ts": "2026-12-22T09:52:02.758Z",
       "level": "warn",
       "module": "antinuke",
       "message": "Mass channel deletion — 4 channels deleted by vex.control",
@@ -1011,7 +1011,7 @@
     {
       "id": 13,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T08:09:53.203Z",
+      "ts": "2026-12-22T08:22:02.758Z",
       "level": "warn",
       "module": "botguard",
       "message": "Unauthorised bot removed — verify-helper kicked",
@@ -1021,7 +1021,7 @@
     {
       "id": 14,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T06:21:53.203Z",
+      "ts": "2026-12-22T06:34:02.758Z",
       "level": "info",
       "module": "automod",
       "message": "Invite link removed in #general",
@@ -1031,7 +1031,7 @@
     {
       "id": 15,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T03:51:53.203Z",
+      "ts": "2026-12-22T04:04:02.758Z",
       "level": "warn",
       "module": "antiraid",
       "message": "Raid join removed — 3 accounts from the same wave",
@@ -1041,7 +1041,7 @@
     {
       "id": 16,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T03:03:53.203Z",
+      "ts": "2026-12-22T03:16:02.758Z",
       "level": "info",
       "module": "automod",
       "message": "Emoji flood removed — 14 emojis in #media",
@@ -1051,7 +1051,7 @@
     {
       "id": 17,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T01:15:53.203Z",
+      "ts": "2026-12-22T01:28:02.758Z",
       "level": "info",
       "module": "antinuke",
       "message": "Whitelisted action spike — owner deleted 3 channels, no punishment",
@@ -1061,7 +1061,7 @@
     {
       "id": 18,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-22T00:03:53.203Z",
+      "ts": "2026-12-22T00:16:02.758Z",
       "level": "info",
       "module": "whitelist",
       "message": "sara.ops whitelisted by Mohamed",
@@ -1071,7 +1071,7 @@
     {
       "id": 19,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-21T21:57:53.203Z",
+      "ts": "2026-12-21T22:10:02.758Z",
       "level": "warn",
       "module": "antispam",
       "message": "Mention spam blocked — 14 mentions in one message",
@@ -1081,7 +1081,7 @@
     {
       "id": 20,
       "guildId": "1180000000000000001",
-      "ts": "2026-12-21T20:21:53.203Z",
+      "ts": "2026-12-21T20:34:02.758Z",
       "level": "info",
       "module": "system",
       "message": "Onyx Core deployed to Onyx Labs",
@@ -1092,7 +1092,7 @@
   "adminActions": [
     {
       "id": "A-5",
-      "ts": "2026-12-21T17:27:53.203Z",
+      "ts": "2026-12-21T17:40:02.758Z",
       "actorId": "100000000000000001",
       "actorTag": "Mohamed",
       "action": "disable-protection",
@@ -1101,7 +1101,7 @@
     },
     {
       "id": "A-4",
-      "ts": "2026-12-21T23:57:53.203Z",
+      "ts": "2026-12-22T00:10:02.758Z",
       "actorId": "100000000000000001",
       "actorTag": "Mohamed",
       "action": "enable-protection",
@@ -1110,7 +1110,7 @@
     },
     {
       "id": "A-3",
-      "ts": "2026-12-22T12:39:53.203Z",
+      "ts": "2026-12-22T12:52:02.758Z",
       "actorId": "100000000000000001",
       "actorTag": "Mohamed",
       "action": "restore-defaults",
@@ -1119,7 +1119,7 @@
     },
     {
       "id": "A-2",
-      "ts": "2026-12-22T17:21:53.203Z",
+      "ts": "2026-12-22T17:34:02.758Z",
       "actorId": "100000000000000001",
       "actorTag": "Mohamed",
       "action": "automod-sync",
