@@ -427,3 +427,67 @@ body {
 
 /* the top strip is sticky, so it needs an opaque background or content shows through on scroll */
 .pb-top { background: var(--pb-bg); }
+
+/* mobile wins over the desktop exact-match block above */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr) !important; }
+  .shell > .pb-side, .pb-side {
+    position: fixed !important;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 60;
+    width: 280px !important;
+    max-height: 100dvh;
+    transform: translateX(-102%);
+    transition: transform .2s ease;
+    box-shadow: 0 0 60px rgba(0,0,0,.55);
+    display: block !important;
+  }
+  [dir="rtl"] .pb-side { transform: translateX(102%); }
+  .pb-side.open { transform: translateX(0) !important; }
+  .pb-wrap { padding: 0 16px 40px !important; width: 100% !important; }
+  .pb-top { height: 64px !important; padding: 0 16px !important; margin: 0 0 18px !important; }
+  .pb-top .gicon { width: 48px !important; height: 48px !important; }
+  .pb-top h1 { font-size: 22px !important; }
+  .pb-card { padding: 20px !important; }
+  .pb-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .pb-row .pb-row-ctl { width: 100%; }
+  .pb-row .pb-row-ctl .pb-input, .pb-row .pb-row-ctl .pb-select { width: 100% !important; }
+  .pb-tabs { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+  .pb-tabs a, .pb-tabs button { padding: 0 18px; flex: 0 0 auto; }
+  .pb-crumb h1, .pb-crumb a { font-size: 22px !important; }
+  .pb-table { font-size: 14px; }
+  .pb-table th, .pb-table td { padding: 10px 12px; }
+}
+
+/* mobile top bar: one row, 64px, nothing wraps into the content */
+@media (max-width: 900px) {
+  .pb-top {
+    height: 64px !important;
+    min-height: 64px !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 0 12px !important;
+    margin: 0 0 12px !important;
+    position: sticky !important;
+    top: 0;
+  }
+  .pb-top .gicon { width: 40px !important; height: 40px !important; flex: 0 0 auto; }
+  .pb-top h1 { font-size: 18px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pb-top .cluster { gap: 6px !important; flex: 0 0 auto; }
+  .pb-top .langpick { font-size: 12px !important; }
+  .pb-top .menu-btn { order: -1; }
+  .pb-wrap { padding-top: 4px !important; }
+}
+
+/* mobile brand: the wordmark replaces the guild chip in the 64px bar */
+.pb-top-word { display: none; }
+@media (max-width: 900px) {
+  .pb-top-word { display: block; flex: 1 1 auto; text-align: center; font-size: 18px; font-weight: 600; letter-spacing: 3px; }
+  .pb-top-word b { font-weight: 600; }
+  .pb-top-word b span { font-weight: 400; opacity: .75; }
+  .pb-top .gicon, .pb-top h1 { display: none !important; }
+  .pb-top .menu-btn { flex: 0 0 auto; }
+  .pb-top .cluster { flex: 0 0 auto; }
+}

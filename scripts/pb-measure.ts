@@ -11,6 +11,8 @@ const GUILD = '1180000000000000001';
 const OUT = process.env.SHOT_DIR ?? '/downloads/onyx-nova';
 const PAGE_PATH = process.env.PB_PATH ?? `/app/${GUILD}`;
 const NAME = process.env.PB_NAME ?? 'pb-ours-dashboard';
+const VW = Number(process.env.PB_W ?? 1280);
+const VH = Number(process.env.PB_H ?? 720);
 
 async function main(): Promise<void> {
   const { default: config } = await import('../src/config');
@@ -29,7 +31,7 @@ async function main(): Promise<void> {
   await new Promise((r) => setTimeout(r, 800));
 
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage', '--force-color-profile=srgb'] });
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, colorScheme: 'dark', locale: 'en-GB' });
+  const context = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, colorScheme: 'dark', locale: 'en-GB', isMobile: VW < 600, hasTouch: VW < 600 });
   const page = await context.newPage();
   await page.goto(`http://localhost:${config.port}/language/en?next=${encodeURIComponent(PAGE_PATH)}`, { waitUntil: 'domcontentloaded' });
   await page.goto(`http://localhost:${config.port}${PAGE_PATH}`, { waitUntil: 'networkidle' });
