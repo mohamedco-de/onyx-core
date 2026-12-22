@@ -308,3 +308,58 @@ body {
 @media (max-width: 900px) {
   .pb-top .gicon .avatar, .pb-top .gicon .avatar.lg { width: 48px; height: 48px; font-size: 16px; }
 }
+
+/* ---- exact-match corrections measured against the live dashboard ---- */
+.shell > .pb-side, .pb-side {
+  position: sticky !important;
+  top: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #12131a !important;
+  box-shadow: none !important;
+  width: 280px !important;
+  padding: 22px 0 24px !important;
+  height: 100dvh;
+}
+.pb-top, .topbar.pb-top {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 26px 20px 0 !important;
+}
+.pb-top h1 {
+  font-family: Inter, Arial, Helvetica, sans-serif !important;
+  font-size: 26px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0 !important;
+  color: #fff !important;
+  text-transform: none !important;
+  margin: 0 !important;
+}
+.pb-wrap { padding: 0 20px 56px !important; }
+.pb-card { width: 934px; max-width: 100%; }
+.pb-body { max-width: 934px; }
+.pb-input, .pb-select { height: 44px !important; min-height: 44px !important; padding: 10px 14px !important; }
+.pb-select { padding-inline-end: 34px !important; }
+.pb-card h2.pb-h { font-size: 16px !important; letter-spacing: 1px !important; }
+
+/* icons and control geometry, matched to the reference */
+.pb-nav a.pb-item svg { width: 14px !important; height: 14px !important; }
+.pb-nav a.pb-item { gap: 14px !important; }
+.pb-nav a.pb-sub svg { width: 14px !important; height: 14px !important; }
+.pb-nav a.pb-sub { gap: 12px !important; }
+.pb-btn svg { width: 16px !important; height: 16px !important; }
+.pb-select {
+  background-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23BCC2D2' stroke-width='1.6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 14px center !important;
+  background-color: #1b1c26 !important;
+  border-color: #262838 !important;
+}
+[dir="rtl"] .pb-select { background-position: left 14px center !important; }
+.pb-input { background: #1b1c26 !important; border-color: #262838 !important; }
+/* the reference uses plain 16px labels inside cards; uppercase 12px is only for checkbox rows */
+.pb-card .pb-fields .pb-label { font-size: 16px !important; letter-spacing: 0 !important; text-transform: none !important; color: #fff !important; margin-bottom: 6px !important; }
