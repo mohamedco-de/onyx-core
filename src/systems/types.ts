@@ -154,6 +154,22 @@ export interface MusicConfig {
   maxQueue: number;
 }
 
+export interface AiConfig {
+  enabled: boolean;
+  /** AES-256-GCM ciphertext of the guild's own Gemini key; never the raw key */
+  keyCipher: string | null;
+  /** last four characters, so the dashboard can show which key is loaded */
+  keyHint: string | null;
+  /** the guild owner's key, the guild owner's quota */
+  model: string;
+  capabilities: { answer: boolean; moderation: boolean; welcome: boolean };
+  /** answers per day before the bot politely stops */
+  dailyLimit: number;
+  used: number;
+  usedDay: string;
+  lastCheck: { at: string; ok: boolean; note: string } | null;
+}
+
 export interface SystemsConfig {
   activation: ActivationConfig;
   economy: EconomyConfig;
@@ -161,6 +177,7 @@ export interface SystemsConfig {
   giveaways: GiveawayConfig;
   voice: VoiceConfig;
   music: MusicConfig;
+  ai: AiConfig;
 }
 
 export type SystemKey = keyof SystemsConfig;

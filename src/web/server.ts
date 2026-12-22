@@ -1,4 +1,6 @@
 import path from 'node:path';
+import { MODELS, testKey } from '../systems/ai';
+import { seal, open, hint } from '../systems/secret';
 import { securityHeaders, sameOriginGuard, rateLimit, pkcePair } from './security';
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
 import session from 'express-session';
@@ -687,6 +689,24 @@ export function createServer(deps: ServerDeps): express.Express {
     });
   });
 
+  app.get('/app/:guildId/ai', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { sys } = sysView(cfg.id);
+    const today = new Date().toISOString().slice(0, 10);
+    res.render('ai', {
+      title: 'AI',
+      active: 'ai',
+      stats,
+      cfg,
+      sys,
+      models: MODELS,
+      today,
+      keySet: Boolean(sys.ai.keyCipher),
+      keyHint: sys.ai.keyHint,
+      usedToday: sys.ai.usedDay === today ? sys.ai.used : 0,
+    });
+  });
+
   /* ------------------------------------------------------------------ admin */
 
   app.get('/admin', requireAuth, requireAdmin, (_req, res) => {
@@ -885,6 +905,47 @@ export function createServer(deps: ServerDeps): express.Express {
       await postPanel(channel as never, { client: bot!.client, store, systems, executor: bot!.executor }, store.getGuild(guildId)?.locale ?? 'en');
       res.json({ ok: true });
       return;
+    }
+
+    if (section === 'ai') {
+      const today = new Date().toISOString().slice(0, 10);
+      if (action === 'set-key') {
+        const raw = String(body.key ?? '').trim();
+        if (!/^AIza[0-9A-Za-z_-]{20,}$/.test(raw)) {
+          res.status(400).json({ error: 'That does not look like a Gemini API key. It starts with AIza.' });
+          return;
+        }
+        const check = await testKey(cfg.ai.model, raw);
+        systems.patchGuild(guildId, {
+          ai: {
+            keyCipher: seal(raw),
+            keyHint: hint(raw),
+            enabled: true,
+            lastCheck: { at: new Date().toISOString(), ok: check.ok, note: check.note },
+          },
+        } as never);
+        store.addEvent({ guildId, level: 'info', module: 'ai', message: `AI key ${check.ok ? 'saved and verified' : 'saved but not verified'} by ${req.session.user?.username ?? 'operator'}` });
+        res.json({ ok: true, verified: check.ok, note: check.note });
+        return;
+      }
+      if (action === 'test') {
+        const sealed = cfg.ai.keyCipher;
+        const key = sealed ? open(sealed) : null;
+        if (!key) {
+          res.status(409).json({ error: 'No key saved yet. Add one first.' });
+          return;
+        }
+        const check = await testKey(cfg.ai.model, key);
+        systems.patchGuild(guildId, { ai: { lastCheck: { at: new Date().toISOString(), ok: check.ok, note: check.note } } } as never);
+        res.json({ ok: true, verified: check.ok, note: check.note });
+        return;
+      }
+      if (action === 'clear-key') {
+        systems.patchGuild(guildId, { ai: { keyCipher: null, keyHint: null, enabled: false, used: 0, usedDay: today } } as never);
+        store.addEvent({ guildId, level: 'warn', module: 'ai', message: `AI key removed by ${req.session.user?.username ?? 'operator'}` });
+        res.json({ ok: true });
+        return;
+      }
     }
 
     if (section === 'tickets' && action === 'panel') {

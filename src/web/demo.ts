@@ -316,6 +316,18 @@ export const DEMO_ROLES: DemoRole[] = [
 export function seedSystems(systems: SystemsStore): void {
   const cfg = systems.getGuild(GUILD);
   systems.patchGuild(GUILD, {
+    ai: {
+      ...cfg.ai,
+      enabled: true,
+      keyCipher: null,
+      keyHint: null,
+      model: 'gemini-2.0-flash',
+      capabilities: { answer: true, moderation: false, welcome: false },
+      dailyLimit: 200,
+      used: 37,
+      usedDay: new Date().toISOString().slice(0, 10),
+      lastCheck: { at: new Date().toISOString(), ok: true, note: 'Key works.' },
+    },
     activation: {
       ...cfg.activation,
       enabled: true,

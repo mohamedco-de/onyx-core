@@ -65,6 +65,7 @@ async function main(): Promise<void> {
   await shot('p2-tickets', `/app/${GUILD}/tickets`);
   await shot('p2-giveaways', `/app/${GUILD}/giveaways`);
   await shot('p3-voice', `/app/${GUILD}/voice`);
+  await shot('p5-ai', `/app/${GUILD}/ai`);
   await shot('p4-music', `/app/${GUILD}/music`);
 
   await page.goto(`${base}/language/ar?next=%2Fapp%2F${GUILD}%2Feconomy`, { waitUntil: 'domcontentloaded' });

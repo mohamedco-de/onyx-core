@@ -1,0 +1,167 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<% const ai = sys.ai; %>
+
+<div class="nv-page">
+  <div>
+    <div class="eyebrow"><%- t('ai.title') %></div>
+    <h1><%- t('ai.hero') %></h1>
+    <p><%- t('ai.hero-sub') %></p>
+  </div>
+  <div class="actions">
+    <span class="pill"><span class="dot"></span><%- keySet ? t('ai.key-set') : t('ai.key-missing') %></span>
+    <button class="btn primary" data-sys-save="ai"><%- icon('check', 13) %> <%- t('ai.save') %></button>
+  </div>
+</div>
+
+<div class="nv-stats">
+  <div class="nv-stat">
+    <small><%- t('ai.key') %></small>
+    <b style="font-size:21px"><%= keySet ? (keyHint || '••••') : t('ai.none') %></b>
+    <span class="delta <%= ai.lastCheck && ai.lastCheck.ok ? '' : 'muted' %>">
+      <% if (!keySet) { %><%- t('ai.key-missing') %><% } else if (!ai.lastCheck) { %><%- t('ai.never-checked') %><% } else { %><%- ai.lastCheck.ok ? t('ai.verified') : t('ai.not-verified') %><% } %>
+    </span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('ai.model') %></small>
+    <b style="font-size:19px"><%= ai.model %></b>
+    <span class="delta muted"><%- t('ai.model-note') %></span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('ai.used-today') %></small>
+    <b data-count="<%= usedToday %>">0</b>
+    <span class="delta muted"><%- t('ai.used-note') %></span>
+  </div>
+  <div class="nv-stat">
+    <small><%- t('ai.limit') %></small>
+    <b data-count="<%= ai.dailyLimit %>">0</b>
+    <span class="delta muted"><%- t('ai.limit-note') %></span>
+  </div>
+</div>
+
+<div class="nv-grid">
+  <div>
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('key', 17) %></span>
+        <div><h2><%- t('ai.key-title') %></h2><div class="sub"><%- t('ai.key-sub') %></div></div>
+      </div>
+      <div data-sys-card="ai">
+        <div class="nv-fields" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+          <div class="nv-field" style="grid-column:1 / -1">
+            <label><%- t('ai.key-label') %></label>
+            <input class="input" type="password" id="aiKeyInput" autocomplete="off" spellcheck="false" placeholder="AIza...">
+          </div>
+          <div class="nv-field">
+            <label><%- t('ai.model') %></label>
+            <select class="input" data-skey="model">
+              <% models.forEach(function (model) { %><option value="<%= model %>" <%= ai.model === model ? 'selected' : '' %>><%= model %></option><% }); %>
+            </select>
+          </div>
+          <div class="nv-field">
+            <label><%- t('ai.limit') %></label>
+            <input class="input" type="number" min="0" max="10000" data-skey="dailyLimit" data-type="number" value="<%= ai.dailyLimit %>">
+          </div>
+        </div>
+        <div class="nv-actions" style="justify-content:flex-start">
+          <button class="btn primary" data-ai-action="set-key"><%- icon('check', 13) %> <%- t('ai.save-key') %></button>
+          <button class="btn" data-ai-action="test"><%- icon('bolt', 13) %> <%- t('ai.test-key') %></button>
+          <button class="btn ghost" data-ai-action="clear-key"><%- icon('trash', 13) %> <%- t('ai.remove-key') %></button>
+        </div>
+        <div class="notice" style="margin-top:14px"><%- t('ai.key-note') %></div>
+      </div>
+    </section>
+
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('bolt', 17) %></span>
+        <div><h2><%- t('ai.cap-title') %></h2><div class="sub"><%- t('ai.cap-sub') %></div></div>
+      </div>
+      <div data-sys-card="ai-cap">
+        <div class="nv-rows">
+          <% [['answer', t('ai.cap-answer'), t('ai.cap-answer-sub')], ['moderation', t('ai.cap-moderation'), t('ai.cap-moderation-sub')], ['welcome', t('ai.cap-welcome'), t('ai.cap-welcome-sub')]].forEach(function (row) { %>
+            <div class="nv-row">
+              <span class="who"><b><%= row[1] %></b><span><%= row[2] %></span></span>
+              <select class="input" style="max-width:110px" data-skey="capabilities.<%= row[0] %>" data-type="bool">
+                <option value="true" <%= ai.capabilities[row[0]] ? 'selected' : '' %>><%- t('ai.on') %></option>
+                <option value="false" <%= !ai.capabilities[row[0]] ? 'selected' : '' %>><%- t('ai.off') %></option>
+              </select>
+            </div>
+          <% }); %>
+        </div>
+        <div class="nv-actions"><button class="btn primary" data-sys-save="ai"><%- icon('check', 13) %> <%- t('ai.save') %></button></div>
+      </div>
+    </section>
+  </div>
+
+  <div>
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('pulse', 17) %></span>
+        <div><h2><%- t('ai.guard-title') %></h2><div class="sub"><%- t('ai.guard-sub') %></div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--nv-text-3);margin-bottom:8px">
+        <span><%- t('ai.used-today') %></span><span><%= usedToday %> / <%= ai.dailyLimit %></span>
+      </div>
+      <span style="display:block;height:6px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden">
+        <i style="display:block;height:100%;width:<%= ai.dailyLimit > 0 ? Math.min(100, Math.round((usedToday / ai.dailyLimit) * 100)) : 0 %>%;background:var(--accent,#2563eb)"></i>
+      </span>
+      <p style="font-size:12.5px;color:var(--nv-text-2);margin:14px 0 0;line-height:1.7"><%- t('ai.guard-note') %></p>
+    </section>
+
+    <section class="nv-card">
+      <div class="nv-card-head">
+        <span class="ico"><%- icon('shield', 17) %></span>
+        <div><h2><%- t('ai.how-title') %></h2><div class="sub"><%- t('ai.how-sub') %></div></div>
+      </div>
+      <div class="nv-rows">
+        <% [[1, t('ai.how-1'), t('ai.how-1-sub')], [2, t('ai.how-2'), t('ai.how-2-sub')], [3, t('ai.how-3'), t('ai.how-3-sub')]].forEach(function (step) { %>
+          <div class="nv-row">
+            <span class="rank"><%= step[0] %></span>
+            <span class="who"><b><%= step[1] %></b><span><%= step[2] %></span></span>
+          </div>
+        <% }); %>
+      </div>
+    </section>
+  </div>
+</div>
+
+
+<script>
+(() => {
+  const guildId = <%- JSON.stringify(guild.id) %>;
+  const toast = (message, bad) => {
+    const el = document.getElementById('toast');
+    if (!el) return alert(message);
+    el.textContent = message;
+    el.classList.toggle('bad', Boolean(bad));
+    el.classList.add('on');
+    setTimeout(() => el.classList.remove('on'), 4200);
+  };
+  const post = async (payload) => {
+    const res = await fetch(`/api/guilds/${guildId}/systems/action`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, data };
+  };
+  document.querySelectorAll('[data-ai-action]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const action = button.getAttribute('data-ai-action');
+      const input = document.getElementById('aiKeyInput');
+      const key = input && input.value ? input.value.trim() : '';
+      if (action === 'set-key' && !key) return toast('Paste a Gemini key first.', true);
+      if (action === 'clear-key' && !confirm('Remove the key and turn the AI off?')) return;
+      button.disabled = true;
+      const { ok, data } = await post({ section: 'ai', action, key });
+      button.disabled = false;
+      if (!ok) return toast(data.error || 'That did not work.', true);
+      toast(data.note || (action === 'clear-key' ? 'Key removed.' : 'Saved.'), data.verified === false);
+      if (ok && action !== 'test') setTimeout(() => location.reload(), 900);
+    });
+  });
+})();
+</script>
+
+<%- include('partials/foot') %>

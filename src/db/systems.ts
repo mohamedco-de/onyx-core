@@ -83,6 +83,17 @@ export function defaultSystems(): SystemsConfig {
       maxRoomsPerUser: 1,
     },
     music: { enabled: true, djRoleId: null, defaultVolume: 60, maxQueue: 100 },
+    ai: {
+      enabled: false,
+      keyCipher: null,
+      keyHint: null,
+      model: 'gemini-2.0-flash',
+      capabilities: { answer: true, moderation: false, welcome: false },
+      dailyLimit: 200,
+      used: 0,
+      usedDay: '',
+      lastCheck: null,
+    },
   };
 }
 
