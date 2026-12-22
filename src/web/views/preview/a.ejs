@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="<%= lang %>" dir="<%= dir %>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onyx — Economy (terminal)</title>
+<style>
+  :root {
+    --bg: #06080e; --panel: #0a0e18; --line: #1a2233; --line-2: #131a29;
+    --text: #d7dee9; --dim: #6f7d93; --accent: #3b82f6; --pos: #38d39f; --neg: #f2586b;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: 'Inter', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 12px; }
+  a { color: inherit; text-decoration: none; }
+  .top { display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 14px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #06080e; z-index: 5; }
+  .top img { width: 20px; height: 20px; }
+  .top .id { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; color: #93a3bb; }
+  .top .id b { color: #fff; }
+  .top .sep { width: 1px; height: 16px; background: var(--line); }
+  .top .dot { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px; color: var(--dim); }
+  .top .dot i { width: 6px; height: 6px; background: var(--pos); border-radius: 50%; }
+  .top .grow { flex: 1; }
+  .top .lang a { font-family: var(--mono); font-size: 10px; color: var(--dim); padding: 0 5px; }
+  .top .lang a.on { color: #fff; }
+
+  .layout { display: grid; grid-template-columns: 196px minmax(0, 1fr); min-height: calc(100vh - 44px); }
+  .rail { border-right: 1px solid var(--line); padding: 14px 0; }
+  .rail h4 { font-family: var(--mono); font-size: 9px; letter-spacing: .16em; color: #55637a; margin: 0 0 8px 14px; text-transform: uppercase; }
+  .rail a { display: flex; justify-content: space-between; padding: 6px 14px; font-size: 11.5px; color: #93a3bb; border-left: 2px solid transparent; }
+  .rail a:hover { background: #0c1220; color: #dbe4f3; }
+  .rail a.on { color: #fff; border-left-color: var(--accent); background: #0b1120; }
+  .rail a span { font-family: var(--mono); font-size: 10px; color: #55637a; }
+
+  main { padding: 0; }
+  .ticker { display: grid; grid-template-columns: repeat(6, 1fr); border-bottom: 1px solid var(--line); }
+  .tick { padding: 10px 14px; border-right: 1px solid var(--line-2); }
+  .tick:last-child { border-right: 0; }
+  .tick small { display: block; font-family: var(--mono); font-size: 9px; letter-spacing: .12em; color: #55637a; text-transform: uppercase; }
+  .tick b { display: block; font-family: var(--mono); font-size: 17px; margin-top: 4px; color: #fff; }
+  .tick b.pos { color: var(--pos); }
+  .tick em { font-style: normal; font-family: var(--mono); font-size: 10px; color: var(--dim); margin-left: 6px; }
+
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pane { border-right: 1px solid var(--line); }
+  .pane:last-child { border-right: 0; }
+  .pane-head { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; color: #7d8ba1; text-transform: uppercase; }
+  .pane-head b { color: #cfe0ff; font-weight: 500; }
+  .pane-head .spacer { flex: 1; }
+  .pane-head .tag { border: 1px solid #24406b; color: #8fbcff; padding: 1px 6px; font-size: 9px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-family: var(--mono); font-size: 9px; letter-spacing: .1em; color: #55637a; text-transform: uppercase; padding: 7px 14px; border-bottom: 1px solid var(--line-2); font-weight: 500; }
+  td { padding: 6px 14px; border-bottom: 1px solid var(--line-2); font-size: 11.5px; color: #b9c6d8; }
+  tr:hover td { background: #0a1020; }
+  td.n { font-family: var(--mono); text-align: right; font-size: 11px; color: #e6eefc; }
+  td.d { font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
+  td .in { width: 100%; background: #070b13; border: 1px solid var(--line); color: #dbe6f7; font-family: var(--mono); font-size: 11px; padding: 4px 6px; }
+  td .in:focus { outline: none; border-color: #2f5fa8; }
+  .rk { font-family: var(--mono); color: #55637a; width: 34px; }
+  .rk.top { color: var(--accent); }
+  .mini { display: inline-block; width: 56px; height: 10px; vertical-align: middle; }
+  .mini i { display: block; height: 100%; background: linear-gradient(90deg, #1d4ed8, #3b82f6); }
+  .foot { display: flex; gap: 14px; padding: 10px 14px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 10px; color: #55637a; }
+  .foot .grow { flex: 1; }
+  .btn { border: 1px solid #2a4a7a; background: #10233c; color: #cfe0ff; font-family: var(--mono); font-size: 10.5px; padding: 5px 10px; cursor: pointer; }
+  .btn:hover { background: #16304f; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .rail { display: none; }
+    .ticker { grid-template-columns: repeat(2, 1fr); }
+    .cols { grid-template-columns: 1fr; }
+    .pane { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+  <div class="top">
+    <img src="/static/img/mark-96.png" alt="">
+    <span class="id"><b>ONYX</b> / ECONOMY</span>
+    <span class="sep"></span>
+    <span class="dot"><i></i><%= guild.name %></span>
+    <span class="grow"></span>
+    <span class="dot">LIVE</span>
+    <span class="sep"></span>
+    <span class="lang"><a href="/language/ar?next=<%= encodeURIComponent(path) %>" class="<%= lang === 'ar' ? 'on' : '' %>">AR</a><a href="/language/en?next=<%= encodeURIComponent(path) %>" class="<%= lang === 'en' ? 'on' : '' %>">EN</a></span>
+  </div>
+
+  <div class="layout">
+    <nav class="rail">
+      <h4>Systems</h4>
+      <a href="#" class="on">Economy <span><%= economy.members %></span></a>
+      <a href="#">Activation <span><%= sys.activation.verified %></span></a>
+      <a href="#">Moderation</a>
+      <a href="#">Tickets</a>
+      <a href="#">Giveaways</a>
+      <a href="#">Voice</a>
+      <a href="#">Music</a>
+      <h4 style="margin-top:18px">Protection</h4>
+      <a href="/app/<%= guild.id %>">Overview</a>
+      <a href="/app/<%= guild.id %>/cases">Cases</a>
+    </nav>
+
+    <main>
+      <div class="ticker">
+        <div class="tick"><small>Total supply</small><b><%= economy.supply.toLocaleString('en-US') %></b></div>
+        <div class="tick"><small>Wallets</small><b><%= economy.members %></b></div>
+        <div class="tick"><small>Average</small><b><%= economy.average.toLocaleString('en-US') %></b></div>
+        <div class="tick"><small>Top holder</small><b class="pos"><%= economy.top ? (economy.top.balance + economy.top.bank).toLocaleString('en-US') : 0 %></b><em><%= economy.top ? economy.top.tag : '—' %></em></div>
+        <div class="tick"><small>Daily payout</small><b><%= eco.daily.amount %></b><em>+<%= eco.daily.streakStep %>/streak</em></div>
+        <div class="tick"><small>Shop items</small><b><%= eco.shop.length %></b><em><%= eco.currency.symbol %></em></div>
+      </div>
+
+      <div class="cols">
+        <section class="pane">
+          <div class="pane-head"><b>Currency parameters</b><span class="spacer"></span><span class="tag"><%= eco.enabled ? 'RUNNING' : 'PAUSED' %></span></div>
+          <table>
+            <tr><td>Name (EN)</td><td><input class="in" value="<%= eco.currency.name %>"></td></tr>
+            <tr><td>Name (AR)</td><td><input class="in" value="<%= eco.currency.nameAr %>"></td></tr>
+            <tr><td>Symbol</td><td><input class="in" value="<%= eco.currency.symbol %>" style="max-width:60px"></td></tr>
+            <tr><td>Daily reward</td><td><input class="in" value="<%= eco.daily.amount %>" style="max-width:80px"></td></tr>
+            <tr><td>Streak step</td><td><input class="in" value="<%= eco.daily.streakStep %>" style="max-width:80px"></td></tr>
+            <tr><td>Daily cooldown</td><td><input class="in" value="<%= eco.daily.hours %>" style="max-width:60px"> <span class="d">h</span></td></tr>
+            <tr><td>Work range</td><td><input class="in" value="<%= eco.work.min %>" style="max-width:60px"> <span class="d">—</span> <input class="in" value="<%= eco.work.max %>" style="max-width:60px"></td></tr>
+            <tr><td>Work cooldown</td><td><input class="in" value="<%= eco.work.minutes %>" style="max-width:60px"> <span class="d">min</span></td></tr>
+            <tr><td>Chat reward</td><td><input class="in" value="<%= eco.chat.max %>" style="max-width:60px"> <span class="d">/</span> <input class="in" value="<%= eco.chat.seconds %>" style="max-width:60px"> <span class="d">s</span></td></tr>
+            <tr><td>Voice rate</td><td><input class="in" value="<%= eco.voice.perMinute %>" style="max-width:60px"> <span class="d">/min</span></td></tr>
+            <tr><td>Transfer tax</td><td><input class="in" value="<%= eco.transfer.taxPercent %>" style="max-width:60px"> <span class="d">%</span></td></tr>
+            <tr><td>Start balance</td><td><input class="in" value="<%= eco.startBalance %>" style="max-width:80px"></td></tr>
+          </table>
+          <div class="foot"><span class="grow">onyx.economy / params</span><button class="btn primary">SAVE</button></div>
+        </section>
+
+        <section class="pane">
+          <div class="pane-head"><b>Holders</b><span class="spacer"></span><span class="tag"><%= profiles.length %> rows</span></div>
+          <table>
+            <thead><tr><th>#</th><th>Member</th><th>Lvl</th><th>Msgs</th><th style="text-align:right">Balance</th><th>Share</th></tr></thead>
+            <tbody>
+              <% const maxBal = Math.max(1, ...profiles.map(function (p) { return p.balance + p.bank; })); %>
+              <% profiles.forEach(function (p, i) { %>
+                <tr>
+                  <td class="rk <%= i === 0 ? 'top' : '' %>"><%= String(i + 1).padStart(2, '0') %></td>
+                  <td><%= p.tag || p.userId %></td>
+                  <td class="d"><%= p.level %></td>
+                  <td class="d"><%= p.messages %></td>
+                  <td class="n"><%= (p.balance + p.bank).toLocaleString('en-US') %></td>
+                  <td><span class="mini"><i style="width:<%= Math.round(((p.balance + p.bank) / maxBal) * 100) %>%"></i></span></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+          <div class="foot"><span class="grow">sorted by balance desc</span><span><%= eco.currency.symbol %> <%= eco.currency.name %></span></div>
+        </section>
+      </div>
+
+      <section class="pane">
+        <div class="pane-head"><b>Shop</b><span class="spacer"></span><span class="tag"><%= eco.shop.length %> SKU</span></div>
+        <table>
+          <thead><tr><th>ID</th><th>Item</th><th>Grant</th><th style="text-align:right">Price</th><th style="text-align:right">Stock</th><th style="text-align:right">Sold</th><th></th></tr></thead>
+          <tbody>
+            <% eco.shop.forEach(function (item) { %>
+              <tr>
+                <td class="d"><%= item.id %></td>
+                <td><%= item.name %> <span class="d">· <%= item.description %></span></td>
+                <td class="d"><%= item.roleId ? 'role' : '—' %></td>
+                <td class="n"><%= item.price.toLocaleString('en-US') %></td>
+                <td class="n"><%= item.stock === null ? '∞' : item.stock - item.sold %></td>
+                <td class="n"><%= item.sold %></td>
+                <td class="n"><button class="btn">DEL</button></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+        <div class="foot"><span class="grow">/economy shop add</span><button class="btn">+ NEW ITEM</button></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

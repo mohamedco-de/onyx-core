@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="<%= lang %>" dir="<%= dir %>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onyx — Economy</title>
+<style>
+  :root { --ink: #f2f4f8; --dim: #7b8494; --line: #23262e; --accent: #3b82f6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #08090c; color: var(--ink); font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 34px 90px; }
+
+  .masthead { display: flex; align-items: baseline; gap: 18px; padding: 26px 0 16px; border-bottom: 1px solid var(--line); }
+  .masthead .mark { font-family: 'Anton', sans-serif; font-size: 20px; letter-spacing: 0.22em; }
+  .masthead .mark span { color: var(--accent); }
+  .masthead .issue { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.18em; color: var(--dim); text-transform: uppercase; }
+  .masthead .grow { flex: 1; }
+  .masthead .lang { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.12em; color: var(--dim); }
+  .masthead .lang a.on { color: var(--ink); }
+
+  .lede { display: grid; grid-template-columns: 1.35fr 1fr; gap: 48px; padding: 46px 0 34px; border-bottom: 1px solid var(--line); align-items: end; }
+  .kicker { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.24em; color: var(--dim); text-transform: uppercase; }
+  .lede h1 { font-family: 'Anton', sans-serif; font-size: clamp(64px, 11vw, 148px); line-height: 0.86; letter-spacing: -0.02em; margin: 14px 0 0; }
+    .lede .right p { margin: 0 0 18px; font-size: 15px; line-height: 1.65; color: #b9c0cd; max-width: 34ch; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+  .facts dt { color: var(--dim); letter-spacing: 0.08em; text-transform: uppercase; }
+  .facts dd { margin: 0; text-align: right; color: #e6eaf2; }
+
+  .section { padding: 34px 0 6px; border-bottom: 1px solid var(--line); }
+  .section:last-of-type { border-bottom: 0; }
+  .section-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 22px; }
+  .section-head .no { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); letter-spacing: 0.1em; }
+  .section-head h2 { font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+  .section-head .note { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; margin-left: auto; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 46px; }
+  .params { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
+  .p { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid #191c23; }
+  .p label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+  .p input { width: 108px; text-align: right; background: transparent; border: 0; border-bottom: 1px solid #2b3040; color: var(--ink); font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 3px 0; }
+  .p input:focus { outline: none; border-bottom-color: var(--accent); }
+
+  ol.board { list-style: none; margin: 0; padding: 0; counter-reset: rank; }
+  ol.board li { counter-increment: rank; display: grid; grid-template-columns: 46px 1fr auto auto; align-items: baseline; gap: 16px; padding: 11px 0; border-bottom: 1px solid #191c23; }
+  ol.board li::before { content: counter(rank, decimal-leading-zero); font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--dim); }
+  ol.board li:first-child::before { color: var(--accent); }
+  ol.board .who { font-size: 14px; letter-spacing: -0.005em; }
+  ol.board .lvl { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--dim); }
+  ol.board .amt { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th { text-align: left; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); padding: 0 0 10px; border-bottom: 1px solid var(--line); font-weight: 400; }
+  tbody td { padding: 12px 0; border-bottom: 1px solid #191c23; font-size: 13px; vertical-align: baseline; }
+  tbody td.mono { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #c9d2e2; text-align: right; }
+  tbody td.dim { color: var(--dim); font-size: 11.5px; }
+  .plus { border: 1px solid var(--line); background: transparent; color: var(--ink); font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.12em; padding: 9px 14px; cursor: pointer; }
+  .plus:hover { border-color: var(--accent); color: #fff; }
+
+  .colophon { display: flex; gap: 20px; padding-top: 24px; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
+  .colophon .grow { flex: 1; }
+
+  @media (max-width: 900px) {
+    .wrap { padding: 0 20px 60px; }
+    .lede { grid-template-columns: 1fr; gap: 26px; padding: 30px 0 24px; }
+    .two { grid-template-columns: 1fr; gap: 30px; }
+    .params { grid-template-columns: 1fr; }
+    .masthead .issue { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="masthead">
+      <span class="mark">ONYX<span>·</span>CORE</span>
+      <span class="issue">Economy / <%= guild.name %></span>
+      <span class="grow"></span>
+      <span class="lang"><a href="/language/ar?next=<%= encodeURIComponent(path) %>" class="<%= lang === 'ar' ? 'on' : '' %>">AR</a> · <a href="/language/en?next=<%= encodeURIComponent(path) %>" class="<%= lang === 'en' ? 'on' : '' %>">EN</a></span>
+    </div>
+
+    <div class="lede">
+      <div>
+        <div class="kicker">Currency in circulation</div>
+        <h1><%= economy.supply.toLocaleString('en-US') %></h1>
+        <div style="height:3px;width:96px;background:var(--accent);margin-top:14px"></div>
+      </div>
+      <div class="right">
+        <p><%= eco.currency.name %> is the only money this server mints. Members earn it by talking, sitting in voice, working and claiming the daily.</p>
+        <dl class="facts">
+          <dt>Wallets</dt><dd><%= economy.members %></dd>
+          <dt>Average</dt><dd><%= economy.average.toLocaleString('en-US') %></dd>
+          <dt>Top holder</dt><dd><%= economy.top ? economy.top.tag : '—' %></dd>
+          <dt>Their share</dt><dd><%= economy.supply && economy.top ? Math.round(((economy.top.balance + economy.top.bank) / economy.supply) * 100) : 0 %>%</dd>
+          <dt>State</dt><dd><%= eco.enabled ? 'running' : 'paused' %></dd>
+        </dl>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="section-head"><span class="no">01</span><h2>Parameters</h2><span class="note">Applies to every member</span></div>
+      <div class="two">
+        <div class="params">
+          <div class="p"><label>Name</label><input value="<%= eco.currency.name %>"></div>
+          <div class="p"><label>Symbol</label><input value="<%= eco.currency.symbol %>"></div>
+          <div class="p"><label>Daily</label><input value="<%= eco.daily.amount %>"></div>
+          <div class="p"><label>Streak step</label><input value="<%= eco.daily.streakStep %>"></div>
+          <div class="p"><label>Cooldown</label><input value="<%= eco.daily.hours %> h"></div>
+          <div class="p"><label>Work</label><input value="<%= eco.work.min %>–<%= eco.work.max %>"></div>
+        </div>
+        <div class="params">
+          <div class="p"><label>Work cooldown</label><input value="<%= eco.work.minutes %> m"></div>
+          <div class="p"><label>Chat</label><input value="<%= eco.chat.max %> / <%= eco.chat.seconds %>s"></div>
+          <div class="p"><label>Voice</label><input value="<%= eco.voice.perMinute %> / min"></div>
+          <div class="p"><label>Transfer tax</label><input value="<%= eco.transfer.taxPercent %>%"></div>
+          <div class="p"><label>Start balance</label><input value="<%= eco.startBalance %>"></div>
+          <div class="p"><label>Minimum transfer</label><input value="<%= eco.transfer.min %>"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><span class="no">02</span><h2>The board</h2><span class="note">Ten wallets, richest first</span></div>
+      <div class="two">
+        <ol class="board">
+          <% profiles.slice(0, 10).forEach(function (p) { %>
+            <li>
+              <span class="who"><%= p.tag || p.userId %></span>
+              <span class="lvl">lvl <%= p.level %></span>
+              <span class="amt"><%= (p.balance + p.bank).toLocaleString('en-US') %> <%= eco.currency.symbol %></span>
+            </li>
+          <% }); %>
+        </ol>
+        <div>
+          <table>
+            <thead><tr><th>Shop item</th><th>Grant</th><th style="text-align:right">Price</th></tr></thead>
+            <tbody>
+              <% eco.shop.forEach(function (item) { %>
+                <tr>
+                  <td><%= item.name %><br><span class="dim"><%= item.description %></span></td>
+                  <td class="dim"><%= item.roleId ? 'role' : '—' %></td>
+                  <td class="mono"><%= item.price.toLocaleString('en-US') %></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+          <div style="margin-top:18px"><button class="plus">+ NEW ITEM</button></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="colophon">
+      <span>Onyx Core</span>
+      <span><%= guild.name %></span>
+      <span class="grow"></span>
+      <span><%= new Date().toISOString().slice(0, 10) %></span>
+    </div>
+  </div>
+</body>
+</html>

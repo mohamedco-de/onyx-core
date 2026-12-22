@@ -1,4 +1,4 @@
-<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<%- include('partials/sys-start', { title: title, active: active, guild: guild }) %>
 <%
   const cmds = [
     ['/mod ban', t('mod.ban'), 'BanMembers'],
@@ -15,65 +15,77 @@
     ['/mod nick', t('mod.nick'), 'ManageNicknames'],
     ['/mod unban', t('mod.unban'), 'BanMembers'],
     ['/say', t('mod.say'), 'ManageMessages'],
-    ['/announce', t('mod.announce'), 'ManageServer'],
+    ['/announce', t('mod.announce'), 'ManageServer']
   ];
 %>
 
-<section class="hero reveal">
-  <i class="hero-orb"></i>
-  <i class="hero-ring"></i>
-  <div class="hero-in">
-    <div class="date"><span class="dot"></span><%- t('mod.title') %></div>
-    <h2><%- t('mod.hero') %></h2>
-    <p><%- t('mod.hero-sub') %></p>
+<section class="sys-stage">
+  <i class="stage-orb" data-depth="1.6" aria-hidden="true"></i>
+  <i class="stage-ring" data-depth="2.6" aria-hidden="true"></i>
+  <div class="stage-copy" data-depth="0.7">
+    <span class="stage-kicker"><span class="pip"></span><%- t('mod.title') %></span>
+    <h1 class="stage-title"><%- t('mod.stage-title') %></h1>
+    <p class="stage-sub"><%- t('mod.hero-sub') %></p>
   </div>
-  <div class="hero-actions">
-    <a class="btn primary" href="/app/<%= guild.id %>/cases"><%- icon('cases', 13) %> <%- t('mod.open-cases') %></a>
-  </div>
-  <div class="hero-strip">
-    <div class="hcell"><small><%- t('mod.actions') %></small><b data-count="<%= modCases.length %>">0</b></div>
-    <div class="hcell"><small><%- t('mod.log-channel') %></small><b style="font-size:13px"><%= logChannel ? '#' + logChannel : t('mod.not-set') %></b></div>
-    <div class="hcell"><small><%- t('mod.commands') %></small><b><%= cmds.length %></b></div>
-    <div class="hcell"><small><%- t('mod.automod') %></small><b style="font-size:14px"><%= stats.blocked %> <%- t('mod.blocked') %></b></div>
+  <div class="stage-tiles" data-depth="1.1">
+    <div class="stage-tile"><small><%- t('mod.commands') %></small><b data-count="<%= cmds.length %>">0</b></div>
+    <div class="stage-tile"><small><%- t('mod.actions') %></small><b data-count="<%= modCases.length %>">0</b></div>
+    <div class="stage-tile"><small><%- t('mod.blocked') %></small><b data-count="<%= stats.blocked %>">0</b></div>
   </div>
 </section>
 
-<div class="grid split">
-  <div class="card reveal" style="--i:2">
-    <div class="card-head"><h2><%- t('mod.command-list') %></h2><span class="sub"><%- t('mod.command-list-sub') %></span></div>
-    <div class="card-body" style="padding-top:2px">
+<div class="bento">
+  <div class="tile-card b-7 rv">
+    <div class="tile-head">
+      <span class="tile-ico"><%- icon('bolt', 17) %></span>
+      <h2><%- t('mod.command-list') %></h2>
+      <span class="sub"><%- t('mod.command-list-sub') %></span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 18px">
       <% cmds.forEach(function (row) { %>
-        <div class="mod-row">
-          <span class="mod-ico"><%- icon('bolt') %></span>
-          <span class="info">
-            <span class="title"><code style="font-family:var(--fm);font-size:12px;color:var(--blue-bright)"><%= row[0] %></code></span>
-            <span class="desc"><%= row[1] %></span>
-          </span>
-          <span class="tag off"><%= row[2] %></span>
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(120,150,235,.10)">
+          <code style="font-family:var(--fm);font-size:11px;color:#9ec1ff;white-space:nowrap;min-width:112px"><%= row[0] %></code>
+          <span style="flex:1;font-size:11px;color:#8494bd;line-height:1.5"><%= row[1] %></span>
+          <span class="sys-tag off" style="font-size:9px"><%= row[2] %></span>
         </div>
       <% }); %>
     </div>
   </div>
 
-  <div class="card reveal" style="--i:3">
-    <div class="card-head"><h2><%- t('mod.recent') %></h2><span class="sub"><%- t('mod.recent-sub') %></span></div>
-    <div class="card-body" style="padding-top:2px">
+  <div style="display:flex;flex-direction:column;gap:16px;grid-column:span 5" class="b-5">
+    <div class="tile-card rv">
+      <div class="tile-head">
+        <span class="tile-ico"><%- icon('cases', 17) %></span>
+        <h2><%- t('mod.recent') %></h2>
+        <span class="spacer"></span>
+        <a class="sys-tag" href="/app/<%= guild.id %>/cases" data-nav><%- t('mod.open-cases') %></a>
+      </div>
       <% if (!modCases.length) { %>
-        <div class="empty"><%- t('mod.none') %></div>
+        <div class="sys-empty"><%- t('mod.none') %></div>
       <% } else { %>
-        <% modCases.forEach(function (record) { %>
-          <div class="mod-row">
-            <span class="mod-ico"><%- icon('shield') %></span>
-            <span class="info">
-              <span class="title"><%= record.title %> <span class="tag off"><%= record.id %></span></span>
-              <span class="desc"><%= record.detail %> · <%= ago(record.createdAt) %></span>
-            </span>
-            <span class="tag"><%= record.action %></span>
-          </div>
-        <% }); %>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <% modCases.slice(0, 8).forEach(function (record) { %>
+            <div class="sys-item">
+              <span class="t"><b><%= record.title %></b><span><%= record.detail %> · <%= ago(record.createdAt) %></span></span>
+              <span class="sys-tag off"><%= record.action %></span>
+            </div>
+          <% }); %>
+        </div>
       <% } %>
+    </div>
+
+    <div class="tile-card rv">
+      <div class="tile-head">
+        <span class="tile-ico"><%- icon('pulse', 17) %></span>
+        <h2><%- t('mod.log') %></h2>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:12px;color:#9aa8cf">
+        <span class="sys-tag <%= logChannel ? '' : 'off' %>"><%= logChannel ? '#' + logChannel : t('mod.not-set') %></span>
+        <span style="flex:1"></span>
+        <a class="sys-btn ghost" style="padding:7px 13px" href="/app/<%= guild.id %>/settings" data-nav><%- icon('settings', 13) %> <%- t('mod.change') %></a>
+      </div>
     </div>
   </div>
 </div>
 
-<%- include('partials/foot') %>
+<%- include('partials/sys-foot') %>

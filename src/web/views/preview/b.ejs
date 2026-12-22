@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="<%= lang %>" dir="<%= dir %>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onyx — Economy</title>
+<style>
+  :root { --ink: #0f172a; --muted: #64748b; --line: #e6ebf3; --accent: #2563eb; --soft: #eef2fb; --bg: #f6f8fc; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  .page { max-width: 1120px; margin: 0 auto; padding: 26px 28px 80px; }
+  header { display: flex; align-items: center; gap: 12px; }
+  header img { width: 30px; height: 30px; border-radius: 9px; }
+  header .brand { font-weight: 650; letter-spacing: -0.01em; font-size: 15px; }
+  header .brand span { color: var(--muted); font-weight: 500; }
+  header .grow { flex: 1; }
+  header .guild { font-size: 13px; color: var(--muted); }
+  header .lang { font-size: 12px; color: var(--muted); }
+  header .lang a { padding: 0 4px; }
+  header .lang a.on { color: var(--ink); font-weight: 600; }
+  header .ava { width: 32px; height: 32px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--accent); }
+
+  .hero { padding: 54px 0 34px; }
+  .hero .eyebrow { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .hero h1 { font-size: 76px; line-height: 1; letter-spacing: -0.035em; font-weight: 680; margin: 10px 0 0; }
+  .hero h1 small { font-size: 26px; font-weight: 550; color: var(--muted); letter-spacing: -0.01em; margin-left: 10px; }
+  .hero p { margin: 14px 0 0; font-size: 15px; color: var(--muted); }
+  .pills { display: flex; gap: 10px; margin-top: 26px; flex-wrap: wrap; }
+  .pill { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; min-width: 132px; }
+  .pill small { display: block; font-size: 11.5px; color: var(--muted); }
+  .pill b { display: block; font-size: 19px; font-weight: 620; margin-top: 3px; letter-spacing: -0.01em; }
+
+  .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-top: 8px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 24px; box-shadow: 0 18px 40px -34px rgba(15, 23, 42, 0.5); }
+  .card h2 { font-size: 15px; font-weight: 620; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .card .sub { font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  .f label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
+  .f input, .f select { width: 100%; border: 1px solid var(--line); background: #fbfcfe; border-radius: 12px; padding: 11px 13px; font-size: 13.5px; color: var(--ink); font-family: inherit; }
+  .f input:focus, .f select:focus { outline: none; border-color: #b9cdf5; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.10); background: #fff; }
+  .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+  .btn { border: 0; border-radius: 12px; padding: 11px 18px; font-size: 13px; font-weight: 600; cursor: pointer; background: var(--soft); color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #1d4ed8; }
+
+  .rows { display: flex; flex-direction: column; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row .n { width: 18px; font-size: 12px; color: var(--muted); }
+  .row .who { flex: 1; min-width: 0; }
+  .row .who b { display: block; font-size: 13.5px; font-weight: 570; }
+  .row .who .bar { height: 4px; border-radius: 4px; background: var(--soft); margin-top: 7px; overflow: hidden; }
+  .row .who .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+  .row .amt { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .row .amt span { color: var(--muted); font-weight: 500; }
+
+  .shop { margin-top: 18px; }
+  .item { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .item:last-of-type { border-bottom: 0; }
+  .item .dot { width: 34px; height: 34px; border-radius: 11px; background: var(--soft); display: grid; place-items: center; color: var(--accent); font-size: 13px; font-weight: 700; }
+  .item .t { flex: 1; min-width: 0; }
+  .item .t b { display: block; font-size: 13.5px; font-weight: 570; }
+  .item .t span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .item .price { font-size: 13px; font-weight: 620; font-variant-numeric: tabular-nums; }
+  .item .del { border: 0; background: transparent; color: #cbd5e1; font-size: 15px; cursor: pointer; }
+  .add { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .add input, .add select { border: 1px solid var(--line); background: #fbfcfe; border-radius: 12px; padding: 10px 12px; font-size: 13px; font-family: inherit; }
+
+  @media (max-width: 900px) {
+    .page { padding: 18px 18px 60px; }
+    .hero { padding: 34px 0 24px; }
+    .hero h1 { font-size: 52px; }
+    .hero h1 small { font-size: 18px; display: block; margin: 8px 0 0; }
+    .grid { grid-template-columns: 1fr; }
+    .fields { grid-template-columns: 1fr; }
+    header .guild { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <img src="/static/img/mark-96.png" alt="">
+      <span class="brand">Onyx <span>Systems</span></span>
+      <span class="grow"></span>
+      <span class="guild"><%= guild.name %></span>
+      <span class="lang"><a href="/language/ar?next=<%= encodeURIComponent(path) %>" class="<%= lang === 'ar' ? 'on' : '' %>">AR</a><a href="/language/en?next=<%= encodeURIComponent(path) %>" class="<%= lang === 'en' ? 'on' : '' %>">EN</a></span>
+      <span class="ava">MO</span>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">Economy · <%= eco.currency.name %></div>
+      <h1><%= economy.supply.toLocaleString('en-US') %><small><%= eco.currency.symbol %> in circulation</small></h1>
+      <p><%= economy.members %> wallets, <%= economy.average.toLocaleString('en-US') %> on average. Daily pays <%= eco.daily.amount %>, work pays <%= eco.work.min %>–<%= eco.work.max %>.</p>
+      <div class="pills">
+        <div class="pill"><small>Top holder</small><b><%= economy.top ? economy.top.tag : '—' %></b></div>
+        <div class="pill"><small>Their balance</small><b><%= economy.top ? (economy.top.balance + economy.top.bank).toLocaleString('en-US') : 0 %></b></div>
+        <div class="pill"><small>Shop items</small><b><%= eco.shop.length %></b></div>
+        <div class="pill"><small>Status</small><b style="color:<%= eco.enabled ? '#16a34a' : '#94a3b8' %>"><%= eco.enabled ? 'Running' : 'Paused' %></b></div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Currency</h2>
+        <div class="sub">How members earn and move it.</div>
+        <div class="fields">
+          <div class="f"><label>Name</label><input value="<%= eco.currency.name %>"></div>
+          <div class="f"><label>Name (Arabic)</label><input value="<%= eco.currency.nameAr %>"></div>
+          <div class="f"><label>Daily reward</label><input value="<%= eco.daily.amount %>"></div>
+          <div class="f"><label>Streak bonus</label><input value="<%= eco.daily.streakStep %>"></div>
+          <div class="f"><label>Work pays</label><input value="<%= eco.work.min %> – <%= eco.work.max %>"></div>
+          <div class="f"><label>Chat reward</label><input value="<%= eco.chat.max %> every <%= eco.chat.seconds %>s"></div>
+          <div class="f"><label>Voice per minute</label><input value="<%= eco.voice.perMinute %>"></div>
+          <div class="f"><label>Transfer tax</label><input value="<%= eco.transfer.taxPercent %>%"></div>
+        </div>
+        <div class="actions">
+          <button class="btn">Reset</button>
+          <button class="btn primary">Save changes</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Top members</h2>
+        <div class="sub">Ranked by wallet balance.</div>
+        <div class="rows">
+          <% const maxBal = Math.max(1, ...profiles.map(function (p) { return p.balance + p.bank; })); %>
+          <% profiles.slice(0, 8).forEach(function (p, i) { %>
+            <div class="row">
+              <span class="n"><%= i + 1 %></span>
+              <span class="who">
+                <b><%= p.tag || p.userId %></b>
+                <span class="bar"><i style="width:<%= Math.round(((p.balance + p.bank) / maxBal) * 100) %>%"></i></span>
+              </span>
+              <span class="amt"><%= (p.balance + p.bank).toLocaleString('en-US') %> <span><%= eco.currency.symbol %></span></span>
+            </div>
+          <% }); %>
+        </div>
+      </section>
+    </div>
+
+    <section class="card shop">
+      <h2>Shop</h2>
+      <div class="sub">What members can buy with their balance.</div>
+      <% eco.shop.forEach(function (item) { %>
+        <div class="item">
+          <span class="dot"><%= item.name.slice(0, 1) %></span>
+          <span class="t"><b><%= item.name %></b><span><%= item.description %></span></span>
+          <span class="price"><%= item.price.toLocaleString('en-US') %> <%= eco.currency.symbol %></span>
+          <button class="del">×</button>
+        </div>
+      <% }); %>
+      <div class="add">
+        <input placeholder="Item name" style="flex:1;min-width:140px">
+        <input placeholder="Price" style="width:110px">
+        <input placeholder="Stock" style="width:100px">
+        <select style="min-width:140px"><option>No role</option></select>
+        <button class="btn primary">Add item</button>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

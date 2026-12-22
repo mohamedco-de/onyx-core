@@ -863,5 +863,10 @@
   "eco.flow": "حركة الفلوس",
   "eco.flow-sub": "وين المعروض",
   "eco.top-share": "عند أغنى عضو",
-  "eco.active": "نشيط"
+  "eco.active": "نشيط",
+  "activation.stage-title": "باب واحد للدخول",
+  "activation.panel": "البانل",
+  "mod.stage-title": "لوحة الإدارة",
+  "mod.log": "سجل الحالات",
+  "mod.change": "غيّر"
 }

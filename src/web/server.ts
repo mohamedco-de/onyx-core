@@ -487,6 +487,33 @@ export function createServer(deps: ServerDeps): express.Express {
     res.render('settings', { title: 'Settings', active: 'settings', stats, cfg });
   });
 
+  /* ------------------------------------------------------- design previews */
+
+  app.get('/preview/:design/economy', requireAuth, (req, res) => {
+    const design = String(req.params.design);
+    if (!['a', 'b', 'c'].includes(design)) {
+      res.status(404).end();
+      return;
+    }
+    const guildId = String(req.query.guild ?? store.listGuilds()[0]?.id ?? '');
+    const cfg = store.getGuild(guildId) ?? store.guildDefaults(guildId, { name: 'Onyx Labs' });
+    const sys = systems.getGuild(guildId);
+    const economy = systems.economyTotals(guildId);
+    const profiles = systems
+      .listProfiles(guildId)
+      .sort((a, b) => b.balance + b.bank - (a.balance + a.bank))
+      .slice(0, 10);
+    res.render(`preview/${design}`, {
+      title: 'Economy',
+      guild: cfg,
+      sys,
+      eco: sys.economy,
+      economy,
+      profiles,
+      path: req.path,
+    });
+  });
+
   /* ---------------------------------------------------------------- systems */
 
   const sysView = (guildId: string): { sys: ReturnType<SystemsStore['getGuild']>; economy: ReturnType<SystemsStore['economyTotals']> } => ({
