@@ -1,0 +1,58 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<%
+  const lang = (typeof locale !== 'undefined' ? locale : 'en') === 'ar' ? 'ar' : 'en';
+  const L = (v) => (v && v[lang]) || (v && v.en) || '';
+  const get = (obj, path) => path.split('.').reduce((acc, k) => (acc == null ? acc : acc[k]), obj);
+  const mod = cfg.modules[key];
+%>
+<div class="pb-wrap">
+  <div class="pb-crumb">
+    <a href="/app/<%= cfg.id %>/modules"><%- t('nav.modules') %></a>
+    <span class="sep">/</span>
+    <h1><%= MODULE_LABEL %></h1>
+    <span class="spacer"></span>
+    <span class="pb-label" style="margin:0"><%= mod.enabled ? t('modules.armed') : t('modules.off') %></span>
+  </div>
+
+  <div class="pb-tabs">
+    <% tabs.forEach(function (tab, i) { %>
+      <button type="button" data-pb-tab="<%= tab.id %>"><%= L(tab.label) %></button>
+    <% }); %>
+  </div>
+
+  <% tabs.forEach(function (tab) { %>
+    <div class="pb-panel" data-pb-panel="<%= tab.id %>">
+      <div class="pb-card" data-module-card="<%= key %>">
+        <h3 class="pb-h3"><%= L(tab.label) %></h3>
+        <% tab.fields.forEach(function (f) { const raw = get(mod, f.path); %>
+          <div class="pb-row">
+            <div class="pb-row-main">
+              <div class="pb-label"><%= L(f.label) %></div>
+              <% if (f.hint) { %><div class="pb-hint"><%= L(f.hint) %></div><% } %>
+            </div>
+            <div class="pb-row-ctl">
+              <% if (f.type === 'toggle') { %>
+                <input type="checkbox" class="pb-switch" data-key="<%= f.path %>" data-type="bool" <%= raw ? 'checked' : '' %>>
+              <% } else if (f.type === 'select') { %>
+                <select class="pb-select" data-key="<%= f.path %>" data-type="string">
+                  <% (f.options || []).forEach(function (o) { %>
+                    <option value="<%= o.value %>" <%= String(raw) === o.value ? 'selected' : '' %>><%= L(o.label) %></option>
+                  <% }); %>
+                </select>
+              <% } else if (/Ms$/.test(f.path)) { %>
+                <input class="pb-input" type="number" min="<%= f.min || 1 %>" max="<%= f.max || 86400 %>" data-key="<%= f.path %>" data-type="ms" value="<%= Math.round((raw || 0) / 1000) %>">
+              <% } else { %>
+                <input class="pb-input" type="<%= f.type === 'number' ? 'number' : 'text' %>" <%= f.min !== undefined ? 'min=' + f.min : '' %> <%= f.max !== undefined ? 'max=' + f.max : '' %> data-key="<%= f.path %>" data-type="<%= f.type === 'number' ? 'number' : 'string' %>" value="<%= raw == null ? '' : raw %>">
+              <% } %>
+              <% if (f.hint) { %><button class="pb-help" type="button" title="<%= L(f.hint) %>">?</button><% } %>
+            </div>
+          </div>
+        <% }); %>
+        <div style="display:flex;justify-content:flex-end;margin-top:18px">
+          <button class="pb-btn primary" data-module-save="<%= key %>"><%- icon('check', 16) %> <%- t('settings.save-settings') %></button>
+        </div>
+      </div>
+    </div>
+  <% }); %>
+</div>
+<%- include('partials/foot') %>

@@ -1069,5 +1069,17 @@
   "settings.log-channel-hint": "Channel ID where Onyx posts every moderation action.",
   "settings.punishment-hint": "What happens to a member the first time a rule catches them.",
   "settings.escalation-hint": "Repeat offenders move one step up, up to a ban.",
-  "settings.language-hint": "Language of the bot replies and this dashboard."
+  "settings.language-hint": "Language of the bot replies and this dashboard.",
+  "modules.armed": "ARMED",
+  "modules.off": "OFF",
+  "nav.antinuke": "Anti-Nuke",
+  "nav.antiraid": "Anti-Raid",
+  "nav.antispam": "Anti-Spam",
+  "nav.massdelete": "Mass Delete",
+  "nav.webhookguard": "Webhook Guard",
+  "nav.botguard": "Bot Guard",
+  "nav.welcome": "Welcome",
+  "nav.group-moderation": "MODERATION",
+  "nav.group-utility": "UTILITY",
+  "nav.group-engagement": "ENGAGEMENT"
 }

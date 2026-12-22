@@ -8,28 +8,35 @@
   <nav class="pb-nav">
     <% const base = (typeof guild !== 'undefined' && guild) ? '/app/' + guild.id : '/app'; %>
     <a class="pb-item <%= active === 'overview' ? 'on' : '' %>" href="<%= base %>"><%- icon('grid') %><%- t('nav.overview') %></a>
-    <a class="pb-item <%= active === 'modules' ? 'on' : '' %>" href="<%= base %>/modules"><%- icon('shield') %><%- t('nav.modules') %></a>
     <a class="pb-item <%= active === 'cases' ? 'on' : '' %>" href="<%= base %>/cases"><%- icon('cases') %><%- t('nav.cases') %></a>
+    <a class="pb-item <%= active === 'modules' ? 'on' : '' %>" href="<%= base %>/modules"><%- icon('shield') %><%- t('nav.modules') %></a>
     <a class="pb-item <%= active === 'settings' ? 'on' : '' %>" href="<%= base %>/settings"><%- icon('settings') %><%- t('p.sidebar.settings') %></a>
 
-    <div class="pb-group"><%- t('admin.protection') %></div>
+    <div class="pb-group"><%- t('nav.group-moderation') %></div>
+    <a class="pb-sub <%= active === 'antinuke' ? 'on' : '' %>" href="<%= base %>/m/antinuke"><%- icon('shield') %><%- t('nav.antinuke') %></a>
+    <a class="pb-sub <%= active === 'antiraid' ? 'on' : '' %>" href="<%= base %>/m/antiraid"><%- icon('users') %><%- t('nav.antiraid') %></a>
+    <a class="pb-sub <%= active === 'antispam' ? 'on' : '' %>" href="<%= base %>/m/antispam"><%- icon('spam') %><%- t('nav.antispam') %></a>
     <a class="pb-sub <%= active === 'automod' ? 'on' : '' %>" href="<%= base %>/automod"><%- icon('filter') %><%- t('nav.automod') %></a>
+    <a class="pb-sub <%= active === 'massdelete' ? 'on' : '' %>" href="<%= base %>/m/massdelete"><%- icon('cases') %><%- t('nav.massdelete') %></a>
+    <a class="pb-sub <%= active === 'webhookguard' ? 'on' : '' %>" href="<%= base %>/m/webhookguard"><%- icon('key') %><%- t('nav.webhookguard') %></a>
+    <a class="pb-sub <%= active === 'botguard' ? 'on' : '' %>" href="<%= base %>/m/botguard"><%- icon('bolt') %><%- t('nav.botguard') %></a>
+    <a class="pb-sub <%= active === 'moderation' ? 'on' : '' %>" href="<%= base %>/moderation"><%- icon('shield') %><%- t('nav.moderation') %></a>
     <a class="pb-sub <%= active === 'whitelist' ? 'on' : '' %>" href="<%= base %>/whitelist"><%- icon('users') %><%- t('nav.whitelist') %></a>
     <a class="pb-sub <%= active === 'lab' ? 'on' : '' %>" href="<%= base %>/lab"><%- icon('bolt') %><%- t('nav.lab') %></a>
 
-    <div class="pb-group"><%- t('nav.systems') %></div>
-    <a class="pb-sub <%= active === 'moderation' ? 'on' : '' %>" href="<%= base %>/moderation"><%- icon('shield') %><%- t('nav.moderation') %></a>
-    <a class="pb-sub <%= active === 'activation' ? 'on' : '' %>" href="<%= base %>/activation"><%- icon('key') %><%- t('nav.activation') %></a>
-    <a class="pb-sub <%= active === 'economy' ? 'on' : '' %>" href="<%= base %>/economy"><%- icon('coin') %><%- t('nav.economy') %></a>
+    <div class="pb-group"><%- t('nav.group-utility') %></div>
     <a class="pb-sub <%= active === 'tickets' ? 'on' : '' %>" href="<%= base %>/tickets"><%- icon('ticket') %><%- t('nav.tickets') %></a>
-    <a class="pb-sub <%= active === 'giveaways' ? 'on' : '' %>" href="<%= base %>/giveaways"><%- icon('gift') %><%- t('nav.giveaways') %></a>
     <a class="pb-sub <%= active === 'voice' ? 'on' : '' %>" href="<%= base %>/voice"><%- icon('mic') %><%- t('nav.voice') %></a>
-
-    <div class="pb-group"><%- t('nav.utility') %></div>
-    <a class="pb-sub <%= active === 'music' ? 'on' : '' %>" href="<%= base %>/music"><%- icon('music') %><%- t('nav.music') %></a>
-    <a class="pb-sub <%= active === 'ai' ? 'on' : '' %>" href="<%= base %>/ai"><%- icon('bolt') %><%- t('nav.ai') %></a>
     <a class="pb-sub <%= active === 'utility' ? 'on' : '' %>" href="<%= base %>/utility"><%- icon('spam') %><%- t('nav.utility') %></a>
     <a class="pb-sub <%= active === 'broadcast' ? 'on' : '' %>" href="<%= base %>/broadcast"><%- icon('send') %><%- t('nav.broadcast') %></a>
+    <a class="pb-sub <%= active === 'ai' ? 'on' : '' %>" href="<%= base %>/ai"><%- icon('bolt') %><%- t('nav.ai') %></a>
+    <a class="pb-sub <%= active === 'music' ? 'on' : '' %>" href="<%= base %>/music"><%- icon('music') %><%- t('nav.music') %></a>
+    <a class="pb-sub <%= active === 'activation' ? 'on' : '' %>" href="<%= base %>/activation"><%- icon('key') %><%- t('nav.activation') %></a>
+
+    <div class="pb-group"><%- t('nav.group-engagement') %></div>
+    <a class="pb-sub <%= active === 'giveaways' ? 'on' : '' %>" href="<%= base %>/giveaways"><%- icon('gift') %><%- t('nav.giveaways') %></a>
+    <a class="pb-sub <%= active === 'economy' ? 'on' : '' %>" href="<%= base %>/economy"><%- icon('coin') %><%- t('nav.economy') %></a>
+    <a class="pb-sub <%= active === 'welcome' ? 'on' : '' %>" href="<%= base %>/welcome"><%- icon('send') %><%- t('nav.welcome') %></a>
     <% if (user && user.isAdmin) { %>
       <div class="pb-group"><%- t('p.sidebar.admin-panel') %></div>
       <a class="pb-sub <%= active === 'admin' ? 'on' : '' %>" href="/admin"><%- icon('admin') %><%- t('p.sidebar.admin-panel') %></a>

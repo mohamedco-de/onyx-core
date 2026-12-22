@@ -17,6 +17,7 @@ import { renderBanner, fallbackBanner, safeHost } from './banner';
 import { FileStore } from './session-store';
 import * as auth from './auth';
 import { MODULE_META, moduleList, moduleMeta, postureKey, protectionScore } from '../core/insights';
+import { GUILD_TABS, MODULE_TABS } from './config-schema';
 import { SCENARIOS, runScenario } from '../core/protection/scenarios';
 import { deployNativeRules, rulesFor } from '../core/protection/native-automod';
 import { scoped } from '../logger';
@@ -487,6 +488,26 @@ export function createServer(deps: ServerDeps): express.Express {
     res.render('modules', { title: 'Protection', active: 'modules', stats, modules, cfg });
   });
 
+  app.get('/app/:guildId/m/:key', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const key = req.params.key as ModuleKey;
+    const tabs = MODULE_TABS[key];
+    if (!tabs) {
+      res.status(404).render('error', { title: 'Not found', active: 'modules', message: 'Unknown module.' });
+      return;
+    }
+    const { cfg, stats } = guildView(req.params.guildId as string);
+    res.render('module-page', {
+      title: MODULE_META[key].label,
+      active: key,
+      stats,
+      cfg,
+      key,
+      tabs,
+      locale: cfg.locale,
+      MODULE_LABEL: MODULE_META[key].label,
+    });
+  });
+
   app.get('/app/:guildId/automod', requireAuth, loadGuild, (req: GuildRequest, res) => {
     const { cfg, stats, modules } = guildView(req.params.guildId as string);
     const nativeRules = rulesFor(cfg, cfg.logChannelId).map((rule) => rule.name);
@@ -522,7 +543,7 @@ export function createServer(deps: ServerDeps): express.Express {
 
   app.get('/app/:guildId/settings', requireAuth, loadGuild, (req: GuildRequest, res) => {
     const { cfg, stats } = guildView(req.params.guildId as string);
-    res.render('settings', { title: 'Settings', active: 'settings', stats, cfg });
+    res.render('settings', { title: 'Settings', active: 'settings', stats, cfg, tabs: GUILD_TABS, locale: cfg.locale });
   });
 
   /* ------------------------------------------------------- design previews */
@@ -1227,19 +1248,27 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   api.post('/guilds/:guildId/settings', apiGuild, (req: GuildRequest, res) => {
-    const { logChannelId, locale, punishmentDefault, escalate } = (req.body ?? {}) as {
+    const body = (req.body ?? {}) as {
       logChannelId?: string;
+      quarantineRoleId?: string;
       locale?: 'en' | 'ar';
+      enabled?: boolean;
+      punishment?: { default?: 'ban' | 'kick' | 'timeout'; escalate?: boolean; notifyMember?: boolean };
       punishmentDefault?: 'ban' | 'kick' | 'timeout';
       escalate?: boolean;
     };
     const patch: Record<string, unknown> = {};
-    if (logChannelId !== undefined) patch.logChannelId = logChannelId || null;
-    if (locale) patch.locale = locale;
-    if (punishmentDefault) patch.punishment = { default: punishmentDefault };
-    if (typeof escalate === 'boolean') {
-      patch.punishment = { ...((patch.punishment as Record<string, unknown>) ?? {}), escalate };
-    }
+    if (body.logChannelId !== undefined) patch.logChannelId = body.logChannelId || null;
+    if (body.quarantineRoleId !== undefined) patch.quarantineRoleId = body.quarantineRoleId || null;
+    if (typeof body.enabled === 'boolean') patch.enabled = body.enabled;
+    if (body.locale) patch.locale = body.locale;
+    const punishment: Record<string, unknown> = {};
+    if (body.punishment?.default) punishment.default = body.punishment.default;
+    if (body.punishmentDefault) punishment.default = body.punishmentDefault;
+    if (typeof body.punishment?.escalate === 'boolean') punishment.escalate = body.punishment.escalate;
+    if (typeof body.escalate === 'boolean') punishment.escalate = body.escalate;
+    if (typeof body.punishment?.notifyMember === 'boolean') punishment.notifyMember = body.punishment.notifyMember;
+    if (Object.keys(punishment).length) patch.punishment = punishment;
     const cfg = store.upsertGuild(req.params.guildId as string, patch as never);
     res.json({ ok: true, guild: cfg });
   });

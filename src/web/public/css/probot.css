@@ -409,3 +409,18 @@ body {
 .pb-panel.on { display: block; }
 .pb-stack { display: flex; flex-direction: column; gap: 16px; }
 .pb-card .pb-h3 { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--pb-muted); margin: 0 0 4px; }
+
+/* checkbox drawn as the 40x22 toggle from the reference */
+.pb-switch {
+  appearance: none; -webkit-appearance: none;
+  width: 40px; height: 22px; border-radius: 99px; background: var(--pb-line-2);
+  position: relative; cursor: pointer; flex: 0 0 auto; border: 0; margin: 0;
+  transition: background .18s ease;
+}
+.pb-switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff; transition: transform .18s ease;
+}
+.pb-switch:checked { background: var(--pb-green); }
+.pb-switch:checked::after { transform: translateX(18px); }
+[dir="rtl"] .pb-switch:checked::after { transform: translateX(-18px); }

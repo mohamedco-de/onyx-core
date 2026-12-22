@@ -99,7 +99,9 @@ function collectPatch(scope: Element): Patch {
   const patch: Patch = {};
   $$<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('[data-key],[data-skey]', scope).forEach((input) => {
     const type = input.dataset.type ?? 'string';
-    const raw = input.value;
+    const raw = input instanceof HTMLInputElement && input.type === 'checkbox'
+      ? (input.checked ? 'true' : 'false')
+      : input.value;
     let value: unknown = raw;
     if (type === 'number') value = Number(raw);
     else if (type === 'ms') value = Number(raw) * 1000;
@@ -277,6 +279,22 @@ document.querySelectorAll<HTMLElement>('[data-pb-tab]').forEach((btn) => {
   const start = document.querySelector<HTMLElement>(`[data-pb-tab="${hash}"]`) ?? document.querySelector<HTMLElement>('[data-pb-tab]');
   start?.click();
 })();
+
+$$('[data-settings-save]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    const card = btn.closest('[data-settings-card]');
+    if (!card || !guildId) return;
+    (btn as HTMLButtonElement).disabled = true;
+    try {
+      await api(`/api/guilds/${guildId}/settings`, { method: 'POST', body: collectPatch(card) });
+      toast(cs('client.settings-saved'));
+    } catch (err) {
+      toast((err as Error).message, true);
+    } finally {
+      (btn as HTMLButtonElement).disabled = false;
+    }
+  });
+});
 
 $('#setSave')?.addEventListener('click', async () => {
   if (!guildId) return;

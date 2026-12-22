@@ -1069,5 +1069,17 @@
   "settings.log-channel-hint": "آي دي الروم اللي أونيكس يرسل فيه كل إجراء إشرافي.",
   "settings.punishment-hint": "اللي يصير للعضو أول مرة يخالف قاعدة.",
   "settings.escalation-hint": "اللي يكرر المخالفة يترقى خطوة، لحد البان.",
-  "settings.language-hint": "لغة ردود البوت ولوحة التحكم."
+  "settings.language-hint": "لغة ردود البوت ولوحة التحكم.",
+  "modules.armed": "شغّال",
+  "modules.off": "مطفي",
+  "nav.antinuke": "مكافحة التخريب",
+  "nav.antiraid": "مكافحة الهجوم",
+  "nav.antispam": "مكافحة السبام",
+  "nav.massdelete": "الحذف الجماعي",
+  "nav.webhookguard": "حماية الويب هوك",
+  "nav.botguard": "حماية البوتات",
+  "nav.welcome": "الترحيب",
+  "nav.group-moderation": "الإشراف",
+  "nav.group-utility": "الأدوات",
+  "nav.group-engagement": "التفاعل"
 }
