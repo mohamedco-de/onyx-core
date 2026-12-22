@@ -1,34 +1,22 @@
-<header class="topbar">
+<header class="topbar pb-top">
   <button class="menu-btn" id="menuBtn" aria-label="<%= t('p.topbar.menu') %>"><%- icon('menu') %></button>
-  <%
-    const h1Keys = { deck: 'nav.overview', overview: 'nav.overview', modules: 'nav.modules', automod: 'nav.automod', cases: 'nav.cases', whitelist: 'nav.whitelist', lab: 'nav.lab', settings: 'nav.settings', admin: 'nav.admin', setup: 'nav.setup', activation: 'nav.activation', economy: 'nav.economy', moderation: 'nav.moderation', tickets: 'nav.tickets', giveaways: 'nav.giveaways', voice: 'nav.voice', music: 'nav.music', utility: 'nav.utility', broadcast: 'nav.broadcast' };
-    const h1 = h1Keys[active] ? t(h1Keys[active]) : title;
-  %>
-  <div class="titles">
-    <h1><%- h1 %></h1>
-    <%
-      const labelKeys = { deck: 'nav.overview', overview: 'nav.overview', modules: 'nav.modules', automod: 'nav.automod', cases: 'nav.cases', whitelist: 'nav.whitelist', lab: 'nav.lab', settings: 'nav.settings', admin: 'nav.admin', setup: 'nav.setup', activation: 'nav.activation', economy: 'nav.economy', moderation: 'nav.moderation', tickets: 'nav.tickets', giveaways: 'nav.giveaways', voice: 'nav.voice', music: 'nav.music', utility: 'nav.utility', broadcast: 'nav.broadcast' };
-      const crumbLabel = t(labelKeys[active] || 'nav.overview');
-      const subKey = 'page.sub.' + (active || 'overview');
-      const subText = t(subKey);
-      const crumbText = typeof guild !== 'undefined' && guild
-        ? `${guild.name} · ${subText === subKey ? crumbLabel : subText}`
-        : 'Onyx Core';
-    %>
-    <div class="crumb"><%= crumbText %></div>
-  </div>
-  <div class="spacer"></div>
-  <% if (typeof stats !== 'undefined' && stats) { %>
-    <span class="pill <%= stats.posture === 'exposed' || stats.posture === 'partial' ? 'danger' : '' %>">
-      <span class="dot"></span><%- t('posture.' + String(stats.posture).toLowerCase()) %> · <%= stats.score %>/100
-    </span>
+  <% if (typeof guild !== 'undefined' && guild) { %>
+    <span class="gicon"><% if (guild.icon) { %><img src="<%= guild.icon %>" alt=""><% } else { %><span class="avatar lg"><%= initials(guild.name) %></span><% } %></span>
   <% } %>
-  <%
-    const langNext = encodeURIComponent(path) + (typeof guild !== 'undefined' && guild ? '&guild=' + guild.id : '');
-  %>
-  <div class="lang-switch" role="group" aria-label="Language / اللغة">
-    <a class="opt <%= lang === 'ar' ? 'on' : '' %>" href="/language/ar?next=<%= langNext %>" hreflang="ar" lang="ar">عربي</a>
-    <a class="opt <%= lang === 'en' ? 'on' : '' %>" href="/language/en?next=<%= langNext %>" hreflang="en" lang="en">EN</a>
+  <h1><%= typeof guild !== 'undefined' && guild ? guild.name : t('p.sidebar.overview') %></h1>
+  <span class="spacer"></span>
+  <div class="cluster">
+    <%
+      const langNext = encodeURIComponent(path) + (typeof guild !== 'undefined' && guild ? '&guild=' + guild.id : '');
+    %>
+    <a class="langpick" href="/language/<%= lang === 'ar' ? 'en' : 'ar' %>?next=<%= langNext %>">
+      <span class="<%= lang === 'ar' ? 'on' : 'off' %>">AR</span>
+      <span class="<%= lang === 'en' ? 'on' : 'off' %>">EN</span>
+      <%- icon('chevron', 14) %>
+    </a>
+    <% if (user) { %>
+      <span class="avatar-btn"><% if (user.avatar) { %><img src="<%= user.avatar %>" alt=""><% } else { %><span class="avatar"><%= initials(user.username) %></span><% } %></span>
+      <form method="post" action="/auth/logout"><button class="out" type="submit" title="<%= t('p.sidebar.sign-out') %>"><%- icon('logout', 20) %></button></form>
+    <% } %>
   </div>
-  <% if (demo) { %><span class="pill hide-sm"><%- icon('server', 13) %> <%- t('p.topbar.demo-data') %></span><% } %>
 </header>

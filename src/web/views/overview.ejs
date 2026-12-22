@@ -1,204 +1,109 @@
-<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
-<% const cfg = guild; %>
-<%
-  const vals = stats.buckets && stats.buckets.length ? stats.buckets : [0,0,0,0,0,0,0,0,0,0,0,0];
-  const W = 260, H = 34, vmax = Math.max(1, ...vals);
-  const pts = vals.map((v, i) => [ (i / (vals.length - 1)) * W, H - (v / vmax) * (H - 6) - 2 ]);
-  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
-  const area = line + ` L ${W} ${H} L 0 ${H} Z`;
-  const armed = modules.filter(m => m.enabled).length;
-  const ringOffset = (251 * (1 - stats.score / 100)).toFixed(1);
-%>
+<%- include('partials/shell-start', { title: title, active: active, guild: cfg, stats: stats }) %>
+<% const punish = (cfg.punishment && cfg.punishment.default) || 'timeout'; %>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#22d3ee"/>
-    </linearGradient>
-  </defs>
-</svg>
+<div class="pb-wrap">
+  <div class="pb-body">
 
-<% if (setupIncomplete) { %>
-  <div class="banner reveal">
-    <div class="banner-text">
-      <b><%- t('overview.setup-is-not-finished') %></b>
-      <span><%- !guild.logChannelId ? t('overview.no-incident-channel-yet') : '' %> <%- guild.whitelist.filter(function (w) { return w.userId !== guild.ownerId; }).length === 0 ? t('overview.nobody-whitelisted-warning') : '' %></span>
-    </div>
-    <a class="btn sm primary" href="/app/<%= guild.id %>/welcome"><%- t('overview.finish-setup') %></a>
-  </div>
-<% } %>
-
-<section class="hero reveal">
-  <i class="hero-orb"></i>
-  <i class="hero-ring"></i>
-  <div class="hero-in">
-    <div class="date"><span class="dot"></span><span id="heroDate"><%- t('overview.protection-overview') %></span></div>
-    <h2><%- t('overview.0-is-1', [guild.name, armed === modules.length ? t('overview.fully-armed') : t('overview.partly-exposed')]) %></h2>
-    <p><%- t('overview.0-of-1-modules-watching-2-cases-recorded', [armed, modules.length, stats.total, stats.total ? modules.filter(function (mm) { return (stats.byModule[mm.key] || 0) > 0; }).length : 0, stats.open, (stats.bySeverity.critical || 0) ? t('overview.critical-suffix', [stats.bySeverity.critical]) : '']) %></p>
-  </div>
-  <div class="hero-actions">
-    <a class="btn primary" href="/app/<%= guild.id %>/lab"><%- t('overview.run-an-attack-in-the-lab') %></a>
-    <a class="btn ghost" href="/app/<%= guild.id %>/cases"><%- t('overview.review-cases') %></a>
-  </div>
-  <div class="hero-strip">
-    <div class="hcell">
-      <small><%- t('overview.threats-blocked-middot-24h') %></small>
-      <b data-count="<%= stats.blocked %>">0</b>
-    </div>
-    <div class="hcell">
-      <small><%- t('overview.open-cases') %></small>
-      <b data-count="<%= stats.open %>">0</b>
-    </div>
-    <div class="hcell">
-      <small><%- t('overview.protection-score') %></small>
-      <b><%= stats.score %><em>/100</em></b>
-    </div>
-    <div class="hcell">
-      <small><%- t('overview.modules-armed') %></small>
-      <b class="<%= armed === modules.length ? 'ok-t' : '' %>"><%= armed %><em>/<%= modules.length %></em></b>
-    </div>
-  </div>
-</section>
-
-<div class="grid split">
-  <div class="card reveal" style="--i:4">
-    <div class="card-head">
-      <h2><%- t('overview.protection-matrix') %></h2>
-      <span class="sub"><%- t('overview.arm-or-disarm-without-leaving-the-page') %></span>
-      <span class="spacer"></span>
-      <a class="btn ghost sm" href="/app/<%= guild.id %>/modules"><%- t('overview.configure') %> <%- icon('arrow', 13) %></a>
-    </div>
-    <div class="card-body" style="padding-top:4px">
-      <% modules.forEach(function (m) { %>
-        <div class="mod-row <%= m.enabled ? '' : 'off' %>">
-          <span class="mod-ico"><%- icon(m.icon) %></span>
-          <span class="info">
-            <span class="title"><%= m.label %> <span class="tag <%= m.enabled ? '' : 'off' %>"><%- m.enabled ? t('status.armed') : t('status.off') %></span></span>
-            <span class="desc"><%= m.blurb %></span>
-          </span>
-          <button class="switch" role="switch" aria-checked="<%= m.enabled %>" aria-label="<%= m.label %>" data-module-toggle="<%= m.key %>"></button>
-        </div>
-      <% }); %>
-    </div>
-  </div>
-
-  <div style="display:flex;flex-direction:column;gap:16px">
-    <div class="card reveal" style="--i:5">
-      <div class="card-head">
-        <h2><%- t('overview.posture') %></h2>
-        <span class="spacer"></span>
-        <% if (cfg.raidMode && cfg.raidMode.active) { %><span class="tag critical"><%- t('overview.raid-mode') %></span><% } %>
+    <section class="pb-card">
+      <h2 class="pb-h"><%- t('pb.server-info') %></h2>
+      <div class="pb-grid three" style="margin-bottom:22px">
+        <div class="pb-kv"><span class="k"><%- t('pb.members') %>:</span><span class="v"><%= info.members.toLocaleString('en-US') %></span></div>
+        <div class="pb-kv"><span class="k"><%- t('pb.categories') %>:</span><span class="v"><%= info.categories %></span></div>
+        <div class="pb-kv"><span class="k"><%- t('pb.text-channels') %>:</span><span class="v"><%= info.text %></span></div>
+        <div class="pb-kv"><span class="k"><%- t('pb.voice-channels') %>:</span><span class="v"><%= info.voice %></span></div>
+        <div class="pb-kv"><span class="k"><%- t('pb.roles') %>:</span><span class="v"><%= info.roles %></span></div>
+        <div class="pb-kv"><span class="k"><%- t('pb.protection-score') %>:</span><span class="v"><%= stats.score %>/100</span></div>
       </div>
-      <div class="card-body">
-        <div class="kv">
-          <div class="item"><span><%- t('login.raid-mode') %></span><b><%- cfg.raidMode && cfg.raidMode.active ? t('status.active') : t('status.inactive') %></b></div>
-          <div class="item"><span><%- t('overview.log-channel') %></span><b class="<%= cfg.logChannelId ? 'mono' : '' %>" style="font-size:11.5px"><%- cfg.logChannelId || t('status.not-set') %></b></div>
-          <div class="item"><span><%- t('overview.whitelisted') %></span><b><%- t('overview.0-accounts', [cfg.whitelist.length]) %></b></div>
-          <div class="item"><span><%- t('overview.default-punishment') %></span><b><%- caseValue('punish', cfg.punishment.default) %></b></div>
-          <div class="item"><span><%- t('admin.gateway') %></span><b><%- botOnline ? t('status.connected') : t('status.offline') %></b></div>
-        </div>
-        <button class="btn <%= cfg.raidMode && cfg.raidMode.active ? '' : 'danger' %>" style="width:100%;justify-content:center;margin-top:18px"
-                data-lockdown="<%= cfg.raidMode && cfg.raidMode.active ? 'off' : 'on' %>">
-          <%- icon('lock', 14) %> <%- cfg.raidMode && cfg.raidMode.active ? t('overview.lift-lockdown') : t('overview.engage-lockdown') %>
-        </button>
+      <div style="display:flex;align-items:center;gap:28px;flex-wrap:wrap">
+        <button class="pb-btn outline" type="button" id="copyGuildId"><%- icon('link', 15) %> <%- t('pb.copy-server-id') %></button>
+        <a class="pb-btn outline" href="https://discord.gg/" target="_blank" rel="noreferrer"><%- icon('bot', 15) %> <%- t('pb.need-help') %></a>
+        <span style="flex:1 1 auto"></span>
+        <a class="pb-btn primary" href="<%= '/app/' + cfg.id %>/cases"><%- icon('cases', 15) %> <%- t('pb.view-activity') %></a>
       </div>
-    </div>
+    </section>
 
-    <div class="card reveal" style="--i:6">
-      <div class="card-head"><h2><%- t('overview.attack-surface') %></h2><span class="sub"><%- t('overview.cases-by-module') %></span></div>
-      <div class="card-body">
-        <div class="bar-chart">
-          <% attack.slice(0, 5).forEach(function (row, i) { %>
-            <div class="bar-row">
-              <span class="name"><%= row.name %></span>
-              <span class="track"><span class="fill" style="width:<%= Math.round((row.count / maxAttack) * 100) %>%;animation-delay:<%= 120 + i * 70 %>ms"></span></span>
-              <span class="num"><%= row.count %></span>
-            </div>
-          <% }); %>
+    <section class="pb-card">
+      <h2 class="pb-h"><%- t('pb.bot-settings') %></h2>
+      <div class="pb-fields">
+        <div>
+          <label class="pb-label" for="setLog"><%- t('pb.log-channel') %></label>
+          <select class="pb-select" id="setLog">
+            <option value=""><%- t('pb.none') %></option>
+            <% channels.forEach(function (channel) { %>
+              <option value="<%= channel.id %>" <%= cfg.logChannelId === channel.id ? 'selected' : '' %>>#<%= channel.name %></option>
+            <% }); %>
+          </select>
+        </div>
+        <div>
+          <label class="pb-label" for="setPunish"><%- t('pb.default-punishment') %></label>
+          <select class="pb-select" id="setPunish">
+            <option value="ban" <%= punish === 'ban' ? 'selected' : '' %>><%- t('pb.punish-ban') %></option>
+            <option value="kick" <%= punish === 'kick' ? 'selected' : '' %>><%- t('pb.punish-kick') %></option>
+            <option value="timeout" <%= punish === 'timeout' ? 'selected' : '' %>><%- t('pb.punish-timeout') %></option>
+          </select>
+        </div>
+        <div>
+          <label class="pb-label" for="setLang"><%- t('pb.language') %></label>
+          <select class="pb-select" id="setLang">
+            <option value="en" <%= cfg.locale !== 'ar' ? 'selected' : '' %>>English</option>
+            <option value="ar" <%= cfg.locale === 'ar' ? 'selected' : '' %>>العربية</option>
+          </select>
+        </div>
+        <div>
+          <label class="pb-label"><%- t('pb.escalate') %></label>
+          <label class="pb-check" style="height:44px;align-items:center">
+            <input type="checkbox" id="setEscalate" <%= cfg.punishment && cfg.punishment.escalate ? 'checked' : '' %>>
+            <span><%- t('pb.escalate-note') %></span>
+          </label>
         </div>
       </div>
-    </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:22px">
+        <button class="pb-btn primary" type="button" id="saveSettings"><%- t('pb.update') %></button>
+      </div>
+    </section>
+
   </div>
 </div>
 
-<div class="grid split">
-  <div class="card reveal" style="--i:7">
-    <div class="card-head">
-      <h2><%- t('overview.live-activity') %></h2>
-      <span class="sub"><%- t('overview.streaming-from-the-protection-engine') %></span>
-      <span class="spacer"></span>
-      <span class="pill"><span class="dot"></span><%- t('overview.live') %></span>
-    </div>
-    <div class="card-body" style="padding-top:8px">
-      <div class="feed" id="feed" data-stream="/api/stream/<%= guild.id %>">
-        <% events.forEach(function (e) { %>
-          <div class="feed-item <%= e.level %>">
-            <span class="dot"></span>
-            <span class="msg"><%- e.messageKey ? t(e.messageKey, e.messageVars) : e.message %></span>
-            <span class="time" data-ts="<%= e.ts %>"><%= ago(e.ts) %></span>
-          </div>
-        <% }); %>
-        <% if (!events.length) { %><div class="empty"><%- t('overview.quiet-events-land-here-the-moment-an-acc') %></div><% } %>
-      </div>
-    </div>
-  </div>
-
-  <div class="card reveal" style="--i:8">
-    <div class="card-head">
-      <h2><%- t('overview.severity-split') %></h2>
-      <span class="spacer"></span>
-      <span class="sub"><%- t('overview.last-24h') %></span>
-    </div>
-    <div class="card-body">
-      <%
-        const sev = ['critical','high','medium','low'];
-        const sevTotal = sev.reduce((s, k) => s + (stats.bySeverity[k] || 0), 0) || 1;
-      %>
-      <div style="display:flex;flex-direction:column;gap:14px">
-        <% sev.forEach(function (k, i) { const n = stats.bySeverity[k] || 0; const p = Math.round((n / sevTotal) * 100); %>
-          <div>
-            <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:6px">
-              <span class="tag <%= k %>"><%= k.toUpperCase() %></span>
-              <span style="color:var(--muted)"><%= n %> · <%= p %>%</span>
-            </div>
-            <div class="track" style="height:5px;border-radius:99px;background:rgba(120,160,235,.1);overflow:hidden">
-              <div style="height:100%;width:<%= p %>%;border-radius:99px;background:<%= k === 'critical' ? 'linear-gradient(90deg,#ef4444,#f87171)' : k === 'high' ? 'linear-gradient(90deg,#f97316,#fdba74)' : k === 'medium' ? 'linear-gradient(90deg,#f59e0b,#fbbf24)' : 'linear-gradient(90deg,#3b82f6,#60a5fa)' %>;animation:grow 900ms var(--ease) <%= 120 + i * 80 %>ms both;transform-origin:left"></div>
-            </div>
-          </div>
-        <% }); %>
-      </div>
-      <div style="margin-top:20px;font-size:11.5px;color:var(--muted);line-height:1.6">
-        <%- t('overview.critical-cases-open-automatically-and-st') %>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="card reveal" style="--i:9">
-  <div class="card-head">
-    <h2><%- t('overview.recent-cases') %></h2>
-    <span class="sub"><%- t('overview.0-recorded', [total]) %></span>
-    <span class="spacer"></span>
-    <a class="btn ghost sm" href="/app/<%= guild.id %>/cases"><%- t('overview.all-cases') %> <%- icon('arrow', 13) %></a>
-  </div>
-  <div class="card-body" style="padding-top:6px">
-    <table class="table-cards">
-      <thead><tr><th><%- t('lab.case') %></th><th><%- t('lab.incident') %></th><th><%- t('lab.module') %></th><th><%- t('cases.severity') %></th><th><%- t('cases.action') %></th><th><%- t('lab.when') %></th></tr></thead>
-      <tbody>
-        <% cases.forEach(function (c) { %>
-          <tr>
-            <td class="mono"><%= c.id %></td>
-            <td><%- caseTitle(c) %></td>
-            <td><span class="tag off"><%= c.module %></span></td>
-            <td><span class="tag <%= c.severity %>"><%= c.severity %></span></td>
-            <td><%= c.action %></td>
-            <td style="color:var(--muted)"><%= ago(c.createdAt) %></td>
-          </tr>
-        <% }); %>
-        <% if (!cases.length) { %><tr><td colspan="6" class="empty"><%- t('overview.no-cases-yet-run-an-attack-in-the-dry-ru') %></td></tr><% } %>
-      </tbody>
-    </table>
-  </div>
-</div>
+<script>
+(() => {
+  const guildId = <%- JSON.stringify(cfg.id) %>;
+  const toast = (message, bad) => {
+    const el = document.getElementById('toast');
+    if (!el) return alert(message);
+    el.textContent = message;
+    el.classList.toggle('bad', Boolean(bad));
+    el.classList.add('on');
+    setTimeout(() => el.classList.remove('on'), 3600);
+  };
+  const copy = document.getElementById('copyGuildId');
+  if (copy) copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(guildId); toast(<%- JSON.stringify(t('pb.copied')) %>); }
+    catch { toast(guildId); }
+  });
+  const save = document.getElementById('saveSettings');
+  if (save) save.addEventListener('click', async () => {
+    save.disabled = true;
+    try {
+      const res = await fetch(`/api/guilds/${guildId}/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          logChannelId: document.getElementById('setLog').value,
+          punishmentDefault: document.getElementById('setPunish').value,
+          locale: document.getElementById('setLang').value,
+          escalate: document.getElementById('setEscalate').checked,
+        }),
+      });
+      if (!res.ok) throw new Error('save failed');
+      toast(<%- JSON.stringify(t('pb.saved')) %>);
+    } catch {
+      toast(<%- JSON.stringify(t('pb.save-failed')) %>, true);
+    } finally {
+      save.disabled = false;
+    }
+  });
+})();
+</script>
 
 <%- include('partials/foot') %>

@@ -447,9 +447,28 @@ export function createServer(deps: ServerDeps): express.Express {
     const attack = modules
       .map((module) => ({ name: module.label, count: stats.byModule[module.key] ?? 0 }))
       .sort((a, b) => b.count - a.count);
+    const liveGuild = bot?.client.guilds.cache.get(cfg.id);
+    const counts = liveGuild
+      ? {
+          members: liveGuild.memberCount,
+          categories: liveGuild.channels.cache.filter((channel) => channel.type === 4).size,
+          text: liveGuild.channels.cache.filter((channel) => channel.isTextBased() && !channel.isDMBased()).size,
+          voice: liveGuild.channels.cache.filter((channel) => channel.type === 2 || channel.type === 13).size,
+          roles: Math.max(0, liveGuild.roles.cache.size - 1),
+        }
+      : {
+          members: 4820,
+          categories: DEMO_CHANNELS.filter((channel) => channel.type === 4).length,
+          text: DEMO_CHANNELS.filter((channel) => channel.type === 0).length,
+          voice: DEMO_CHANNELS.filter((channel) => channel.type === 2).length,
+          roles: DEMO_ROLES.length,
+        };
     res.render('overview', {
       title: cfg.name,
       active: 'overview',
+      cfg,
+      info: counts,
+      channels: channelList(cfg.id, ['text']),
       stats,
       modules,
       events,
