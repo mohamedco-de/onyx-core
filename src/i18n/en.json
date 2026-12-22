@@ -869,5 +869,15 @@
   "mod.stage-title": "The mod deck",
   "mod.log": "Case log",
   "mod.change": "Change",
-  "eco.of-supply": "of supply"
+  "eco.of-supply": "of supply",
+  "activation.guard-title": "Guardrails",
+  "activation.guard-sub": "What the gate enforces while it is armed",
+  "activation.guard-1": "Accounts younger than the minimum age never get through.",
+  "activation.guard-2": "Roles are stripped until the member verifies, so nobody keeps a guest pass.",
+  "activation.guard-3": "The panel is re-posted by the bot, so the button survives a restart.",
+  "mod.quick-title": "Quick actions",
+  "mod.quick-sub": "The three places moderators actually go",
+  "mod.quick-cases": "Open the case log",
+  "mod.quick-lab": "Dry-run a command",
+  "mod.quick-whitelist": "Review the whitelist"
 }

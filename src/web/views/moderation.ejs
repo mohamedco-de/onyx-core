@@ -85,6 +85,31 @@
         <a class="sys-btn ghost" style="padding:7px 13px" href="/app/<%= guild.id %>/settings" data-nav><%- icon('settings', 13) %> <%- t('mod.change') %></a>
       </div>
     </div>
+
+    <div class="tile-card rv">
+      <div class="tile-head">
+        <span class="tile-ico"><%- icon('bolt', 17) %></span>
+        <h2><%- t('mod.quick-title') %></h2>
+        <span class="sub"><%- t('mod.quick-sub') %></span>
+      </div>
+      <div class="nv-rows">
+        <a class="nv-row" href="/app/<%= guild.id %>/cases" data-nav style="text-decoration:none">
+          <span class="rank">1</span>
+          <span class="who"><b><%- t('mod.quick-cases') %></b></span>
+          <span class="amt">→</span>
+        </a>
+        <a class="nv-row" href="/app/<%= guild.id %>/lab" data-nav style="text-decoration:none">
+          <span class="rank">2</span>
+          <span class="who"><b><%- t('mod.quick-lab') %></b></span>
+          <span class="amt">→</span>
+        </a>
+        <a class="nv-row" href="/app/<%= guild.id %>/whitelist" data-nav style="text-decoration:none">
+          <span class="rank">3</span>
+          <span class="who"><b><%- t('mod.quick-whitelist') %></b></span>
+          <span class="amt">→</span>
+        </a>
+      </div>
+    </div>
   </div>
 </div>
 

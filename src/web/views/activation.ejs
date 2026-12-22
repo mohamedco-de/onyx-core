@@ -100,4 +100,19 @@
   </div>
 </div>
 
+<div class="nv-card" style="margin-top:16px">
+  <div class="nv-card-head">
+    <span class="ico"><%- icon('shield', 17) %></span>
+    <div><h2><%- t('activation.guard-title') %></h2><div class="sub"><%- t('activation.guard-sub') %></div></div>
+  </div>
+  <div class="nv-rows">
+    <% [t('activation.guard-1'), t('activation.guard-2'), t('activation.guard-3')].forEach(function (line, i) { %>
+      <div class="nv-row">
+        <span class="rank"><%= i + 1 %></span>
+        <span class="who"><span style="font-size:12.5px;color:var(--nv-text-2)"><%= line %></span></span>
+      </div>
+    <% }); %>
+  </div>
+</div>
+
 <%- include('partials/sys-foot') %>

@@ -869,5 +869,15 @@
   "mod.stage-title": "لوحة الإدارة",
   "mod.log": "سجل الحالات",
   "mod.change": "غيّر",
-  "eco.of-supply": "من المعروض"
+  "eco.of-supply": "من المعروض",
+  "activation.guard-title": "الضوابط",
+  "activation.guard-sub": "ما تفرضه البوابة وهي شغالة",
+  "activation.guard-1": "الحسابات الأحدث من الحد الأدنى للعمر ما تعدي.",
+  "activation.guard-2": "الأدوار تنشال لين يتحقق العضو، فما أحد يحتفظ بدور ضيف.",
+  "activation.guard-3": "البوت يعيد نشر البانل، فالزر يبقى شغال بعد أي إعادة تشغيل.",
+  "mod.quick-title": "إجراءات سريعة",
+  "mod.quick-sub": "الأماكن الثلاثة اللي يروحها المشرف",
+  "mod.quick-cases": "افتح سجل الحالات",
+  "mod.quick-lab": "جرّب أمر في المختبر",
+  "mod.quick-whitelist": "راجع القائمة البيضاء"
 }
