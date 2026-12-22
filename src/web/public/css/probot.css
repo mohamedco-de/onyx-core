@@ -1,24 +1,33 @@
-/* ProBot-shaped shell for Onyx Core. Values measured from the live dashboard
-   on 23 Dec 2026; see docs/probot-reference.md. Loaded after nova.css, and
-   everything here wins on the dashboard surfaces it defines. */
-
 :root {
-  --pb-bg: #12131a;
-  --pb-card: #171821;
-  --pb-card-2: #141520;
-  --pb-line: #2a2c3a;
-  --pb-line-2: #3a3d4e;
+  /* Onyx identity in ProBot's measured geometry: same sizes, spacing and
+     structure as the reference, blue instead of grey/violet. */
+  --pb-bg: #0a1120;
+  --pb-card: #101a2c;
+  --pb-card-2: #0c1524;
+  --pb-line: #22304a;
+  --pb-line-2: #2f4062;
   --pb-text: #ffffff;
-  --pb-muted: #bcc2d2;
-  --pb-label: #8793aa;
-  --pb-icon: #424d64;
-  --pb-accent: #605ceb;
-  --pb-accent-press: #534ee9;
-  --pb-accent-hover: #4f4bd9;
+  --pb-text-2: #e5e9f2;
+  --pb-muted: #b6c3d9;
+  --pb-label: #7e8fae;
+  --pb-group: #4a5a78;
+  --pb-icon: #3b4a66;
+  --pb-field: #060b16;
+  --pb-field-line: #1d2a42;
+  --pb-table-head: #1a2438;
+  --pb-accent: #2563eb;
+  --pb-accent-press: #1d4ed8;
+  --pb-accent-hover: #3b82f6;
   --pb-green: #2ecc71;
   --pb-new: #fffb00;
   --pb-radius: 5px;
 }
+
+/* ProBot-shaped shell for Onyx Core. Values measured from the live dashboard
+   on 23 Dec 2026; see docs/probot-reference.md. Loaded after nova.css, and
+   everything here wins on the dashboard surfaces it defines. */
+
+
 
 body {
   background: var(--pb-bg) !important;
@@ -51,10 +60,10 @@ body {
   background: var(--pb-bg);
   border-inline-end: 0;
   scrollbar-width: thin;
-  scrollbar-color: #2a2c3a transparent;
+  scrollbar-color: var(--pb-line) transparent;
 }
 .pb-side::-webkit-scrollbar { width: 6px; }
-.pb-side::-webkit-scrollbar-thumb { background: #2a2c3a; border-radius: 99px; }
+.pb-side::-webkit-scrollbar-thumb { background: var(--pb-line); border-radius: 99px; }
 
 .pb-word {
   display: flex; align-items: center; gap: 12px;
@@ -91,7 +100,7 @@ body {
 .pb-group {
   padding: 18px 30px 8px;
   font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase;
-  color: #4e5766; font-weight: 600;
+  color: var(--pb-group); font-weight: 600;
 }
 .pb-nav a.pb-sub {
   display: flex; align-items: center; gap: 12px;
@@ -177,7 +186,7 @@ body {
 
 .pb-input, .pb-select, .pb-textarea {
   width: 100%; min-height: 44px;
-  background: #0f1017; color: #e5e7eb;
+  background: var(--pb-field); color: var(--pb-text-2);
   border: 1px solid var(--pb-line); border-radius: 4px;
   padding: 11px 14px; font-size: 15px; font-family: inherit;
 }
@@ -224,7 +233,7 @@ body {
 
 .pb-table { width: 100%; border-collapse: collapse; font-size: 16px; }
 .pb-table th {
-  background: #2a2b38; color: #fff; font-weight: 600; text-align: start;
+  background: var(--pb-table-head); color: #fff; font-weight: 600; text-align: start;
   padding: 12px 16px;
 }
 .pb-table td { padding: 12px 16px; color: #fff; }
@@ -316,7 +325,7 @@ body {
   margin: 0 !important;
   border: 0 !important;
   border-radius: 0 !important;
-  background: #12131a !important;
+  background: var(--pb-bg) !important;
   box-shadow: none !important;
   width: 280px !important;
   padding: 22px 0 24px !important;
@@ -346,20 +355,38 @@ body {
 .pb-select { padding-inline-end: 34px !important; }
 .pb-card h2.pb-h { font-size: 16px !important; letter-spacing: 1px !important; }
 
-/* icons and control geometry, matched to the reference */
+/* icons and control geometry, measured from the live reference */
 .pb-nav a.pb-item svg { width: 14px !important; height: 14px !important; }
 .pb-nav a.pb-item { gap: 14px !important; }
 .pb-nav a.pb-sub svg { width: 14px !important; height: 14px !important; }
 .pb-nav a.pb-sub { gap: 12px !important; }
 .pb-btn svg { width: 16px !important; height: 16px !important; }
-.pb-select {
-  background-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23BCC2D2' stroke-width='1.6'/%3E%3C/svg%3E") !important;
-  background-repeat: no-repeat !important;
-  background-position: right 14px center !important;
-  background-color: #1b1c26 !important;
-  border-color: #262838 !important;
+
+/* text field: 48px tall, 4px radius, no border, 16px value, 6.4/9.6 padding */
+.pb-input, .pb-select, .pb-field-input {
+  height: 48px !important;
+  background: var(--pb-field) !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  color: var(--pb-text-2) !important;
+  font-size: 16px !important;
+  padding: 6.4px 9.6px !important;
+  box-shadow: none !important;
 }
-[dir="rtl"] .pb-select { background-position: left 14px center !important; }
-.pb-input { background: #1b1c26 !important; border-color: #262838 !important; }
-/* the reference uses plain 16px labels inside cards; uppercase 12px is only for checkbox rows */
-.pb-card .pb-fields .pb-label { font-size: 16px !important; letter-spacing: 0 !important; text-transform: none !important; color: #fff !important; margin-bottom: 6px !important; }
+.pb-select {
+  height: 47px !important;
+  padding: 6.4px 3.2px 6.4px 9.6px !important;
+  -webkit-appearance: none; appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath d='M1 1.5l4 4 4-4' fill='none' stroke='%23B6C3D9' stroke-width='1.5'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  padding-right: 28px !important;
+}
+[dir="rtl"] .pb-select { background-position: left 10px center !important; padding-right: 9.6px !important; padding-left: 28px !important; }
+.pb-input:focus, .pb-select:focus { outline: 2px solid color-mix(in srgb, var(--pb-accent) 55%, transparent) !important; }
+
+/* field label: 14px/700, sentence case (measured on the account form) */
+.pb-card .pb-fields .pb-label, .pb-row .pb-label {
+  font-size: 14px !important; font-weight: 700 !important; letter-spacing: 0 !important;
+  text-transform: none !important; color: var(--pb-label) !important; margin-bottom: 4px !important;
+}
