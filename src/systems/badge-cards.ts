@@ -39,9 +39,9 @@ function registerFonts(): void {
   fontsReady = true;
 }
 
-export type BadgeKind = 'nitro' | 'boost' | 'age' | 'stream' | 'time' | 'variety';
+export type BadgeKind = 'boost' | 'age' | 'stream' | 'time' | 'variety';
 
-export const BADGE_KINDS: BadgeKind[] = ['nitro', 'boost', 'age', 'stream', 'time', 'variety'];
+export const BADGE_KINDS: BadgeKind[] = ['boost', 'age', 'stream', 'time', 'variety'];
 
 export interface BadgeStats {
   streamSeconds: number;
@@ -72,18 +72,6 @@ const BOOST_TIERS: Tier[] = [
   { key: '24m', label: '24 Months', min: 24 },
 ];
 
-const NITRO_TIERS: Tier[] = [
-  { key: 'stone', label: 'Stone', min: 0 },
-  { key: 'bronze', label: 'Bronze', min: 1 },
-  { key: 'silver', label: 'Silver', min: 3 },
-  { key: 'gold', label: 'Gold', min: 6 },
-  { key: 'platinum', label: 'Platinum', min: 12 },
-  { key: 'diamond', label: 'Diamond', min: 24 },
-  { key: 'emerald', label: 'Emerald', min: 36 },
-  { key: 'ruby', label: 'Ruby', min: 60 },
-  { key: 'opal', label: 'Opal', min: 72 },
-];
-
 const levelTiers = (keys: string[], mins: number[]): Tier[] =>
   keys.map((key, index) => ({ key, label: key.charAt(0).toUpperCase() + key.slice(1), min: mins[index] }));
 
@@ -107,7 +95,7 @@ interface KindSpec {
   titleEn: string;
   tag: string;
   color: string;
-  folder: 'misc' | 'nitro' | 'boost';
+  folder: 'misc' | 'boost';
   unitAr: string;
   unitEn: string;
   labelAr: string;
@@ -117,18 +105,6 @@ interface KindSpec {
 }
 
 const SPEC: Record<BadgeKind, KindSpec> = {
-  nitro: {
-    titleAr: 'شارة النيترو',
-    titleEn: 'Nitro Badge',
-    tag: 'NITRO BADGE TRACKER',
-    color: '#b6ff3b',
-    folder: 'nitro',
-    unitAr: 'شهر',
-    unitEn: 'MONTHS',
-    labelAr: 'أشهر النيترو',
-    labelEn: 'NITRO MONTHS',
-    plus: false,
-  },
   boost: {
     titleAr: 'شارة البوست',
     titleEn: 'Boost Badge',
@@ -343,7 +319,6 @@ export function badgeState(kind: BadgeKind, member: GuildMember, stats: BadgeSta
   const created = member.user.createdAt ?? new Date(Number((BigInt(member.id) >> 22n) + 1420070400000n));
   if (kind === 'age') return stateForDate('age', AGE_TIERS, created, now, lang);
   if (kind === 'boost') return stateForDate('boost', BOOST_TIERS, member.premiumSince ?? null, now, lang);
-  if (kind === 'nitro') return stateForDate('nitro', NITRO_TIERS, null, now, lang);
   if (kind === 'stream') return stateForCount('stream', STREAM_TIERS, Math.floor(stats.streamSeconds / 3600), lang);
   if (kind === 'time') return stateForCount('time', TIME_TIERS, Math.floor(stats.gameSeconds / 3600), lang);
   return stateForCount('variety', VARIETY_TIERS, stats.games.length, lang);
@@ -580,162 +555,6 @@ export async function renderBadgeCard(member: GuildMember, state: BadgeState, la
     text(ctx, foot, bRight, 590, `500 30px "${FAMILY}"`, state.cur < 0 ? '#8b93a1' : '#ffffff', 'right');
     ctx.restore();
   }
-
-  return canvas.encode('png');
-}
-
-/* ------------------------------------------------------------ nitro card */
-
-import type { NitroInfo } from './nitro';
-
-/** The Nitro/boost read: what Discord actually hands a bot, perk by perk. */
-export async function renderNitroCard(info: NitroInfo, lang: Lang): Promise<Buffer> {
-  registerFonts();
-  const ar = lang === 'ar';
-  const accent = '#b6ff3b';
-  const canvas = createCanvas(1800, Math.round(H * SCALE));
-  const ctx = canvas.getContext('2d');
-  ctx.scale(SCALE, SCALE);
-
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#191d24');
-  bg.addColorStop(1, '#0b0d11');
-  roundRect(ctx, 0, 0, W, H, 46);
-  ctx.fillStyle = bg;
-  ctx.fill();
-  ctx.save();
-  roundRect(ctx, 0, 0, W, H, 46);
-  ctx.clip();
-  const glow = ctx.createRadialGradient(W * 0.75, 0, 20, W * 0.75, 0, 520);
-  glow.addColorStop(0, 'rgba(120,255,140,0.08)');
-  glow.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
-  ctx.restore();
-
-  const wave = await art('bg-wave-mono.png');
-  ctx.save();
-  roundRect(ctx, 25, 25, 609, 642, 30);
-  ctx.clip();
-  if (wave) cover(ctx, wave, 25, 25, 609, 642);
-  else {
-    ctx.fillStyle = '#20252e';
-    ctx.fillRect(25, 25, 609, 642);
-  }
-  ctx.globalCompositeOperation = 'color';
-  ctx.fillStyle = '#2f5ea8';
-  ctx.fillRect(25, 25, 609, 642);
-  ctx.globalCompositeOperation = 'source-over';
-  const shade = ctx.createLinearGradient(0, 25, 0, 667);
-  shade.addColorStop(0, 'rgba(6,8,12,0.35)');
-  shade.addColorStop(0.55, 'rgba(6,8,12,0.15)');
-  shade.addColorStop(1, 'rgba(6,8,12,0.72)');
-  ctx.fillStyle = shade;
-  ctx.fillRect(25, 25, 609, 642);
-  ctx.restore();
-
-  text(ctx, 'ONYX', 58, 78, `700 40px "${LATIN}", "${FAMILY}"`, '#ffffff', 'left', '7px');
-  text(ctx, 'CORE', 58, 112, `500 19px "${FAMILY}"`, 'rgba(255,255,255,0.6)', 'left', '9px');
-  roundRect(ctx, 25, 25, 609, 642, 30);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
-  ctx.stroke();
-
-  const emblem = await art('tiers/nitro/stone.png');
-  ctx.beginPath();
-  ctx.arc(329, 287, 140, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(14,17,22,0.86)';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(329, 287, 112, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(8,10,13,0.9)';
-  ctx.fill();
-  if (emblem) contain(ctx, emblem, 329, 287, 176);
-
-  roundRect(ctx, 176, 518, 306, 102, 30);
-  ctx.fillStyle = '#151a21';
-  ctx.fill();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = 'rgba(255,255,255,0.09)';
-  ctx.stroke();
-  const status = info.nitroSince
-    ? t(lang, 'NITRO ACTIVE', 'نيترو مفعّل')
-    : info.detected > 0
-      ? t(lang, 'NITRO PERKS', 'مستلزمات نيترو')
-      : t(lang, 'NO PERKS', 'بدون مستلزمات');
-  text(ctx, status, 329, 557, `600 30px "${FAMILY}"`, '#ffffff', 'center');
-  text(ctx, t(lang, 'what the bot can see', 'اللي البوت يشوفه'), 329, 598, `400 20px "${FAMILY}"`, '#8b93a1', 'center');
-
-  // header
-  const bigWidth = text(ctx, String(info.detected), 715, 89, `600 82px "${FAMILY}"`, '#ffffff', 'left');
-  text(ctx, t(lang, 'signals', 'إشارة'), 715 + bigWidth + 16, 79, `500 20px "${FAMILY}"`, '#8b93a1', 'left');
-  text(ctx, t(lang, `of ${info.perks.length}`, `من ${info.perks.length}`), 715 + bigWidth + 16, 107, `400 17px "${FAMILY}"`, '#6c7480', 'left');
-  text(ctx, t(lang, 'Nitro status', 'حالة النيترو'), 1587, 95, `600 41px "${FAMILY}"`, '#ffffff', 'right');
-  text(ctx, 'NITRO STATUS CHECK', 1589, 137, `700 19px "${LATIN}"`, accent, 'right', '5px');
-  ctx.fillStyle = 'rgba(255,255,255,0.08)';
-  ctx.fillRect(712, 183, 876, 2);
-
-  // perk rows
-  let y = 232;
-  for (const perk of info.perks) {
-    ctx.beginPath();
-    ctx.arc(1578, y, 7, 0, Math.PI * 2);
-    ctx.fillStyle = perk.present ? accent : 'rgba(255,255,255,0.18)';
-    ctx.fill();
-    text(ctx, ar ? perk.labelAr : perk.labelEn, 1560, y, `500 26px "${FAMILY}"`, perk.present ? '#ffffff' : '#7a828e', 'right');
-    text(ctx, ar ? perk.valueAr : perk.valueEn, 900, y, `400 23px "${FAMILY}"`, perk.present ? '#b9c2d0' : '#5b636e', 'left');
-    ctx.fillStyle = 'rgba(255,255,255,0.05)';
-    ctx.fillRect(880, y + 26, 712, 1);
-    y += 58;
-  }
-
-  // boost strip
-  const strip = 528;
-  const nitroValue = info.nitroSince
-    ? `${new Date(info.nitroSince).toISOString().slice(0, 10)}${info.nitroTenureMonths != null ? ` · ${t(lang, `${info.nitroTenureMonths} mo`, `${info.nitroTenureMonths} شهر`)}` : ''}`
-    : info.nitroTenureMonths != null
-      ? t(lang, `${info.nitroTenureMonths} months by badge`, `${info.nitroTenureMonths} شهر من الشارة`)
-      : t(lang, 'not readable', 'غير مقروء');
-  const cells: Array<{ label: string; value: string }> = [
-    { label: t(lang, 'nitro since', 'النيترو من'), value: nitroValue },
-    {
-      label: t(lang, 'boost since', 'البوست من'),
-      value: info.premiumSince
-        ? new Date(info.premiumSince).toISOString().slice(0, 10)
-        : t(lang, 'none', 'لا يوجد'),
-    },
-    {
-      label: t(lang, 'server boosts', 'بوستات السيرفر'),
-      value: info.inGuild ? `${info.guildBoosts} · ${t(lang, `tier ${info.guildTier}`, `مستوى ${info.guildTier}`)}` : t(lang, 'not in this server', 'مو بالسيرفر'),
-    },
-  ];
-  cells.forEach((cell, index) => {
-    const x = 715 + index * 296;
-    roundRect(ctx, x, strip, 280, 84, 22);
-    ctx.fillStyle = 'rgba(255,255,255,0.035)';
-    ctx.fill();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-    ctx.stroke();
-    text(ctx, cell.label, x + 20, strip + 26, `400 17px "${FAMILY}"`, '#6c7480', 'left');
-    text(ctx, cell.value, x + 20, strip + 56, `600 22px "${FAMILY}"`, '#e6ebf2', 'left');
-  });
-
-  text(ctx, `@${info.username}`, 715, 654, `400 25px "${FAMILY}"`, '#5d6470', 'left');
-  ctx.save();
-  if (ar) ctx.direction = 'rtl';
-  text(
-    ctx,
-    info.nitroSource === 'user'
-      ? t(lang, 'nitro read from the profile endpoint', 'النيترو مقروء من profile endpoint')
-      : t(lang, 'nitro read from public cosmetics — no user token set', 'النيترو مقروء من الـcosmetics العامة — ما فيه توكن مستخدم'),
-    1592,
-    654,
-    `400 18px "${FAMILY}"`,
-    '#5d6470',
-    'right',
-  );
-  ctx.restore();
 
   return canvas.encode('png');
 }

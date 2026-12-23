@@ -16,8 +16,7 @@ import type { Lang } from '../i18n';
 import type { SystemsContext } from './context';
 import { panelEmbed } from './cards';
 import { TRIGGER_LIST } from './profile-room';
-import { BADGE_KINDS, badgeState, renderBadgeCard, renderNitroCard, type BadgeKind } from './badge-cards';
-import { readNitro } from './nitro';
+import { BADGE_KINDS, badgeState, renderBadgeCard, type BadgeKind } from './badge-cards';
 import { badgeStats } from './badge-stats';
 import type { ModuleKey } from '../types';
 
@@ -427,7 +426,6 @@ export function buildSurfaceCommands(lang: Lang): RESTPostAPIChatInputApplicatio
             { name: t(lang, 'Streaming', 'البث'), value: 'stream' },
             { name: t(lang, 'Game time', 'وقت اللعب'), value: 'time' },
             { name: t(lang, 'Game variety', 'تنوع الألعاب'), value: 'variety' },
-            { name: t(lang, 'Nitro', 'النيترو'), value: 'nitro' },
           ),
       )
       .addUserOption((o) => o.setName('user').setDescription(t(lang, 'Someone else, defaults to you.', 'شخص ثاني، الافتراضي أنت.'))),
@@ -511,13 +509,6 @@ export async function handleSurface(interaction: ChatInputCommandInteraction, ct
       badgeUsed.set(interaction.user.id, Date.now());
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const target = interaction.options.getUser('user') ?? interaction.user;
-      if (kind === 'nitro') {
-        const info = await readNitro(interaction.client, target.id, guild, lang);
-        if (!info) return void (await deny(interaction, lang, 'I could not read that account.', 'ما قدرت أقرأ هذا الحساب.'));
-        const card = await renderNitroCard(info, lang);
-        await interaction.editReply({ files: [{ attachment: card, name: 'nitro-status.png' }] });
-        return;
-      }
       const member = await guild.members.fetch(target.id).catch(() => null);
       if (!member) return void (await deny(interaction, lang, 'I could not read their member record.', 'ما قدرت أقرأ بيانات عضويتهم.'));
       const state = badgeState(kind, member, badgeStats(ctx, guild.id, member.id), lang);
