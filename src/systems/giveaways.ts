@@ -151,6 +151,11 @@ export async function handleGiveawayEntry(interaction: ButtonInteraction, ctx: S
   const guild = interaction.guild;
   if (!guild) return;
   const lang = langOf(ctx, guild.id);
+  if (interaction.user.bot) {
+    // a bot account is not a participant: its click is ignored entirely
+    await interaction.reply({ content: st(lang, 'give.bots-out'), flags: MessageFlags.Ephemeral }).catch(() => undefined);
+    return;
+  }
   const record = ctx.systems.getGiveaway(guild.id, id);
   if (!record || record.status !== 'running') {
     await interaction.reply({ content: st(lang, 'give.none'), flags: MessageFlags.Ephemeral });
@@ -172,7 +177,17 @@ export async function finishGiveaway(
 ): Promise<void> {
   const record = ctx.systems.getGiveaway(guildId, id);
   if (!record || record.status !== 'running') return;
-  const pool = [...record.entries];
+  // drop any bot that slipped into the list before this rule existed
+  const guildRef = (client as unknown as { guilds?: { cache: Map<string, { members: { cache: Map<string, { user: { bot: boolean } }> } }> } })
+    .guilds?.cache.get(guildId);
+  const human = record.entries.filter((entry) => {
+    const member = guildRef?.members.cache.get(entry);
+    return member ? !member.user.bot : true;
+  });
+  if (human.length !== record.entries.length) {
+    ctx.systems.updateGiveaway(guildId, id, { entries: human });
+  }
+  const pool = [...human];
   const winnerIds: string[] = [];
   while (pool.length && winnerIds.length < record.winners) {
     const index = Math.floor(Math.random() * pool.length);

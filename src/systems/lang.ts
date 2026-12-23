@@ -58,6 +58,7 @@ export const S: Record<string, Bi> = {
   'act.mode-code': { en: 'code', ar: 'كود' },
   'act.panel-posted': { en: 'Panel posted in <#{0}>.', ar: 'انرسل البانل في <#{0}>.' },
   'act.log': { en: '{0} verified.', ar: '{0} تفعّل.' },
+  'give.bots-out': { en: 'Bot accounts cannot join a giveaway.', ar: 'حسابات البوت ما تدخل السحب.' },
   'act.mode-dm': { en: 'code in DM', ar: 'كود في الخاص' },
   'act.dm-body': {
     en: 'Your verification code for **{0}** is **{1}**.\nSend it back to me here in this chat. It expires in {2} minutes.',

@@ -646,3 +646,12 @@ select.input { height: 47px !important; -webkit-appearance: none; appearance: no
   .switch::after { width: 22px; height: 22px; top: 3px; left: 3px; }
   .switch[aria-checked="true"]::after { transform: translateX(22px); }
 }
+
+/* the grip on the avatar handle resizes it without leaving the picture */
+.wc-resize {
+  position: absolute; inset-inline-end: -7px; bottom: -7px;
+  width: 12px; height: 12px; border-radius: 4px;
+  background: #dbeafe; border: 2px solid rgba(37, 99, 235, .85);
+  cursor: nwse-resize; touch-action: none;
+}
+.wc-handle:focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; }

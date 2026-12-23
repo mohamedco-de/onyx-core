@@ -21,9 +21,9 @@
       <div class="wc-stage" id="wcStage" style="aspect-ratio: <%= w.width %> / <%= w.height %>">
         <img id="wcPreview" src="/app/<%= cfg.id %>/welcome-card/preview.png?t=<%= Date.now() %>" alt="preview">
         <div class="wc-layer" id="wcLayer">
-          <button type="button" class="wc-handle" data-drag="avatar" data-x="wcAx" data-y="wcAy"><i></i><span><%- t('wc.avatar') %></span></button>
-          <button type="button" class="wc-handle" data-drag="name" data-x="wcNx" data-y="wcNy"><i></i><span><%- t('wc.name') %></span></button>
-          <button type="button" class="wc-handle" data-drag="message" data-x="wcMx" data-y="wcMy"><i></i><span><%- t('wc.message') %></span></button>
+          <button type="button" class="wc-handle" data-drag="avatar" data-x="wcAx" data-y="wcAy" tabindex="0"><i></i><span><%- t('wc.avatar') %></span><b class="wc-resize" id="wcResize" title="<%- t('wc.diameter') %>"></b></button>
+          <button type="button" class="wc-handle" data-drag="name" data-x="wcNx" data-y="wcNy" tabindex="0"><i></i><span><%- t('wc.name') %></span></button>
+          <button type="button" class="wc-handle" data-drag="message" data-x="wcMx" data-y="wcMy" tabindex="0"><i></i><span><%- t('wc.message') %></span></button>
         </div>
       </div>
       <div class="wc-drag-hint"><%- t('wc.drag-hint') %></div>
@@ -134,9 +134,34 @@
   };
   const num = (id) => Number(document.getElementById(id).value || 0);
   const val = (id) => document.getElementById(id).value;
-  const refresh = () => {
-    const img = document.getElementById('wcPreview');
-    img.src = `/app/${guildId}/welcome-card/preview.png?t=${Date.now()}`;
+  /* The picture is redrawn on the server, so a new frame is loaded off-screen
+     and swapped in only when it is ready: the old frame never goes blank. */
+  let refreshTimer = 0;
+  let inFlight = false;
+  let queued = false;
+  const refresh = (delay = 0) => {
+    window.clearTimeout(refreshTimer);
+    refreshTimer = window.setTimeout(() => {
+      if (inFlight) {
+        queued = true;
+        return;
+      }
+      inFlight = true;
+      const img = document.getElementById('wcPreview');
+      const next = new Image();
+      next.onload = () => {
+        img.src = next.src;
+        inFlight = false;
+        if (queued) {
+          queued = false;
+          refresh();
+        }
+      };
+      next.onerror = () => {
+        inFlight = false;
+      };
+      next.src = `/app/${guildId}/welcome-card/preview.png?t=${Date.now()}`;
+    }, delay);
   };
   const collect = () => ({
     enabled: val('wcEnabled') === 'true',
@@ -231,19 +256,65 @@
         document.getElementById(el.dataset.x).value = String(x);
         document.getElementById(el.dataset.y).value = String(y);
         place();
+        refresh(260);
       };
       const up = () => {
         el.classList.remove('dragging');
         el.removeEventListener('pointermove', move);
         el.removeEventListener('pointerup', up);
         el.removeEventListener('pointercancel', up);
-        refresh();
+        refresh(40);
       };
       el.addEventListener('pointermove', move);
       el.addEventListener('pointerup', up);
       el.addEventListener('pointercancel', up);
     });
   });
+  /* arrow keys nudge the selected piece one pixel at a time, ten with shift */
+  handles.forEach((el) => {
+    el.addEventListener('keydown', (event) => {
+      const step = event.shiftKey ? 10 : 1;
+      const map = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      const delta = map[event.key];
+      if (!delta) return;
+      event.preventDefault();
+      const xi = document.getElementById(el.dataset.x);
+      const yi = document.getElementById(el.dataset.y);
+      xi.value = String(Math.min(canvasW(), Math.max(0, Number(xi.value) + delta[0])));
+      yi.value = String(Math.min(canvasH(), Math.max(0, Number(yi.value) + delta[1])));
+      place();
+      refresh(220);
+    });
+  });
+
+  /* the avatar also resizes from its corner, the same way it is dragged */
+  const resize = document.getElementById('wcResize');
+  if (resize) {
+    resize.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const scale = canvasW() / Math.max(1, stage.clientWidth);
+      const start = Math.max(16, num('wcAs'));
+      const downX = event.clientX;
+      resize.setPointerCapture(event.pointerId);
+      const move = (ev) => {
+        const size = Math.round(Math.min(400, Math.max(32, start + (ev.clientX - downX) * scale * 2)));
+        document.getElementById('wcAs').value = String(size);
+        place();
+        refresh(260);
+      };
+      const up = () => {
+        resize.removeEventListener('pointermove', move);
+        resize.removeEventListener('pointerup', up);
+        resize.removeEventListener('pointercancel', up);
+        refresh(40);
+      };
+      resize.addEventListener('pointermove', move);
+      resize.addEventListener('pointerup', up);
+      resize.addEventListener('pointercancel', up);
+    });
+  }
+
   window.addEventListener('resize', place);
   place();
 })();

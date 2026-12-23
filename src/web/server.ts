@@ -1203,7 +1203,9 @@ export function createServer(deps: ServerDeps): express.Express {
       try { viewer = await guild.members.fetch(uid); } catch { viewer = null; }
     }
     const member = viewer ?? guild?.members.me ?? previewMember(guild, req.session.user?.username ?? 'member');
+    const started = Date.now();
     const png = await renderWelcome(member as never, settings);
+    log.info('welcome preview', { ms: Date.now() - started, bytes: png.length });
     res.setHeader('Content-Type', 'image/png');
     res.setHeader('Cache-Control', 'no-store');
     res.send(png);

@@ -61,24 +61,6 @@
             <button class="pb-help" type="button" title="<%- t('give.default-winners-hint') %>">?</button>
           </div>
         </div>
-        <div class="pb-row">
-          <div class="pb-row-main">
-            <div class="pb-label"><%- t('give.emoji') %></div>
-            <div class="pb-hint"><%- t('give.emoji-hint') %></div>
-          </div>
-          <div class="pb-row-ctl" style="flex-wrap:wrap;justify-content:flex-end">
-            <input class="pb-input" id="give-emoji" data-skey="emoji" data-type="string" value="<%= gw.emoji %>" readonly style="max-width:150px">
-            <button class="pb-btn sm" type="button" data-emoji-toggle="give-emoji"><%- t('give.emoji') %></button>
-            <div class="emoji-grid" data-emoji-grid="give-emoji" hidden>
-              <button type="button" class="emoji-cell" data-emoji-clear="give-emoji" title="—">—</button>
-              <% (emojis || []).forEach(function (e) { %>
-                <button type="button" class="emoji-cell" data-emoji-target="give-emoji" data-emoji-id="<%= e.id %>" data-emoji-name="<%= e.name %>" data-emoji-animated="<%= e.animated ? '1' : '' %>" title="<%= e.name %>">
-                  <img src="https://cdn.discordapp.com/emojis/<%= e.id %>.<%= e.animated ? 'gif' : 'png' %>?size=64" alt="<%= e.name %>" loading="lazy">
-                </button>
-              <% }); %>
-            </div>
-          </div>
-        </div>
         <div style="display:flex;justify-content:flex-end;margin-top:18px">
           <button class="pb-btn primary" data-sys-save="giveaways"><%- icon('check', 16) %> <%- t('give.save') %></button>
         </div>
