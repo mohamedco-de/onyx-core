@@ -43,11 +43,15 @@ export function buildStealCommand(lang: Lang) {
         .setName('source')
         .setDescription(
           say(lang, 'Message link, emoji, or image link.', 'لينك رسالة، أو إيموجي، أو لينك صورة.'),
-        )
-        .setRequired(true),
+        ),
     )
     .addStringOption((opt) =>
       opt.setName('name').setDescription(say(lang, 'New name (optional).', 'الاسم الجديد (اختياري).')),
+    )
+    .addStringOption((opt) =>
+      opt
+        .setName('server')
+        .setDescription(say(lang, 'Copy everything from a server the bot is in (name or id).', 'انسخ كل حاجة من سيرفر البوت موجود فيه (بالاسم أو الآي دي).')),
     )
     .addBooleanOption((opt) =>
       opt
@@ -99,10 +103,40 @@ async function uploadSticker(guild: Guild, picked: Picked, name: string): Promis
 export async function handleSteal(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
   const lang = (ctx.store.getGuild(interaction.guildId as string)?.locale ?? 'ar') as Lang;
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-  const source = interaction.options.getString('source', true).trim();
+  const server = interaction.options.getString('server')?.trim() ?? null;
+  const source = interaction.options.getString('source')?.trim() ?? '';
   const nameOpt = interaction.options.getString('name')?.trim().replace(/\s+/g, '_') ?? null;
   const toApp = interaction.options.getBoolean('app') ?? false;
   const guild = interaction.guild as Guild;
+
+  if (!server && !source) {
+    await interaction.editReply(say(lang, 'Give me a link or a server name.', 'ابعتهالي لينك أو اسم سيرفر.'));
+    return;
+  }
+  if (server) {
+    const wanted = server.toLowerCase();
+    const target = [...interaction.client.guilds.cache.values()].find(
+      (row) => row.id === server || row.name.toLowerCase().includes(wanted),
+    );
+    if (!target) {
+      await interaction.editReply(say(lang, 'The bot is not in that server.', 'البوت مش موجود في السيرفر ده.'));
+      return;
+    }
+    const all: Picked[] = [
+      ...[...target.emojis.cache.values()].map((emoji) => ({
+        name: emoji.name ?? 'emoji',
+        url: `https://cdn.discordapp.com/emojis/${emoji.id}.${emoji.animated ? 'gif' : 'png'}?size=96`,
+        animated: emoji.animated,
+      })),
+      ...[...target.stickers.cache.values()].map((sticker) => ({ name: sticker.name, url: sticker.url, animated: false })),
+    ];
+    if (!all.length) {
+      await interaction.editReply(say(lang, 'That server has no emojis or stickers.', 'السيرفر ده مفيهوش إيموجيات ولا ستيكرات.'));
+      return;
+    }
+    await copyAll(interaction, guild, all, toApp, lang);
+    return;
+  }
 
   const picked = await fetchPicked(interaction, source, nameOpt);
   if (!picked.length) {
@@ -110,6 +144,17 @@ export async function handleSteal(interaction: ChatInputCommandInteraction, ctx:
     return;
   }
 
+  await copyAll(interaction, guild, picked, toApp, lang, nameOpt);
+}
+
+async function copyAll(
+  interaction: ChatInputCommandInteraction,
+  guild: Guild,
+  picked: Picked[],
+  toApp: boolean,
+  lang: Lang,
+  nameOpt: string | null = null,
+): Promise<void> {
   const done: string[] = [];
   const failed: string[] = [];
   for (const item of picked.slice(0, 20)) {
