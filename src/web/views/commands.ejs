@@ -26,7 +26,7 @@
           <% group.rows.forEach(function (row) { %>
             <article class="fx-cmd">
               <div class="fx-cmd-top">
-                <code class="fx-cmd-name">/<%= row.name %></code>
+                <code class="fx-cmd-name" dir="ltr">/<%= row.name %></code>
                 <span class="sp"></span>
                 <span class="fx-cmd-perm"><%- t('cmd.perm') %>: <%= row.permission %></span>
               </div>
@@ -35,7 +35,7 @@
                 <div class="fx-cmd-subs">
                   <% row.subcommands.forEach(function (sub) { %>
                     <div class="fx-cmd-sub">
-                      <code><%= sub.name %></code>
+                      <code dir="ltr"><%= sub.name %></code>
                       <span><%= sub.description %></span>
                     </div>
                   <% }); %>

@@ -40,7 +40,8 @@
     <a class="pb-sub <%= active === 'welcome' ? 'on' : '' %>" href="<%= base %>/welcome"><%- icon('send') %><%- t('nav.welcome') %></a>
     <a class="pb-sub <%= active === 'welcome-card' ? 'on' : '' %>" href="<%= base %>/welcome-card"><%- icon('gift') %><%- t('wc.title') %></a>
     <% if (user && user.isAdmin) { %>
-      <div class="pb-group"><%- t('p.sidebar.admin-panel') %></div>
+      <div class="pb-group"><%- t('nav.group-owner') %></div>
+      <a class="pb-sub <%= active === 'bot' ? 'on' : '' %>" href="<%= base %>/bot"><%- icon('bot') %><%- t('nav.bot') %></a>
       <a class="pb-sub <%= active === 'admin' ? 'on' : '' %>" href="/admin"><%- icon('admin') %><%- t('p.sidebar.admin-panel') %></a>
     <% } %>
   </nav>

@@ -444,7 +444,7 @@ async function handleLogs(interaction: ChatInputCommandInteraction, ctx: Systems
 async function handleProtect(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
   const guild = interaction.guild!;
   const lang = langOf(ctx, guild.id);
-  const sub = interaction.options.getSubcommand(true);
+  const sub = interaction.options.getString('action') ?? 'status';
   const config = ctx.store.ensureGuild(guild.id, { name: guild.name });
   const modules = config.modules;
 
@@ -800,51 +800,48 @@ export function buildExtraCommands(lang: Lang): RESTPostAPIChatInputApplicationC
       .setName('protect')
       .setDescription(t(lang, 'Tune anti-nuke, anti-raid and anti-spam.', 'اضبط مكافحة التخريب والهجوم والسبام.'))
       .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-      .addSubcommand((sub) => sub.setName('status').setDescription(t(lang, 'Every module at a glance.', 'كل وحدة في نظرة.')))
-      .addSubcommand((sub) =>
-        sub
-          .setName('antinuke')
-          .setDescription(t(lang, 'Anti-nuke punishment and burst limit.', 'عقوبة وحد مكافحة التخريب.'))
-          .addBooleanOption((opt) => opt.setName('enabled').setDescription(t(lang, 'On or off.', 'تشغيل أو إطفاء.')))
-          .addStringOption((opt) =>
-            opt
-              .setName('punishment')
-              .setDescription(t(lang, 'What happens to them.', 'شنو يصير فيهم.'))
-              .addChoices({ name: 'ban', value: 'ban' }, { name: 'kick', value: 'kick' }, { name: 'timeout', value: 'timeout' }),
-          )
-          .addIntegerOption((opt) => opt.setName('burst').setDescription(t(lang, 'Actions in the window before it fires.', 'إجراءات في النافذة قبل ما يشتغل.')).setMinValue(2).setMaxValue(50)),
+      .addStringOption((opt) =>
+        opt
+          .setName('action')
+          .setDescription(t(lang, 'What to change.', 'شنو تغيّر.'))
+          .setRequired(true)
+          .addChoices(
+            { name: 'status', value: 'status' },
+            { name: 'antinuke', value: 'antinuke' },
+            { name: 'antiraid', value: 'antiraid' },
+            { name: 'antispam', value: 'antispam' },
+          ),
       )
-      .addSubcommand((sub) =>
-        sub
-          .setName('antiraid')
-          .setDescription(t(lang, 'Join rate, account age, lockdown.', 'معدل الدخول، عمر الحساب، القفل.'))
-          .addBooleanOption((opt) => opt.setName('enabled').setDescription(t(lang, 'On or off.', 'تشغيل أو إطفاء.')))
-          .addStringOption((opt) =>
-            opt
-              .setName('punishment')
-              .setDescription(t(lang, 'What happens to joiners.', 'شنو يصير بالداخلين.'))
-              .addChoices({ name: 'kick', value: 'kick' }, { name: 'ban', value: 'ban' }, { name: 'timeout', value: 'timeout' }),
-          )
-          .addIntegerOption((opt) => opt.setName('joins').setDescription(t(lang, 'Joins allowed in the window.', 'دخلات مسموحة في النافذة.')).setMinValue(2).setMaxValue(100))
-          .addIntegerOption((opt) => opt.setName('seconds').setDescription(t(lang, 'Window length in seconds.', 'طول النافذة بالثواني.')).setMinValue(5).setMaxValue(3600))
-          .addIntegerOption((opt) => opt.setName('min_age').setDescription(t(lang, 'Minimum account age in days.', 'أقل عمر حساب بالأيام.')).setMinValue(0).setMaxValue(90))
-          .addBooleanOption((opt) => opt.setName('lockdown').setDescription(t(lang, 'Lock the server when it fires.', 'اقفل السيرفر لما يشتغل.'))),
+      .addBooleanOption((opt) => opt.setName('enabled').setDescription(t(lang, 'On or off.', 'تشغيل أو إطفاء.')))
+      .addStringOption((opt) =>
+        opt
+          .setName('punishment')
+          .setDescription(t(lang, 'What happens to them.', 'شنو يصير فيهم.'))
+          .addChoices({ name: 'ban', value: 'ban' }, { name: 'kick', value: 'kick' }, { name: 'timeout', value: 'timeout' }),
       )
-      .addSubcommand((sub) =>
-        sub
-          .setName('antispam')
-          .setDescription(t(lang, 'Message rate, mentions, punishment.', 'معدل الرسائل، المنشن، العقوبة.'))
-          .addBooleanOption((opt) => opt.setName('enabled').setDescription(t(lang, 'On or off.', 'تشغيل أو إطفاء.')))
-          .addStringOption((opt) =>
-            opt
-              .setName('punishment')
-              .setDescription(t(lang, 'What happens to them.', 'شنو يصير فيهم.'))
-              .addChoices({ name: 'timeout', value: 'timeout' }, { name: 'kick', value: 'kick' }, { name: 'ban', value: 'ban' }),
-          )
-          .addIntegerOption((opt) => opt.setName('messages').setDescription(t(lang, 'Messages allowed in the window.', 'رسائل مسموحة في النافذة.')).setMinValue(2).setMaxValue(50))
-          .addIntegerOption((opt) => opt.setName('seconds').setDescription(t(lang, 'Window length in seconds.', 'طول النافذة بالثواني.')).setMinValue(3).setMaxValue(300))
-          .addIntegerOption((opt) => opt.setName('mentions').setDescription(t(lang, 'Mentions allowed in one message.', 'منشنات مسموحة في رسالة وحدة.')).setMinValue(1).setMaxValue(50))
-          .addIntegerOption((opt) => opt.setName('timeout_minutes').setDescription(t(lang, 'Timeout length.', 'مدة التايم أوت.')).setMinValue(1).setMaxValue(40320)),
+      .addIntegerOption((opt) =>
+        opt.setName('burst').setDescription(t(lang, 'Nuke: actions in the window before it fires.', 'التخريب: إجراءات في النافذة قبل ما يشتغل.')).setMinValue(2).setMaxValue(50),
+      )
+      .addIntegerOption((opt) =>
+        opt.setName('joins').setDescription(t(lang, 'Raid: joins allowed in the window.', 'الهجوم: دخلات مسموحة في النافذة.')).setMinValue(2).setMaxValue(100),
+      )
+      .addIntegerOption((opt) =>
+        opt.setName('seconds').setDescription(t(lang, 'Window length in seconds.', 'طول النافذة بالثواني.')).setMinValue(3).setMaxValue(3600),
+      )
+      .addIntegerOption((opt) =>
+        opt.setName('min_age').setDescription(t(lang, 'Minimum account age in days.', 'أقل عمر حساب بالأيام.')).setMinValue(0).setMaxValue(90),
+      )
+      .addBooleanOption((opt) =>
+        opt.setName('lockdown').setDescription(t(lang, 'Lock the server when a raid fires.', 'اقفل السيرفر لما يشتغل الهجوم.')),
+      )
+      .addIntegerOption((opt) =>
+        opt.setName('messages').setDescription(t(lang, 'Spam: messages allowed in the window.', 'السبام: رسائل مسموحة في النافذة.')).setMinValue(2).setMaxValue(50),
+      )
+      .addIntegerOption((opt) =>
+        opt.setName('mentions').setDescription(t(lang, 'Spam: mentions allowed in one message.', 'السبام: منشنات مسموحة في رسالة وحدة.')).setMinValue(1).setMaxValue(50),
+      )
+      .addIntegerOption((opt) =>
+        opt.setName('timeout_minutes').setDescription(t(lang, 'Spam: timeout length.', 'السبام: مدة التايم أوت.')).setMinValue(1).setMaxValue(40320),
       ),
     new SlashCommandBuilder()
       .setName('welcome')

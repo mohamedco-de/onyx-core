@@ -170,41 +170,35 @@ export function buildSystemCommands(lang: Lang): RESTPostAPIChatInputApplication
       .setName('verify')
       .setDescription(d(lang, 'Verification gate: panel, role and mode.', 'بوابة التفعيل: البانل والرتبة والطريقة.'))
       .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-      .addSubcommand((sub) =>
-        sub
-          .setName('setup')
-          .setDescription(d(lang, 'Turn verification on and post the panel.', 'شغّل التفعيل وانشر البانل.'))
-          .addChannelOption((opt) => opt.setName('channel').setDescription(d(lang, 'Panel channel.', 'روم البانل.')).addChannelTypes(ChannelType.GuildText))
-          .addRoleOption((opt) => opt.setName('role').setDescription(d(lang, 'Role given on verify.', 'الرتبة بعد التفعيل.')))
-          .addStringOption((opt) =>
-            opt
-              .setName('mode')
-              .setDescription(d(lang, 'One click or a code.', 'ضغطة أو كود.'))
-              .addChoices({ name: d(lang, 'button', 'زر'), value: 'button' }, { name: d(lang, 'code', 'كود'), value: 'code' }),
-          )
-          .addIntegerOption((opt) => opt.setName('min_age').setDescription(d(lang, 'Minimum account age in days.', 'أقل عمر حساب بالأيام.')).setMinValue(0).setMaxValue(365))
-          .addBooleanOption((opt) => opt.setName('strip_roles').setDescription(d(lang, 'Remove other roles until verified.', 'اشل الرتب الثانية لين يتفعّل.')))
-          .addStringOption((opt) =>
-            opt.setName('code').setDescription(d(lang, 'The code members type, when the mode is code.', 'الكود اللي يكتبه العضو، لما الوضع كود.')).setMinLength(3).setMaxLength(32),
-          )
-          .addIntegerOption((opt) =>
-            opt.setName('max_attempts').setDescription(d(lang, 'Wrong codes allowed per member.', 'محاولات الكود الغلط لكل عضو.')).setMinValue(1).setMaxValue(20),
+      .addStringOption((opt) =>
+        opt
+          .setName('action')
+          .setDescription(d(lang, 'What to do.', 'شنو تسوي.'))
+          .setRequired(true)
+          .addChoices(
+            { name: 'setup', value: 'setup' },
+            { name: 'panel', value: 'panel' },
+            { name: 'toggle', value: 'toggle' },
+            { name: 'status', value: 'status' },
           ),
       )
-      .addSubcommand((sub) =>
-        sub
-          .setName('panel')
-          .setDescription(d(lang, 'Post or refresh the verify panel.', 'انشر أو جدّد بانل التفعيل.'))
-          .addChannelOption((opt) => opt.setName('channel').setDescription(d(lang, 'Where.', 'وين.')).addChannelTypes(ChannelType.GuildText)),
+      .addChannelOption((opt) => opt.setName('channel').setDescription(d(lang, 'Panel channel.', 'روم البانل.')).addChannelTypes(ChannelType.GuildText))
+      .addRoleOption((opt) => opt.setName('role').setDescription(d(lang, 'Role given on verify.', 'الرتبة بعد التفعيل.')))
+      .addStringOption((opt) =>
+        opt
+          .setName('mode')
+          .setDescription(d(lang, 'One click or a code.', 'ضغطة أو كود.'))
+          .addChoices({ name: d(lang, 'button', 'زر'), value: 'button' }, { name: d(lang, 'code', 'كود'), value: 'code' }),
       )
-      .addSubcommand((sub) =>
-        sub
-          .setName('toggle')
-          .setDescription(d(lang, 'Turn the gate on or off.', 'شغّل أو طفّي البوابة.'))
-          .addBooleanOption((opt) => opt.setName('enabled').setDescription(d(lang, 'On or off.', 'تشغيل أو إطفاء.')).setRequired(true)),
+      .addIntegerOption((opt) => opt.setName('min_age').setDescription(d(lang, 'Minimum account age in days.', 'أقل عمر حساب بالأيام.')).setMinValue(0).setMaxValue(365))
+      .addBooleanOption((opt) => opt.setName('strip_roles').setDescription(d(lang, 'Remove other roles until verified.', 'اشل الرتب الثانية لين يتفعّل.')))
+      .addStringOption((opt) =>
+        opt.setName('code').setDescription(d(lang, 'The code members type, when the mode is code.', 'الكود اللي يكتبه العضو، لما الوضع كود.')).setMinLength(3).setMaxLength(32),
       )
-      .addSubcommand((sub) => sub.setName('status').setDescription(d(lang, 'Show the current gate settings.', 'اعرض إعدادات البوابة.'))),
-
+      .addIntegerOption((opt) =>
+        opt.setName('max_attempts').setDescription(d(lang, 'Wrong codes allowed per member.', 'محاولات الكود الغلط لكل عضو.')).setMinValue(1).setMaxValue(20),
+      )
+      .addBooleanOption((opt) => opt.setName('enabled').setDescription(d(lang, 'For toggle: on or off.', 'للتبديل: تشغيل أو إطفاء.'))),
     new SlashCommandBuilder()
       .setName('economy')
       .setDescription(d(lang, 'Coins, daily, work, shop and transfers.', 'العملة واليومي والشغل والمتجر والتحويل.'))

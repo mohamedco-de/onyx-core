@@ -1,0 +1,341 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: cfg, stats: stats }) %>
+
+<div class="pb-wrap botp-wrap">
+  <div class="pb-crumb">
+    <a href="/app/<%= cfg.id %>"><%= cfg.name %></a>
+    <span class="sep">/</span>
+    <h1><%- t('bot.title') %></h1>
+    <span class="sp"></span>
+    <span class="botp-owner"><%- icon('key', 13) %> <%- t('bot.owner-only') %></span>
+  </div>
+
+  <div class="botp-grid">
+    <section class="pb-card botp-card">
+      <div class="fx-head">
+        <h3><%- t('bot.preview') %></h3>
+        <span class="sp"></span>
+        <span class="botp-live <%= info.online ? 'on' : '' %>"><i></i><%- info.online ? t('bot.live') : t('bot.offline') %></span>
+      </div>
+
+      <div class="botp">
+        <div class="botp-banner" id="botBannerBox">
+          <img id="botBannerImg" src="<%= info.banner || '' %>" alt="" class="<%= info.banner ? '' : 'hide' %>">
+          <span class="botp-banner-fallback" id="botBannerFallback"><%- t('bot.brand') %></span>
+          <span class="botp-banner-tag" id="botBannerTag"><%= info.banner ? t('bot.banner-set') : t('bot.no-banner') %></span>
+        </div>
+
+        <div class="botp-body">
+          <div class="botp-avatar">
+            <img id="botAvatarImg" src="<%= info.avatar %>" alt="">
+            <span class="botp-dot" id="botDot" data-state="<%= info.status %>"></span>
+          </div>
+          <div class="botp-id">
+            <div class="botp-name">
+              <b id="botNameOut"><%= info.name %></b>
+              <span class="botp-tag" id="botTagOut"><%= info.tag %></span>
+              <span class="botp-badge"><%= t('bot.badge') %></span>
+            </div>
+            <div class="botp-act">
+              <span class="botp-act-type" id="botActType"><%= t('bot.type-' + info.activityType.toLowerCase()) %></span>
+              <span class="botp-act-text" id="botActText"><%= info.activityText %></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="botp-stats">
+          <div><span><%= info.guilds %></span><%- t('bot.servers') %></div>
+          <div><span><%= info.commands %></span><%- t('bot.commands') %></div>
+          <div><span class="mono"><%= info.id %></span><%- t('bot.app-id') %></div>
+        </div>
+      </div>
+
+      <p class="botp-note"><%- icon('globe', 13) %> <%- t('bot.global-note') %></p>
+    </section>
+
+    <div class="botp-side">
+      <section class="pb-card">
+        <div class="fx-head"><h3><%- t('bot.identity') %></h3></div>
+
+        <div class="pb-row">
+          <div class="pb-row-main">
+            <div class="pb-label"><%- t('bot.name') %></div>
+            <div class="pb-hint"><%- t('bot.name-hint') %></div>
+          </div>
+          <div class="pb-row-ctl">
+            <input class="pb-input" id="botName" maxlength="32" value="<%= info.name %>" data-bot-field="name">
+          </div>
+        </div>
+
+        <div class="pb-row">
+          <div class="pb-row-main">
+            <div class="pb-label"><%- t('bot.avatar') %></div>
+            <div class="pb-hint"><%- t('bot.avatar-hint') %></div>
+          </div>
+          <div class="pb-row-ctl botp-stack">
+            <input type="file" accept="image/png,image/jpeg,image/webp" class="pb-input" id="botAvatarFile">
+            <input class="pb-input" id="botAvatarUrl" placeholder="https://…" data-bot-field="avatar">
+          </div>
+        </div>
+
+        <div class="pb-row">
+          <div class="pb-row-main">
+            <div class="pb-label"><%- t('bot.banner') %></div>
+            <div class="pb-hint"><%- t('bot.banner-hint') %></div>
+          </div>
+          <div class="pb-row-ctl botp-stack">
+            <input type="file" accept="image/png,image/jpeg,image/webp" class="pb-input" id="botBannerFile">
+            <input class="pb-input" id="botBannerUrl" placeholder="https://…" data-bot-field="banner">
+          </div>
+        </div>
+      </section>
+
+      <section class="pb-card">
+        <div class="fx-head"><h3><%- t('bot.presence') %></h3></div>
+
+        <div class="pb-row">
+          <div class="pb-row-main">
+            <div class="pb-label"><%- t('bot.status-text') %></div>
+            <div class="pb-hint"><%- t('bot.status-hint') %></div>
+          </div>
+          <div class="pb-row-ctl">
+            <input class="pb-input" id="botStatusText" maxlength="128" value="<%= info.activityText %>" data-bot-field="statusText">
+          </div>
+        </div>
+
+        <div class="pb-row">
+          <div class="pb-row-main">
+            <div class="pb-label"><%- t('bot.activity-type') %></div>
+            <div class="pb-hint"><%- t('bot.activity-hint') %></div>
+          </div>
+          <div class="pb-row-ctl">
+            <select class="pb-select" id="botActivityType" data-bot-field="activityType">
+              <% ['Watching','Playing','Listening','Competing','Streaming'].forEach(function (kind) { %>
+                <option value="<%= kind %>" <%= info.activityType === kind ? 'selected' : '' %>><%- t('bot.type-' + kind.toLowerCase()) %></option>
+              <% }); %>
+            </select>
+          </div>
+        </div>
+
+        <div class="pb-row">
+          <div class="pb-row-main">
+            <div class="pb-label"><%- t('bot.presence-label') %></div>
+            <div class="pb-hint"><%- t('bot.presence-hint') %></div>
+          </div>
+          <div class="pb-row-ctl">
+            <select class="pb-select" id="botPresence" data-bot-field="presence">
+              <% ['online','idle','dnd','invisible'].forEach(function (state) { %>
+                <option value="<%= state %>" <%= info.status === state ? 'selected' : '' %>><%- t('bot.state-' + state) %></option>
+              <% }); %>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <div class="botp-confirm" id="botConfirm" hidden>
+        <div class="botp-confirm-head"><%- icon('bolt', 14) %> <%- t('bot.confirm-title') %></div>
+        <ul id="botConfirmList"></ul>
+        <div class="botp-confirm-actions">
+          <button class="pb-btn" type="button" id="botCancel"><%- t('bot.cancel') %></button>
+          <button class="pb-btn primary" type="button" id="botApply"><%- icon('check', 15) %> <%- t('bot.confirm') %></button>
+        </div>
+      </div>
+
+      <div class="botp-actions">
+        <button class="pb-btn primary" type="button" id="botSave"><%- icon('check', 16) %> <%- t('bot.save') %></button>
+      </div>
+      <p class="botp-note botp-note-quiet"><%- t('bot.limit-note') %></p>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const guildId = <%- JSON.stringify(cfg.id) %>;
+  const base = {
+    name: <%- JSON.stringify(info.name) %>,
+    avatar: <%- JSON.stringify(info.avatar) %>,
+    banner: <%- JSON.stringify(info.banner) %>,
+    statusText: <%- JSON.stringify(info.activityText) %>,
+    activityType: <%- JSON.stringify(info.activityType) %>,
+    presence: <%- JSON.stringify(info.status) %>,
+  };
+  const labels = {
+    name: <%- JSON.stringify(t('bot.field-name')) %>,
+    avatar: <%- JSON.stringify(t('bot.field-avatar')) %>,
+    banner: <%- JSON.stringify(t('bot.field-banner')) %>,
+    statusText: <%- JSON.stringify(t('bot.field-status')) %>,
+    activityType: <%- JSON.stringify(t('bot.field-type')) %>,
+    presence: <%- JSON.stringify(t('bot.field-presence')) %>,
+  };
+  const typeNames = {
+    Watching: <%- JSON.stringify(t('bot.type-watching')) %>,
+    Playing: <%- JSON.stringify(t('bot.type-playing')) %>,
+    Listening: <%- JSON.stringify(t('bot.type-listening')) %>,
+    Competing: <%- JSON.stringify(t('bot.type-competing')) %>,
+    Streaming: <%- JSON.stringify(t('bot.type-streaming')) %>,
+  };
+  const stateNames = {
+    online: <%- JSON.stringify(t('bot.state-online')) %>,
+    idle: <%- JSON.stringify(t('bot.state-idle')) %>,
+    dnd: <%- JSON.stringify(t('bot.state-dnd')) %>,
+    invisible: <%- JSON.stringify(t('bot.state-invisible')) %>,
+  };
+  const $ = (id) => document.getElementById(id);
+  const toast = (message, bad) => {
+    const el = $('toast');
+    if (!el) return alert(message);
+    el.textContent = message;
+    el.classList.toggle('bad', Boolean(bad));
+    el.classList.add('on');
+    setTimeout(() => el.classList.remove('on'), 3600);
+  };
+
+  let pending = { avatar: null, banner: null };
+
+  const readFile = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error('read failed'));
+      reader.readAsDataURL(file);
+    });
+
+  const paint = () => {
+    $('botNameOut').textContent = $('botName').value.trim() || base.name;
+    $('botActType').textContent = typeNames[$('botActivityType').value] || '';
+    const text = $('botStatusText').value.trim();
+    $('botActText').textContent = text;
+    $('botActType').style.display = text ? '' : 'none';
+    $('botDot').dataset.state = $('botPresence').value;
+    if (pending.avatar) $('botAvatarImg').src = pending.avatar;
+    if (pending.banner) {
+      $('botBannerImg').src = pending.banner;
+      $('botBannerImg').classList.remove('hide');
+      $('botBannerFallback').classList.add('hide');
+      $('botBannerTag').textContent = <%- JSON.stringify(t('bot.banner-new')) %>;
+    }
+  };
+
+  const changes = () => {
+    const out = [];
+    const name = $('botName').value.trim();
+    if (name && name !== base.name) out.push({ field: 'name', value: name, text: name });
+    if (pending.avatar) out.push({ field: 'avatar', value: pending.avatar, text: <%- JSON.stringify(t('bot.new-image')) %> });
+    if (pending.banner) out.push({ field: 'banner', value: pending.banner, text: <%- JSON.stringify(t('bot.new-image')) %> });
+    const statusText = $('botStatusText').value.trim();
+    const activityType = $('botActivityType').value;
+    if (statusText !== base.statusText || activityType !== base.activityType) {
+      out.push({ field: 'statusText', value: statusText, text: `${typeNames[activityType]} ${statusText}`.trim() });
+    }
+    const presence = $('botPresence').value;
+    if (presence !== base.presence) out.push({ field: 'presence', value: presence, text: stateNames[presence] });
+    return out;
+  };
+
+  $('botSave').addEventListener('click', () => {
+    const list = changes();
+    if (!list.length) {
+      toast(<%- JSON.stringify(t('bot.no-change')) %>);
+      return;
+    }
+    const box = $('botConfirmList');
+    box.innerHTML = '';
+    list.forEach((item) => {
+      const li = document.createElement('li');
+      const label = document.createElement('span');
+      label.textContent = labels[item.field] || item.field;
+      const value = document.createElement('b');
+      value.textContent = item.text;
+      li.appendChild(label);
+      li.appendChild(value);
+      box.appendChild(li);
+    });
+    $('botConfirm').hidden = false;
+    $('botConfirm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+
+  $('botCancel').addEventListener('click', () => {
+    $('botConfirm').hidden = true;
+  });
+
+  $('botApply').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    const body = {};
+    if (pending.avatar) body.avatar = { dataUrl: pending.avatar };
+    if (pending.banner) body.banner = { dataUrl: pending.banner };
+    const name = $('botName').value.trim();
+    if (name && name !== base.name) body.name = name;
+    const statusText = $('botStatusText').value.trim();
+    const activityType = $('botActivityType').value;
+    const presence = $('botPresence').value;
+    if (statusText !== base.statusText || activityType !== base.activityType || presence !== base.presence) {
+      body.status = { text: statusText, type: activityType, presence };
+    }
+    try {
+      const res = await fetch(`/api/guilds/${guildId}/bot`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'failed');
+      const failed = Object.keys(data.errors || {});
+      if (failed.length) {
+        const first = data.errors[failed[0]];
+        toast(`${failed.map((key) => labels[key] || key).join(', ')}: ${first}`, true);
+        button.disabled = false;
+        return;
+      }
+      toast(<%- JSON.stringify(t('bot.saved')) %>);
+      setTimeout(() => location.reload(), 700);
+    } catch (error) {
+      toast(error.message || <%- JSON.stringify(t('bot.save-failed')) %>, true);
+      button.disabled = false;
+    }
+  });
+
+  ['botAvatarFile', 'botBannerFile'].forEach((id) => {
+    $(id).addEventListener('change', async (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024) {
+        toast(<%- JSON.stringify(t('bot.too-big')) %>, true);
+        event.target.value = '';
+        return;
+      }
+      const dataUrl = await readFile(file);
+      if (id === 'botAvatarFile') pending.avatar = dataUrl;
+      else pending.banner = dataUrl;
+      paint();
+      $('botConfirm').hidden = true;
+    });
+  });
+
+  ['botAvatarUrl', 'botBannerUrl'].forEach((id) => {
+    $(id).addEventListener('change', () => {
+      const url = $(id).value.trim();
+      if (!url) return;
+      if (id === 'botAvatarUrl') pending.avatar = url;
+      else pending.banner = url;
+      paint();
+      $('botConfirm').hidden = true;
+    });
+  });
+
+  ['botName', 'botStatusText', 'botActivityType', 'botPresence'].forEach((id) => {
+    $(id).addEventListener('input', () => {
+      paint();
+      $('botConfirm').hidden = true;
+    });
+    $(id).addEventListener('change', () => {
+      paint();
+      $('botConfirm').hidden = true;
+    });
+  });
+
+  paint();
+})();
+</script>
+
+<%- include('partials/foot') %>

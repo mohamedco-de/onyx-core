@@ -20,7 +20,7 @@ import * as auth from './auth';
 import { MODULE_KEYS, MODULE_META, moduleList, moduleMeta, postureKey, protectionScore } from '../core/insights';
 import { GUILD_TABS, MODULE_TABS } from './config-schema';
 import { SCENARIOS, runScenario } from '../core/protection/scenarios';
-import { groupedCommands } from '../systems/registry';
+import { groupedCommands, totalCommands } from '../systems/registry';
 import { panelEmbed } from '../systems/cards';
 import { st } from '../systems/lang';
 import { WELCOME_VARS, renderWelcome, welcomeDir } from '../systems/welcome';
@@ -129,6 +129,8 @@ export function createServer(deps: ServerDeps): express.Express {
 
   // background uploads arrive as data URLs, so this route gets its own larger parser
   app.use('/api/guilds/:guildId/welcome/background', express.json({ limit: '12mb' }));
+  // bot avatar and banner uploads arrive the same way
+  app.use('/api/guilds/:guildId/bot', express.json({ limit: '12mb' }));
   app.use(express.json({ limit: '128kb' }));
   app.use(express.urlencoded({ extended: false }));
   app.use(
@@ -1122,6 +1124,141 @@ export function createServer(deps: ServerDeps): express.Express {
     fs.writeFileSync(path.join(welcomeDir(), name), Buffer.from(match[2], 'base64'));
     systems.patchGuild(guildId, { welcome: { background: name } } as never);
     res.json({ ok: true, background: name });
+  });
+
+  /* ------------------------------------------------------------- bot identity */
+  const botInfo = () => {
+    const client = bot?.client ?? null;
+    const me = client?.user ?? null;
+    const presence = me?.presence ?? null;
+    const activity = presence?.activities.find((entry) => entry.type !== 4) ?? null;
+    const kinds: Record<number, string> = {
+      0: 'Playing',
+      1: 'Streaming',
+      2: 'Listening',
+      3: 'Watching',
+      5: 'Competing',
+    };
+    return {
+      online: Boolean(client?.isReady()),
+      id: me?.id ?? '',
+      name: me?.username ?? 'Onyx Core',
+      tag: me && me.discriminator && me.discriminator !== '0' ? `#${me.discriminator}` : '',
+      avatar: me?.displayAvatarURL({ extension: 'png', size: 256 }) ?? '',
+      banner: me?.bannerURL({ extension: 'png', size: 1024 }) ?? null,
+      status: (presence?.status as string) ?? 'offline',
+      activityText: activity?.name ?? '',
+      activityType: activity ? kinds[activity.type as number] ?? 'Watching' : 'Watching',
+      guilds: client?.guilds.cache.size ?? 0,
+      commands: totalCommands().commands,
+    };
+  };
+
+  const readImage = async (src: string): Promise<Buffer> => {
+    const match = /^data:image\/(png|jpe?g|webp);base64,(.+)$/i.exec(src);
+    if (match) {
+      const buf = Buffer.from(match[2] as string, 'base64');
+      if (buf.byteLength > 10 * 1024 * 1024) throw new Error('image over 10 MB');
+      return buf;
+    }
+    if (!/^https?:\/\//i.test(src)) throw new Error('send an https image link or upload the file');
+    const res = await fetch(src);
+    if (!res.ok) throw new Error(`image ${res.status}`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.byteLength > 10 * 1024 * 1024) throw new Error('image over 10 MB');
+    return buf;
+  };
+
+  app.get('/app/:guildId/bot', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    if (!req.session.user?.isAdmin) {
+      res.status(403).render('error', {
+        title: 'Owner only',
+        message: 'Bot identity is limited to the bot owner.',
+        back: '/app',
+      });
+      return;
+    }
+    const lang = normalizeLang(req.session.lang ?? config.defaultLang);
+    const { cfg, stats } = guildView(req.params.guildId as string, lang);
+    res.render('bot', {
+      title: res.locals.t('bot.title'),
+      active: 'bot',
+      cfg,
+      stats,
+      info: botInfo(),
+    });
+  });
+
+  api.post('/guilds/:guildId/bot', apiGuild, async (req: GuildRequest, res) => {
+    if (!req.session.user?.isAdmin) {
+      res.status(403).json({ error: tt(res, 'bot.owner-only') });
+      return;
+    }
+    const client = bot?.client ?? null;
+    const me = client?.user ?? null;
+    if (!client || !me) {
+      res.status(503).json({ error: tt(res, 'bot.offline-error') });
+      return;
+    }
+    const body = (req.body ?? {}) as {
+      name?: string;
+      status?: { text?: string; type?: string; presence?: string };
+      avatar?: { dataUrl?: string; url?: string };
+      banner?: { dataUrl?: string; url?: string };
+    };
+    const applied: string[] = [];
+    const errors: Record<string, string> = {};
+
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    if (name && name !== me.username) {
+      if (name.length < 2 || name.length > 32) {
+        errors.name = tt(res, 'bot.name-rule');
+      } else {
+        try {
+          await me.setUsername(name);
+          applied.push('name');
+        } catch (error) {
+          errors.name = (error as Error).message;
+        }
+      }
+    }
+
+    for (const key of ['avatar', 'banner'] as const) {
+      const src = body[key]?.dataUrl ?? body[key]?.url ?? '';
+      if (!src) continue;
+      try {
+        const buf = await readImage(src);
+        if (key === 'avatar') await me.setAvatar(buf);
+        else await me.setBanner(buf);
+        applied.push(key);
+      } catch (error) {
+        errors[key] = (error as Error).message;
+      }
+    }
+
+    if (body.status) {
+      const types: Record<string, number> = { Playing: 0, Streaming: 1, Listening: 2, Watching: 3, Competing: 5 };
+      const presence = ['online', 'idle', 'dnd', 'invisible'].includes(String(body.status.presence))
+        ? (body.status.presence as 'online' | 'idle' | 'dnd' | 'invisible')
+        : 'online';
+      const text = String(body.status.text ?? '').trim().slice(0, 128);
+      const type = types[String(body.status.type)] ?? 3;
+      client.user?.setPresence({
+        status: presence,
+        activities: text ? [{ name: text, type: type as never }] : [],
+      });
+      applied.push('status');
+    }
+
+    if (applied.length) {
+      store.addEvent({
+        guildId: req.params.guildId as string,
+        level: 'info',
+        module: 'tools',
+        message: `bot identity updated (${applied.join(', ')}) by ${req.session.user?.username ?? 'owner'}`,
+      });
+    }
+    res.json({ ok: true, applied, errors, info: botInfo() });
   });
 
   api.post('/guilds/:guildId/systems', apiGuild, (req: GuildRequest, res) => {

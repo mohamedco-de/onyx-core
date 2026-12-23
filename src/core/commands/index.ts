@@ -133,93 +133,71 @@ export function buildCommands(lang: Lang = 'en'): RESTPostAPIChatInputApplicatio
   // applied to the JSON afterwards, which is what the API actually receives.
   const n = (key: keyof typeof NAME): string => name(key, 'en');
   const choices = MODULE_KEYS.map((key) => ({ name: moduleLabel(key, lang), value: key }));
+  const manage = PermissionFlagsBits.ManageGuild;
   const surface = [
+    describe(new SlashCommandBuilder().setName('panel').setDefaultMemberPermissions(manage), 'bot.cmd.panel'),
     describe(
       new SlashCommandBuilder()
-        .setName(n('command'))
-        .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-        .addSubcommand((sub) => describe(sub.setName(n('panel')), 'bot.cmd.panel'))
-        .addSubcommand((sub) =>
-          describe(
-            sub
-              .setName(n('setup'))
-              .addChannelOption((opt) =>
-                describe(opt.setName(n('optLog')).addChannelTypes(ChannelType.GuildText), 'bot.cmd.log-channel'),
-              ),
-            'bot.cmd.setup',
-          ),
-        )
-        .addSubcommand((sub) =>
-          describe(
-            sub
-              .setName(n('module'))
-              .addStringOption((opt) =>
-                describe(opt.setName(n('optModule')).setRequired(true).addChoices(...choices), 'bot.cmd.module-name'),
-              )
-              .addBooleanOption((opt) => describe(opt.setName(n('optEnabled')).setRequired(true), 'bot.cmd.module-enabled')),
-            'bot.cmd.module',
-          ),
-        )
-        .addSubcommandGroup((group) =>
-          describe(
-            group
-              .setName(n('whitelist'))
-              .addSubcommand((sub) =>
-                describe(
-                  sub
-                    .setName(n('wlAdd'))
-                    .addUserOption((opt) => describe(opt.setName(n('optUser')).setRequired(true), 'bot.cmd.member'))
-                    .addStringOption((opt) => describe(opt.setName(n('optNote')), 'bot.cmd.note')),
-                  'bot.cmd.whitelist-add',
-                ),
-              )
-              .addSubcommand((sub) =>
-                describe(
-                  sub
-                    .setName(n('wlRemove'))
-                    .addUserOption((opt) => describe(opt.setName(n('optUser')).setRequired(true), 'bot.cmd.member')),
-                  'bot.cmd.whitelist-remove',
-                ),
-              )
-              .addSubcommand((sub) => describe(sub.setName(n('wlList')), 'bot.cmd.whitelist-list')),
-            'bot.cmd.whitelist',
-          ),
-        )
-        .addSubcommand((sub) =>
-          describe(
-            sub
-              .setName(n('lockdown'))
-              .addBooleanOption((opt) => describe(opt.setName(n('optOn')).setRequired(true), 'bot.cmd.lockdown-on')),
-            'bot.cmd.lockdown',
-          ),
-        )
-        .addSubcommand((sub) =>
-          describe(
-            sub.setName(n('case')).addStringOption((opt) => describe(opt.setName(n('optId')).setRequired(true), 'bot.cmd.case-id')),
-            'bot.cmd.case',
-          ),
-        )
-        .addSubcommand((sub) => describe(sub.setName(n('cases')), 'bot.cmd.cases'))
-        .addSubcommand((sub) =>
-          describe(
-            sub
-              .setName(n('setlang'))
-              .addStringOption((opt) =>
-                describe(
-                  opt
-                    .setName(n('optLanguage'))
-                    .setRequired(true)
-                    .addChoices({ name: 'العربية', value: 'ar' }, { name: 'English', value: 'en' }),
-                  'bot.cmd.language',
-                ),
-              ),
-            'bot.cmd.setlang',
-          ),
-        )
-        .addSubcommand((sub) => describe(sub.setName(n('automod')), 'bot.cmd.automod'))
-        .addSubcommand((sub) => describe(sub.setName(n('status')), 'bot.cmd.status')),
-      'bot.cmd.onyx',
+        .setName('setup')
+        .setDefaultMemberPermissions(manage)
+        .addChannelOption((opt) =>
+          describe(opt.setName('log_channel').addChannelTypes(ChannelType.GuildText), 'bot.cmd.log-channel'),
+        ),
+      'bot.cmd.setup',
     ),
+    describe(
+      new SlashCommandBuilder()
+        .setName('module')
+        .setDefaultMemberPermissions(manage)
+        .addStringOption((opt) => describe(opt.setName('name').setRequired(true).addChoices(...choices), 'bot.cmd.module-name'))
+        .addBooleanOption((opt) => describe(opt.setName('enabled').setRequired(true), 'bot.cmd.module-enabled')),
+      'bot.cmd.module',
+    ),
+    describe(
+      new SlashCommandBuilder()
+        .setName('whitelist')
+        .setDefaultMemberPermissions(manage)
+        .addStringOption((opt) =>
+          describe(
+            opt
+              .setName('action')
+              .setRequired(true)
+              .addChoices(
+                { name: 'add', value: 'add' },
+                { name: 'remove', value: 'remove' },
+                { name: 'list', value: 'list' },
+              ),
+            'bot.cmd.whitelist-action',
+          ),
+        )
+        .addUserOption((opt) => describe(opt.setName('user'), 'bot.cmd.member'))
+        .addStringOption((opt) => describe(opt.setName('note'), 'bot.cmd.note')),
+      'bot.cmd.whitelist',
+    ),
+    describe(
+      new SlashCommandBuilder()
+        .setName('lockdown')
+        .setDefaultMemberPermissions(manage)
+        .addBooleanOption((opt) => describe(opt.setName('on').setRequired(true), 'bot.cmd.lockdown-on')),
+      'bot.cmd.lockdown',
+    ),
+    describe(
+      new SlashCommandBuilder()
+        .setName('setlang')
+        .setDefaultMemberPermissions(manage)
+        .addStringOption((opt) =>
+          describe(
+            opt
+              .setName('language')
+              .setRequired(true)
+              .addChoices({ name: 'العربية', value: 'ar' }, { name: 'English', value: 'en' }),
+            'bot.cmd.language',
+          ),
+        ),
+      'bot.cmd.setlang',
+    ),
+    describe(new SlashCommandBuilder().setName('automod').setDefaultMemberPermissions(manage), 'bot.cmd.automod'),
+    describe(new SlashCommandBuilder().setName('status').setDefaultMemberPermissions(manage), 'bot.cmd.status'),
   ].map((command) => command.toJSON());
 
   // Names stay English on both surfaces (he wants to type /onyx and its subcommands as
@@ -282,18 +260,13 @@ export async function handleCommand(interaction: ChatInputCommandInteraction, ct
     memberCount: guild.memberCount,
   });
 
-  const rawSub = interaction.options.getSubcommand(true);
-  const rawGroup = interaction.options.getSubcommandGroup(false);
-  const sub = SUB_KEYS[rawSub] ?? rawSub;
-  const group = rawGroup ? SUB_KEYS[rawGroup] ?? rawGroup : null;
-  const wlSub = [name('wlAdd', 'en'), name('wlAdd', 'ar')].includes(rawSub)
-    ? 'add'
-    : [name('wlRemove', 'en'), name('wlRemove', 'ar')].includes(rawSub)
-      ? 'remove'
-      : [name('wlList', 'en'), name('wlList', 'ar')].includes(rawSub)
-        ? 'list'
-        : rawSub;
-  const key = group ? `${group}:${wlSub}` : sub;
+  // every core command is a top-level command now, so the name is the key;
+  // whitelist carries its add/remove/list choice in the action option.
+  const command = interaction.commandName;
+  const key =
+    command === 'whitelist'
+      ? `whitelist:${(interaction.options.getString('action') ?? 'list').toLowerCase()}`
+      : command;
 
   switch (key) {
     case 'panel': {

@@ -56,7 +56,7 @@ export async function handleActivation(interaction: ChatInputCommandInteraction,
   if (!guild) return;
   const lang = langOf(ctx, guild.id);
   const cfg = ctx.systems.getGuild(guild.id);
-  const sub = interaction.options.getSubcommand(true);
+  const sub = interaction.options.getString('action') ?? 'status';
 
   if (sub === 'status') {
     const channel = cfg.activation.channelId ? `<#${cfg.activation.channelId}>` : st(lang, 'unknown');
@@ -75,7 +75,7 @@ export async function handleActivation(interaction: ChatInputCommandInteraction,
   }
 
   if (sub === 'toggle') {
-    const enabled = interaction.options.getBoolean('enabled', true);
+    const enabled = interaction.options.getBoolean('enabled') ?? true;
     cfg.activation.enabled = enabled;
     ctx.systems.patchGuild(guild.id, { activation: cfg.activation });
     await interaction.reply({
