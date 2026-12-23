@@ -1341,5 +1341,6 @@
   "bot.case.restore-role": "Restored a deleted role",
   "counters.invite": "Server link",
   "counters.invite-hint": "A locked voice channel named with the server permanent invite.",
-  "counters.emoji": "Emoji before the bar"
+  "counters.emoji": "Emoji before the bar",
+  "counters.use": "Turn this counter on or off"
 }

@@ -350,6 +350,8 @@ export interface CounterConfig {
   bots: CounterSlot;
   /** the server's permanent invite, shown as a locked voice channel */
   invite: CounterSlot;
+  /** which counters the admin chose to run; anything off is deleted */
+  kinds: { members: boolean; online: boolean; humans: boolean; bots: boolean; invite: boolean };
   /** invite code kept between restarts */
   inviteCode: string | null;
   /** text channel the permanent invite is created on */

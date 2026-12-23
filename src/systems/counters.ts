@@ -135,7 +135,17 @@ export async function updateGuildCounters(client: Client, systems: SystemsStore,
   if (guild.members.cache.size < guild.memberCount) {
     await guild.members.fetch().catch(() => undefined);
   }
+  const kinds = cfg.kinds ?? { members: true, online: true, humans: false, bots: false, invite: true };
   const value = counts(guild);
+  // a counter the admin turned off loses its channel instead of going stale
+  for (const key of SLOTS) {
+    const slot = cfg[key];
+    if (kinds[key] || !slot?.channelId) continue;
+    const channel = guild.channels.cache.get(slot.channelId);
+    if (channel) await channel.delete('Onyx Core: counter turned off').catch(() => undefined);
+    systems.patchGuild(guildId, { counters: { [key]: { ...slot, channelId: null } } } as never);
+    log.info(`counter channel for ${key} removed (turned off)`);
+  }
   const texts: Record<SlotKey, string> = {
     members: textFor(cfg.members, value.members),
     online: textFor(cfg.online, value.online),
@@ -146,7 +156,7 @@ export async function updateGuildCounters(client: Client, systems: SystemsStore,
 
   if (force) {
     for (const key of SLOTS) {
-      if (key === 'invite') continue;
+      if (key === 'invite' || !kinds[key]) continue;
       const slot = systems.getGuild(guildId).counters[key];
       await ensureChannel(guild, systems, key, decorate(slot.emoji, texts[key]));
     }
@@ -154,7 +164,7 @@ export async function updateGuildCounters(client: Client, systems: SystemsStore,
 
   // the invite channel needs a live code before it can be named
   const live0 = systems.getGuild(guildId).counters;
-  if (live0.invite?.channelId || force) {
+  if (kinds.invite && (live0.invite?.channelId || force)) {
     const code = await ensureInvite(guild, systems);
     if (code) {
       texts.invite = `discord.gg/${code}`;
@@ -165,6 +175,7 @@ export async function updateGuildCounters(client: Client, systems: SystemsStore,
   const live = systems.getGuild(guildId).counters;
   let changed = 0;
   for (const key of SLOTS) {
+    if (!kinds[key]) continue;
     const text = key === 'invite' ? texts.invite : texts[key];
     if (!text) continue;
     const slot = live[key];

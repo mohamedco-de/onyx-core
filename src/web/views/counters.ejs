@@ -29,6 +29,9 @@
           <div class="pb-hint"><%- t(row[2]) %></div>
         </div>
         <div class="pb-row-ctl" style="flex-wrap:wrap;justify-content:flex-end;gap:8px">
+          <label class="pb-switch-wrap" title="<%- t('counters.use') %>" style="display:flex;align-items:center;gap:6px;margin-inline-end:4px">
+            <input type="checkbox" class="pb-switch" data-skey="kinds.<%= row[0] %>" data-type="bool" <%= ct.kinds && ct.kinds[row[0]] ? 'checked' : '' %>>
+          </label>
           <input class="pb-input" data-skey="<%= row[0] %>.emoji" data-type="string" value="<%= slot.emoji || '' %>" placeholder="✨" maxlength="8" style="width:64px;text-align:center" title="<%- t('counters.emoji') %>">
           <select class="pb-select" data-skey="<%= row[0] %>.channelId" data-type="null-empty" style="min-width:180px">
             <option value="">—</option>

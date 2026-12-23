@@ -52,6 +52,7 @@ export function defaultSystems(): SystemsConfig {
       humans: { channelId: null, template: 'الأعضاء الحقيقيين: {count}', emoji: '👥' },
       bots: { channelId: null, template: 'البوتات: {count}', emoji: '🤖' },
       invite: { channelId: null, template: 'رابط السيرفر', emoji: '✨' },
+      kinds: { members: true, online: true, humans: false, bots: false, invite: true },
       inviteCode: null,
       inviteChannelId: null,
     },
@@ -235,6 +236,9 @@ export class SystemsStore {
           ...(defaults[key] as unknown as Record<string, unknown>),
           ...((existing[key] as unknown as Record<string, unknown>) ?? {}),
         };
+      }
+      if (!(existing.counters as unknown as { kinds?: unknown })?.kinds) {
+        (existing.counters as unknown as { kinds: unknown }).kinds = { ...defaults.counters.kinds };
       }
       // a blank counter template would name the channel with a bare number, so
       // an empty one always falls back to the shipped default

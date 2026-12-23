@@ -1341,5 +1341,6 @@
   "bot.case.restore-role": "استرجاع رتبة محذوفة",
   "counters.invite": "رابط السيرفر",
   "counters.invite-hint": "قناة صوتية مقفولة اسمها رابط الدعوة الدائمة للسيرفر.",
-  "counters.emoji": "الإيموجي قبل الفاصل"
+  "counters.emoji": "الإيموجي قبل الفاصل",
+  "counters.use": "شغّل/اقفل العداد ده"
 }
