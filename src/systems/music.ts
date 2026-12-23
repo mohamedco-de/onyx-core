@@ -6,6 +6,7 @@ import type { Lang } from '../i18n';
 import type { SystemsContext } from './context';
 import { panelEmbed, label } from './cards';
 import { st } from './lang';
+import { youtubeFirstVideoUrl } from './ytsearch';
 
 const log = scoped('music');
 
@@ -102,7 +103,8 @@ export class MusicService {
       player.on('end', () => void this.next(guildId));
       player.on('exception', () => void this.next(guildId));
       player.on('start', (data: unknown) => {
-        const info = (data as { info?: { title?: string; length?: number } })?.info ?? {};
+        const payload = data as { track?: { info?: { title?: string; length?: number } }; info?: { title?: string; length?: number } };
+        const info = payload?.track?.info ?? payload?.info ?? {};
         log.info(`track start: ${info.title ?? 'unknown'} (${Math.round((info.length ?? 0) / 1000)}s)`);
       });
       // a heartbeat driven by the node's own player updates, so "playing" is
@@ -167,6 +169,13 @@ export class MusicService {
     if (/^https?:\/\//.test(query)) return attempt(query);
     for (const prefix of ['ytsearch', 'dzsearch', 'scsearch']) {
       const found = await attempt(`${prefix}:${query}`);
+      if (found.length) return found;
+    }
+    // search is the part these nodes lose first, a direct video URL still plays:
+    // find the video ourselves and let the node load it by URL
+    const direct = await youtubeFirstVideoUrl(query);
+    if (direct) {
+      const found = await attempt(direct);
       if (found.length) return found;
     }
     return [];
