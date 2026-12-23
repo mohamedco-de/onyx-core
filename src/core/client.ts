@@ -82,7 +82,7 @@ function wire(input: {
   client.once(Events.ClientReady, async (ready) => {
     log.info(`online as ${ready.user.tag} in ${client.guilds.cache.size} guild(s)`);
     ready.user.setPresence({
-      activities: [{ name: 'your server perimeter', type: ActivityType.Watching }],
+      activities: [{ name: 'over every system', type: ActivityType.Watching }],
       status: 'online',
     });
     for (const guild of client.guilds.cache.values()) {

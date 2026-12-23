@@ -16,6 +16,7 @@ import type { RESTPostAPIChatInputApplicationCommandsJSONBody } from 'discord.js
 import type { Lang } from '../i18n';
 import type { SystemsContext } from './context';
 import { panelEmbed } from './cards';
+import { scoped } from '../logger';
 import { groupedCommands, PREFIX_COMMANDS, totalCommands } from './registry';
 import { expandVars, renderWelcome } from './welcome';
 
@@ -24,6 +25,8 @@ import { expandVars, renderWelcome } from './welcome';
    dashboard already owns but Discord could not reach (prefix, logs, roles,
    protect). Everything here reads or writes the same stores the dashboard uses,
    so a change made in Discord shows up on the site and the other way round. */
+
+const log = scoped('systems');
 
 const t = (lang: Lang, en: string, ar: string): string => (lang === 'ar' ? ar : en);
 
@@ -607,6 +610,25 @@ export function buildExtraCommands(lang: Lang): RESTPostAPIChatInputApplicationC
       .setDescription(t(lang, 'A member profile banner.', 'بانر ملف عضو.'))
       .addUserOption((opt) => opt.setName('user').setDescription(t(lang, 'Who.', 'من.'))),
     new SlashCommandBuilder()
+      .setName('emoji')
+      .setDescription(t(lang, 'Add an emoji or sticker from a link or attachment, and see what is left.', 'أضف إيموجي أو ستيكر من رابط أو مرفق، وشوف الباقي من الحد.'))
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuildExpressions)
+      .addSubcommand((sub) =>
+        sub
+          .setName('add')
+          .setDescription(t(lang, 'Upload one emoji or sticker.', 'ارفع إيموجي أو ستيكر واحد.'))
+          .addStringOption((opt) => opt.setName('name').setDescription(t(lang, 'Name, letters numbers and underscores.', 'الاسم، حروف وأرقام وشرطة سفلية.')).setRequired(true))
+          .addStringOption((opt) => opt.setName('url').setDescription(t(lang, 'Image link.', 'رابط الصورة.')))
+          .addAttachmentOption((opt) => opt.setName('file').setDescription(t(lang, 'Or attach the image here.', 'أو أرفق الصورة هنا.')))
+          .addStringOption((opt) =>
+            opt
+              .setName('kind')
+              .setDescription(t(lang, 'Emoji or sticker, defaults to emoji.', 'إيموجي أو ستيكر، الافتراضي إيموجي.'))
+              .addChoices({ name: 'emoji', value: 'emoji' }, { name: 'sticker', value: 'sticker' }),
+          ),
+      )
+      .addSubcommand((sub) => sub.setName('list').setDescription(t(lang, 'How many emojis and stickers are used, and what is left.', 'كم إيموجي وستيكر مستخدم، وكم باقي من الحد.'))),
+    new SlashCommandBuilder()
       .setName('poll')
       .setDescription(t(lang, 'Post a poll with a timer.', 'انشر تصويت مع مؤقت.'))
       .addStringOption((opt) => opt.setName('question').setDescription(t(lang, 'The question.', 'السؤال.')).setRequired(true))
@@ -757,6 +779,7 @@ export function buildExtraCommands(lang: Lang): RESTPostAPIChatInputApplicationC
 export const EXTRA_COMMANDS = new Set([
   'whois',
   'history',
+  'emoji',
   'banner',
   'poll',
   'embed',
@@ -768,6 +791,88 @@ export const EXTRA_COMMANDS = new Set([
   'help',
 ]);
 
+/* /emoji — the one thing Fate has that Onyx did not: uploading expressions without
+   leaving Discord. Emoji cap is 256 KB and stickers 512 KB, both Discord limits. */
+async function handleEmoji(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild!;
+  const lang = langOf(ctx, guild.id);
+  const sub = interaction.options.getSubcommand();
+
+  if (sub === 'list') {
+    const [emojis, stickers] = await Promise.all([guild.emojis.fetch(), guild.stickers.fetch()]);
+    const usedE = [...emojis.values()].filter((e) => e.available !== false).length;
+    const usedS = [...stickers.values()].length;
+    const maxE = guild.premiumTier >= 2 ? 250 : guild.premiumTier >= 1 ? 100 : 50;
+    const maxS = guild.premiumTier >= 1 ? 30 : 5;
+    await interaction.reply({
+      embeds: [
+        panelEmbed({
+          lang,
+          title: t(lang, 'Expressions', 'التعبيرات'),
+          description: t(
+            lang,
+            `Emojis: **${usedE} / ${maxE}**\nStickers: **${usedS} / ${maxS}**`,
+            `الإيموجي: **${usedE} / ${maxE}**\nالستيكرات: **${usedS} / ${maxS}**`,
+          ),
+        }),
+      ],
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
+
+  const kind = interaction.options.getString('kind') ?? 'emoji';
+  const rawName = (interaction.options.getString('name') ?? '').trim();
+  const url = interaction.options.getString('url') ?? interaction.options.getAttachment('file')?.url ?? '';
+  const cleanName = rawName.replace(/[^A-Za-z0-9_]/g, '_').slice(0, 32);
+
+  if (!url) {
+    await ephemeral(interaction, t(lang, 'Send an image link or attach the image.', 'أرسل رابط صورة أو أرفق الصورة.'));
+    return;
+  }
+  if (cleanName.length < 2) {
+    await ephemeral(interaction, t(lang, 'Name needs at least 2 letters, numbers or underscores.', 'الاسم يحتاج حرفين على الأقل، حروف أو أرقام أو شرطة سفلية.'));
+    return;
+  }
+
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`image ${res.status}`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    const cap = kind === 'emoji' ? 256 * 1024 : 512 * 1024;
+
+    if (buf.byteLength > cap) {
+      await interaction.editReply(
+        t(lang, `The file is ${Math.round(buf.byteLength / 1024)} KB; Discord allows ${cap / 1024} KB for a ${kind}.`, `الملف ${Math.round(buf.byteLength / 1024)} كيلوبايت، وديسكورد يسمح ${cap / 1024} كيلوبايت للـ${kind === 'emoji' ? 'إيموجي' : 'ستيكر'}.`),
+      );
+      return;
+    }
+
+    if (kind === 'emoji') {
+      const created = await guild.emojis.create({ attachment: buf, name: cleanName, reason: `Added by ${interaction.user.tag}` });
+      await interaction.editReply(
+        t(lang, `Added ${created} as \`:${created.name}:\``, `انضاف ${created} باسم \`:${created.name}:\``),
+      );
+    } else {
+      const created = await guild.stickers.create({ file: buf, name: cleanName, tags: 'onyx', description: cleanName, reason: `Added by ${interaction.user.tag}` });
+      await interaction.editReply(t(lang, `Sticker \`${created.name}\` is live.`, `الستيكر \`${created.name}\` صار شغال.`));
+    }
+    ctx.store.addEvent({
+      guildId: guild.id,
+      level: 'info',
+      module: 'tools',
+      message: `${kind} ${cleanName} added by ${interaction.user.tag}`,
+    });
+  } catch (error) {
+    log.warn(`emoji add failed: ${(error as Error).message}`);
+    await interaction.editReply(
+      t(lang, 'Could not add it. Check the link is a direct image and the bot has Manage Expressions.', 'ما قدرت أضيفه. تأكد الرابط صورة مباشرة والبوت عنده صلاحية إدارة التعبيرات.'),
+    );
+  }
+}
+
 export async function handleExtraCommand(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
   if (!interaction.guild) {
     await ephemeral(interaction, 'This command works inside a server only.');
@@ -776,6 +881,8 @@ export async function handleExtraCommand(interaction: ChatInputCommandInteractio
   switch (interaction.commandName) {
     case 'whois':
       return handleWhois(interaction, ctx);
+    case 'emoji':
+      return handleEmoji(interaction, ctx);
     case 'history':
       return handleHistory(interaction, ctx);
     case 'banner':

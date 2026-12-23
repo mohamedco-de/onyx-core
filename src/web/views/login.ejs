@@ -1,70 +1,198 @@
-<%- include('partials/head') %>
-<%- include('partials/backdrop', { strong: true }) %>
-<div class="login-lang">
-  <div class="lang-switch" role="group" aria-label="Language / اللغة">
-    <a class="opt <%= lang === 'ar' ? 'on' : '' %>" href="/language/ar?next=<%= encodeURIComponent(path) %>" hreflang="ar" lang="ar">عربي</a>
-    <a class="opt <%= lang === 'en' ? 'on' : '' %>" href="/language/en?next=<%= encodeURIComponent(path) %>" hreflang="en" lang="en">EN</a>
+<%
+  const L = (ar, en) => (lang === 'ar' ? ar : en);
+  const bodyClass = 'ld-body';
+  const pageCss = '/static/css/landing.css?v=2';
+
+  const systems = [
+    { i: 'shield', n: L('الحماية', 'Protection'),
+      d: L('أربع طبقات فوق سجل التدقيق: مكافحة التخريب والهجوم والسبام، وأوتومود أصلي من ديسكورد.',
+           'Four layers on top of the audit log: anti-nuke, anti-raid, anti-spam and native AutoMod.'),
+      t: [L('مكافحة التخريب', 'Anti-nuke'), L('مكافحة الهجوم', 'Anti-raid'), L('السبام', 'Anti-spam'), L('حماية الويب هوك', 'Webhook guard')] },
+    { i: 'coin', n: L('الاقتصاد', 'Economy'),
+      d: L('عملة باسمك ورمزك: يومي وستريك، شغل، مكافآت شات وصوت، تحويلات بضريبة، ومتجر رتب.',
+           'Your own currency: daily with streaks, work, chat and voice rewards, taxed transfers and a role shop.'),
+      t: [L('يومي وستريك', 'Daily + streak'), L('متجر', 'Shop'), L('المتصدرين', 'Leaderboard')] },
+    { i: 'music', n: L('الموسيقى', 'Music'),
+      d: L('بحث أو رابط، طابور وتكرار، رتبة DJ، ومستوى صوت لكل سيرفر.',
+           'Search or link, queue and repeat, a DJ role and per-server volume.'),
+      t: [L('طابور', 'Queue'), L('تكرار', 'Repeat'), L('رتبة DJ', 'DJ role')] },
+    { i: 'ticket', n: L('التذاكر', 'Tickets'),
+      d: L('بانل يفتح روم خاص لكل عضو، والدعم يقفل، والترانسكريبت ينحفظ.',
+           'A panel opens a private room per member; support closes it and the transcript is kept.'),
+      t: [L('بانل', 'Panel'), L('روم خاص', 'Private room'), L('ترانسكريبت', 'Transcript')] },
+    { i: 'users', n: L('الترحيب', 'Welcome'),
+      d: L('رسالة ترحيب وكارت مرسوم بنفس كود البوت: خلفيتك، أفاتار واسم، وسطر بالمتغيرات.',
+           'A welcome message and a card drawn by the same code the bot uses: your background, avatar, name and a line of variables.'),
+      t: [L('كارت مرسوم', 'Rendered card'), L('متغيرات', 'Variables'), L('خلفية مرفوعة', 'Uploaded background')] },
+    { i: 'mic', n: L('الصوت', 'Voice'),
+      d: L('روم مؤقت ينفتح أول ما يدخل عضو، مع بانل تحكم، وينحذف لما يفضى.',
+           'A temp room opens the moment a member joins, with a control panel, and deletes itself when empty.'),
+      t: [L('روم مؤقت', 'Temp room'), L('بانل تحكم', 'Control panel'), L('حذف تلقائي', 'Auto delete')] },
+    { i: 'cases', n: L('السجلات', 'Cases'),
+      d: L('كل حالة لها رقم وسبب ومسؤول، وسجل تدقيق يراقب السيرفر على مدار الساعة.',
+           'Every case has a number, a reason and an owner, with an audit log watching around the clock.'),
+      t: [L('سجل تدقيق', 'Audit log'), L('بحث', 'Search'), L('24/7', '24/7')] },
+    { i: 'pulse', n: L('الذكاء', 'AI'),
+      d: L('مساعد يجاوب من معلومات سيرفرك، بمفتاح Gemini تملكه أنت — مفتاحك وحصتك.',
+           'An assistant that answers from your server’s own data, on a Gemini key you own.'),
+      t: [L('مفتاحك', 'Your key'), L('من بيانات سيرفرك', 'Server-grounded')] },
+    { i: 'gift', n: L('القيفاوايز', 'Giveaways'),
+      d: L('سحب بشروط دخول، واختيار فائز تلقائي، وتذكير قبل الإقفال.',
+           'Giveaways with entry conditions, automatic winner picking and a closing reminder.'),
+      t: [L('شروط دخول', 'Entry rules'), L('سحب تلقائي', 'Auto draw')] },
+  ];
+%>
+<%- include('partials/head', { bodyClass: bodyClass, pageCss: pageCss }) %>
+
+<header class="ld-nav">
+ <div class="ld-nav-in">
+  <a class="ld-brand" href="/">
+    <img class="ld-mark" src="/static/img/mark-136.png" alt="">
+    <span class="ld-word">ONYX<span>CORE</span></span>
+  </a>
+  <span class="sp"></span>
+  <div class="ld-lang" role="group" aria-label="Language / اللغة">
+    <a class="<%= lang === 'ar' ? 'on' : '' %>" href="/language/ar?next=<%= encodeURIComponent(path) %>" hreflang="ar" lang="ar">عربي</a>
+    <a class="<%= lang === 'en' ? 'on' : '' %>" href="/language/en?next=<%= encodeURIComponent(path) %>" hreflang="en" lang="en">EN</a>
   </div>
-</div>
-<div class="login-wrap">
-  <section class="login-hero">
-    <div class="brand">
-      <img class="brand-mark" src="/static/img/mark-136.png" alt="">
-      <span class="brand-word"><b>ONYX</b><span>CORE</span></span>
-      <em><%- t('login.v1') %></em>
-    </div>
+  <% if (configured || demo) { %>
+    <a class="ld-btn ember" href="#signin"><%- icon('discord', 15) %> <%- L('ادخل', 'Sign in') %></a>
+  <% } %>
+ </div>
+</header>
 
-    <h1><%- t('login.a-stolen-mod-account') %><br><%- t('login.can-empty-a-server') %><br><span class="grad"><%- t('login.in-four-minutes') %></span></h1>
-    <p>
-      <%- t('login.onyx-core-reads-the-audit-log-not-just-t') %>
-    </p>
+<main class="ld-wrap">
 
-    <ul class="feats">
-      <li><i><%- icon('bolt', 20) %></i><div><b><%- t('login.per-account-thresholds') %></b><span><%- t('login.deletes-role-deletes-bans-and-webhooks-c') %></span></div></li>
-      <li><i><%- icon('wave', 20) %></i><div><b><%- t('login.raid-mode') %></b><span><%- t('login.raises-verification-clears-invites-and-r') %></span></div></li>
-      <li><i><%- icon('filter', 20) %></i><div><b><%- t('login.automod-pushed-to-discord') %></b><span><%- t('login.bad-words-caps-invites-and-phishing-from') %></span></div></li>
-    </ul>
-
-    <div class="stats">
-      <div><b>7</b><span><%- t('login.protection-modules') %></span></div>
-      <div><b>24/7</b><span><%- t('login.audit-log-watch') %></span></div>
-      <div><b><%- t('login.lt-1s') %></b><span><%- t('login.to-a-verdict') %></span></div>
-    </div>
-
-
-    <div class="auth-footline">
-      <span><%- t('login.built-for-discord') %></span>
-      <span class="dotsep"></span>
-      <span><bdi dir="ltr"><%= brand.copyright %></bdi></span>
-    </div>
-  </section>
-
-  <section class="login-card">
-    <div class="lc-gem"><img class="lc-mark" src="/static/img/mark-136.png" alt="Onyx Core"></div>
-    <h2><%- t('login.sign-in') %></h2>
-    <p class="sub"><%- t('login.pick-the-server-you-manage-the-first-sig') %></p>
-
-    <% if (error) { %>
-      <div class="notice danger" style="margin-top:18px"><%- icon('shield', 14) %> <span><%= error %></span></div>
-    <% } %>
-
-    <% if (configured || demo) { %>
-      <div class="stack">
-        <a class="oauth dc" href="/auth/login"><%- icon('discord', 19) %> <%- t('login.continue-with-discord') %></a>
+  <section class="ld-hero">
+    <div>
+      <span class="ld-eyebrow"><%- L('بوت سستم كامل لسيرفر ديسكورد', 'A full system bot for your Discord server') %></span>
+      <h1 class="ld-h1">
+        <%- L('سيرفرك كامل.', 'Your whole server.') %><br>
+        <span class="grad"><%- L('تسعة أنظمة، بوت واحد.', 'Nine systems, one bot.') %></span>
+      </h1>
+      <p class="ld-sub">
+        <%- L('Onyx Core مو بوت حماية وبس: تسعة أنظمة تشتغل من لوحة واحدة، كل خيار فيها حقل يقرأه المحرك فعلاً وينحفظ، مع سجل تدقيق وسجلات لكل حالة.',
+               'Onyx Core is not just a protection bot: nine systems run from one dashboard where every switch is a field the engine actually reads and saves, backed by an audit log and a case record for every action.') %>
+      </p>
+      <div class="ld-actions">
+        <% if (configured || demo) { %>
+          <a class="ld-btn ember" href="#signin"><%- icon('discord', 16) %> <%- L('ادخل بلوحة التحكم', 'Open the dashboard') %></a>
+        <% } %>
+        <a class="ld-btn" href="#systems"><%- icon('grid', 16) %> <%- L('شوف الأنظمة', 'See the systems') %></a>
       </div>
-    <% } else { %>
-      <div class="notice danger" style="margin-top:18px"><%- icon('key', 14) %> <span><%- t('login.discord-oauth-is-not-set-up-yet-add') %> <span class="mono"><%- t('login.discord-client-id') %></span> <%- t('login.and') %> <span class="mono"><%- t('login.discord-client-secret') %></span> <%- t('login.to') %> <span class="mono"><%- t('login.env') %></span><%- t('login.then-restart') %></span></div>
-    <% } %>
 
-    <div class="scopes">
-      <div class="scopes-title"><%- t('login.what-onyx-core-reads') %></div>
-      <div><%- t('login.your-username-and-avatar') %></div>
-      <div><%- t('login.the-servers-you-manage') %></div>
+      <div class="ld-stats">
+        <div><b>9</b><span><%- L('أنظمة', 'Systems') %></span></div>
+        <div><b>7</b><span><%- L('وحدات حماية', 'Protection modules') %></span></div>
+        <div><b>24/7</b><span><%- L('سجل تدقيق', 'Audit log') %></span></div>
+        <div><b>AR / EN</b><span><%- L('واجهة كاملة', 'Full interface') %></span></div>
+      </div>
     </div>
 
-    <p class="fine"><%- t('login.manage-server-is-required-on-the-server') %></p>
+    <aside class="ld-map">
+      <div class="ld-map-h">
+        <span class="dot"></span>
+        <b>ONYX CORE</b>
+        <span class="sp"></span>
+        <span><%= L('الأنظمة', 'SYSTEMS') %></span>
+      </div>
+      <div class="ld-tiles">
+        <% systems.forEach(function (s) { %>
+          <div class="ld-tile"><%- icon(s.i, 15) %> <span><%= s.n %></span></div>
+        <% }); %>
+      </div>
+    </aside>
   </section>
-</div>
+
+  <section class="ld-sec" id="systems">
+    <div class="ld-sec-h">
+      <h2><%- L('تسعة أنظمة، لوحة واحدة', 'Nine systems, one dashboard') %></h2>
+      <p><%- L('كلها تشتغل على نفس البيانات ونفس الصلاحيات.', 'All on the same data and the same permissions.') %></p>
+    </div>
+    <div class="ld-grid">
+      <% systems.forEach(function (s) { %>
+        <article class="ld-card">
+          <div class="ld-card-h">
+            <span class="ld-ico"><%- icon(s.i, 15) %></span>
+            <h3><%= s.n %></h3>
+          </div>
+          <p><%= s.d %></p>
+          <div class="ld-tags"><% s.t.forEach(function (x) { %><i><%= x %></i><% }); %></div>
+        </article>
+      <% }); %>
+    </div>
+  </section>
+
+  <section class="ld-sec">
+    <div class="ld-band">
+      <div>
+        <span class="ld-ico"><%- icon('check', 15) %></span>
+        <div>
+          <b><%- L('إعدادات تنحفظ فعلاً', 'Settings that actually save') %></b>
+          <span><%- L('كل خيار باللوحة حقل يقرأه المحرك، ينحفظ ويرجع بعد الريستارت. ما فيه خيار ديكور.', 'Every option is a field the engine reads, saved and reloaded after a restart. No decorative switches.') %></span>
+        </div>
+      </div>
+      <div>
+        <span class="ld-ico"><%- icon('pulse', 15) %></span>
+        <div>
+          <b><%- L('سجل تدقيق 24/7', 'Audit log, 24/7') %></b>
+          <span><%- L('كل إجراء إداري له رقم وسبب ومسؤول، وتقدر توصل له بالبحث.', 'Every admin action has a number, a reason and an owner, and you can find it by search.') %></span>
+        </div>
+      </div>
+      <div>
+        <span class="ld-ico"><%- icon('globe', 15) %></span>
+        <div>
+          <b><%- L('عربي وإنجليزي', 'Arabic and English') %></b>
+          <span><%- L('نفس اللوحة بالاتجاهين، بأرقام ثابتة العرض وبلا نصوص ناقصة.', 'The same dashboard in both directions, with tabular numbers and no missing strings.') %></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ld-sec" id="signin">
+    <div class="ld-signin">
+      <div>
+        <h2 style="margin:0 0 8px;font-size:17px"><%- L('ادخل بلوحة التحكم', 'Open the dashboard') %></h2>
+        <p class="ld-sub" style="margin-bottom:10px">
+          <%- L('سجّل بديسكورد، اختر سيرفرك، واضبط الأنظمة من مكان واحد. اللوحة تقرأ صلاحياتك من ديسكورد نفسها — اللي ما تديره ما يطلع لك.',
+                 'Sign in with Discord, pick your server and configure every system in one place. The dashboard reads your permissions from Discord itself, so you only see what you manage.') %>
+        </p>
+        <p class="ld-note"><%- L('ما نخزن رسائلك ولا أعضاءك؛ نقرأ اللي نحتاجه لعرض الأنظمة فقط.', 'We do not store your messages or member list; only what is needed to show the systems.') %></p>
+      </div>
+
+      <div class="ld-card-lg">
+        <h2><%- L('تسجيل الدخول', 'Sign in') %></h2>
+        <p class="sub"><%- L('بحساب ديسكورد حقك.', 'With your Discord account.') %></p>
+
+        <% if (error) { %>
+          <div class="ld-err"><%= error %></div>
+        <% } %>
+
+        <% if (configured || demo) { %>
+          <a class="ld-oauth" href="/auth/login"><%- icon('discord', 18) %> <%- L('كمّل بديسكورد', 'Continue with Discord') %></a>
+        <% } else { %>
+          <div class="ld-err"><%- L('تسجيل الدخول بديسكورد غير مضبوط على هذا السيرفر بعد.', 'Discord sign-in is not configured on this server yet.') %></div>
+        <% } %>
+
+        <div class="ld-scopes">
+          <div class="ld-scopes-t"><%- L('شنو نقرأ', 'What we read') %></div>
+          <div><%- icon('check', 13) %> <%- L('اسمك وأفاتارك', 'Your username and avatar') %></div>
+          <div><%- icon('check', 13) %> <%- L('السيرفرات اللي تديرها', 'The servers you manage') %></div>
+        </div>
+        <p class="ld-fine"><%- L('صلاحية إدارة السيرفر مطلوبة على السيرفر نفسه عشان تظهر لك لوحته.', 'Manage Server is required on the server itself for its dashboard to appear.') %></p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="ld-foot">
+    <span><%- L('مبني لديسكورد', 'Built for Discord') %></span>
+    <span class="dotsep"></span>
+    <span><bdi dir="ltr"><%= brand.copyright %></bdi></span>
+    <span class="sp"></span>
+    <span>ONYX<span style="color:var(--ld-ember)">CORE</span></span>
+  </footer>
+</main>
+
 <div class="toast" id="toast"></div>
 <script type="module" src="/static/js/onyx.js"></script>
 </body>

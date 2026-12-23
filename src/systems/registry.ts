@@ -190,6 +190,18 @@ export const COMMANDS: CommandEntry[] = [
     live: true,
   },
   {
+    name: 'emoji',
+    category: 'tools',
+    permission: bi('Manage Expressions', 'إدارة التعبيرات'),
+    description: bi('Upload an emoji or sticker from a link or attachment, and see the caps left.', 'ارفع إيموجي أو ستيكر من رابط أو مرفق، وشوف الحد الباقي.'),
+    subcommands: [
+      { name: 'add', description: bi('Add one emoji or sticker.', 'أضف إيموجي أو ستيكر واحد.') },
+      { name: 'list', description: bi('How many are used, and what is left.', 'كم مستخدم وكم باقي من الحد.') },
+    ],
+    needs: bi('Manage Expressions permission', 'صلاحية إدارة التعبيرات'),
+    live: true,
+  },
+  {
     name: 'help',
     category: 'tools',
     permission: bi('none', 'بدون'),
