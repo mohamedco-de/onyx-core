@@ -359,7 +359,7 @@ export function seedSystems(systems: SystemsStore): void {
       maxPerMember: 1,
       counter: 148,
     },
-    giveaways: { ...cfg.giveaways, enabled: true, defaultMinutes: 60, defaultWinners: 1, emoji: '🎉' },
+    giveaways: { ...cfg.giveaways, enabled: true, defaultMinutes: 60, defaultWinners: 1, emoji: '' },
     voice: {
       ...cfg.voice,
       enabled: true,

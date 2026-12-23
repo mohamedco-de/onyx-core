@@ -8,6 +8,7 @@ import { panelEmbed, label } from './cards';
 import { st } from './lang';
 import { youtubeFirstVideoUrl } from './ytsearch';
 import { nowPlayingRows, renderNowPlayingCard } from './music-card';
+import { em, emojiRef } from './emojis';
 
 const log = scoped('music');
 
@@ -502,7 +503,7 @@ export async function handleMusic(interaction: ChatInputCommandInteraction, ctx:
             title: st(lang, 'music.nowplaying'),
             description: `**${snapshot.current.info.title}**\n${snapshot.current.info.author}`,
             thumbnail: snapshot.current.info.artworkUrl ?? null,
-            footer: `🔁 ${snapshot.loop} · 🔈 ${snapshot.volume}%`,
+            footer: `${em('loop')} ${snapshot.loop} · ${em('volume_down')} ${snapshot.volume}%`,
           }),
         ],
       });

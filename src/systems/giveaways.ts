@@ -13,6 +13,7 @@ import type { SystemsContext } from './context';
 import { panelEmbed, timeLeft, label } from './cards';
 import { st } from './lang';
 import type { GiveawayRecord } from './types';
+import { em, emojiRef } from './emojis';
 
 const langOf = (ctx: SystemsContext, guildId: string): Lang => ctx.store.getGuild(guildId)?.locale ?? 'en';
 
@@ -22,7 +23,7 @@ function enterRow(lang: Lang, id: string, entries: number): ActionRowBuilder<But
       .setCustomId(`onyx:give:enter:${id}`)
       .setLabel(`${st(lang, 'give.button')} · ${entries}`)
       .setStyle(ButtonStyle.Primary)
-      .setEmoji('🎉'),
+      .setEmoji(emojiRef('gift')!),
   );
 }
 
@@ -31,10 +32,10 @@ export function giveawayEmbed(row: GiveawayRecord, lang: Lang): ReturnType<typeo
     lang,
     title: row.prize,
     description: [
-      row.status === 'running' ? `⏳ **${timeLeft(row.endsAt, lang)}**` : `🏁 ${st(lang, 'give.ended')}`,
+      row.status === 'running' ? `${em('clock')} **${timeLeft(row.endsAt, lang)}**` : `${em('flag')} ${st(lang, 'give.ended')}`,
       '',
-      `🎁 ${row.winners} ${label(lang, row.winners === 1 ? 'winner' : 'winners', row.winners === 1 ? 'فائز' : 'فائزين')}`,
-      `👥 ${st(lang, 'give.entry-line', [row.entries.length])}`,
+      `${em('gift')} ${row.winners} ${label(lang, row.winners === 1 ? 'winner' : 'winners', row.winners === 1 ? 'فائز' : 'فائزين')}`,
+      `${em('users')} ${st(lang, 'give.entry-line', [row.entries.length])}`,
       row.winnerIds.length ? st(lang, 'give.winners', [row.winnerIds.map((id) => `<@${id}>`).join(', ')]) : '',
       '',
       st(lang, 'give.host', [`<@${row.hostId}>`]),

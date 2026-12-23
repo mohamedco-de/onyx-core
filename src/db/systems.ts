@@ -82,7 +82,7 @@ export function defaultSystems(): SystemsConfig {
       openMessage: '',
       counter: 0,
     },
-    giveaways: { enabled: true, defaultMinutes: 60, defaultWinners: 1, emoji: '🎉' },
+    giveaways: { enabled: true, defaultMinutes: 60, defaultWinners: 1, emoji: '' },
     voice: {
       enabled: false,
       hubChannelId: null,

@@ -17,6 +17,7 @@ import type { SystemsContext } from './context';
 import { panelEmbed, label } from './cards';
 import { st } from './lang';
 import type { VoiceRoom } from './types';
+import { em, emojiRef } from './emojis';
 
 const langOf = (ctx: SystemsContext, guildId: string): Lang => ctx.store.getGuild(guildId)?.locale ?? 'en';
 
@@ -40,7 +41,7 @@ export async function postVoicePanel(channel: TextChannel, ctx: SystemsContext, 
       panelEmbed({
         lang,
         title: st(lang, 'voice.hub-panel-title'),
-        description: st(lang, 'voice.hub-panel-body', [cfg.voice.hubChannelId ? `<#${cfg.voice.hubChannelId}>` : '🔊']),
+        description: st(lang, 'voice.hub-panel-body', [cfg.voice.hubChannelId ? `<#${cfg.voice.hubChannelId}>` : em('volume_up')]),
         thumbnail: guild.iconURL({ size: 128 }) ?? null,
       }),
     ],

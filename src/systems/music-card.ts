@@ -4,6 +4,7 @@ import { createCanvas, GlobalFonts, loadImage, type Image } from '@napi-rs/canva
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import type { Lang } from '../i18n';
 import { drawWavePlate } from './card-plate';
+import { emojiRef } from './emojis';
 
 /* The now-playing card: artwork on one side, the track and a live progress bar
    on the other, drawn rather than embedded so the message reads as one plate
@@ -300,15 +301,15 @@ export async function renderNowPlayingCard(input: NowPlayingInput): Promise<Buff
   return canvas.encode('png');
 }
 const MUSIC_EMOJI = {
-  play: { id: '1585357877160321234', name: 'onyx_play' },
-  pause: { id: '1585357874710970509', name: 'onyx_pause' },
-  skip: { id: '1585357882969301263', name: 'onyx_skip' },
-  stop: { id: '1585357885217570906', name: 'onyx_stop' },
-  loop: { id: '1585357873188306965', name: 'onyx_loop' },
-  shuffle: { id: '1585357880838590476', name: 'onyx_shuffle' },
-  volumeUp: { id: '1585357892452884570', name: 'onyx_volume_up' },
-  volumeDown: { id: '1585357887872704633', name: 'onyx_volume_down' },
-  queue: { id: '1585357879009878056', name: 'onyx_queue' },
+  play: emojiRef('play')!,
+  pause: emojiRef('pause')!,
+  skip: emojiRef('skip')!,
+  stop: emojiRef('stop')!,
+  loop: emojiRef('loop')!,
+  shuffle: emojiRef('shuffle')!,
+  volumeUp: emojiRef('volume_up')!,
+  volumeDown: emojiRef('volume_down')!,
+  queue: emojiRef('queue')!,
 };
 
 /** Two rows, each button named: an icon alone never says what it does. */

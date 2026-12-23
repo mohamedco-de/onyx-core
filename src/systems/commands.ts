@@ -27,6 +27,7 @@ import { handleAfk } from './afk';
 import { handleSummon } from './summon';
 import { buildExtraCommands, EXTRA_COMMANDS, handleExtraCommand, handleRolesSelect, helpGroups, helpMenu, renderHelp } from './extra';
 import { buildSurfaceCommands, SURFACE_COMMANDS, handleSurface } from './surface';
+import { em, emojiRef } from './emojis';
 
 const d = (lang: Lang, en: string, ar: string): string => (lang === 'ar' ? ar : en);
 
@@ -694,27 +695,27 @@ async function handleEconomyButton(interaction: ButtonInteraction, ctx: SystemsC
     const last = profile.lastDaily ? new Date(profile.lastDaily).getTime() : 0;
     const wait = eco.daily.hours * 3600000 - (Date.now() - last);
     if (last && wait > 0) {
-      await interaction.reply({ content: `⏳ ${Math.round(wait / 60000)}m`, flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: `${em('clock')} ${Math.round(wait / 60000)}m`, flags: MessageFlags.Ephemeral });
       return;
     }
     profile.streak = last && Date.now() - last < 48 * 3600000 ? profile.streak + 1 : 1;
     const bonus = Math.min(eco.daily.streakMax, (profile.streak - 1) * eco.daily.streakStep);
     profile.lastDaily = new Date().toISOString();
     ctx.systems.adjust(guild.id, interaction.user.id, interaction.user.tag, eco.daily.amount + bonus);
-    await interaction.reply({ content: `✅ +${eco.daily.amount + bonus}`, flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: `${em('check')} +${eco.daily.amount + bonus}`, flags: MessageFlags.Ephemeral });
     return;
   }
   if (action === 'work') {
     const last = profile.lastWork ? new Date(profile.lastWork).getTime() : 0;
     const wait = eco.work.minutes * 60000 - (Date.now() - last);
     if (last && wait > 0) {
-      await interaction.reply({ content: `⏳ ${Math.round(wait / 60000)}m`, flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: `${em('clock')} ${Math.round(wait / 60000)}m`, flags: MessageFlags.Ephemeral });
       return;
     }
     const pay = Math.floor(Math.random() * (eco.work.max - eco.work.min + 1)) + eco.work.min;
     profile.lastWork = new Date().toISOString();
     ctx.systems.adjust(guild.id, interaction.user.id, interaction.user.tag, pay);
-    await interaction.reply({ content: `✅ +${pay}`, flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: `${em('check')} +${pay}`, flags: MessageFlags.Ephemeral });
     return;
   }
   if (action === 'top') {

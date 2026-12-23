@@ -25,6 +25,7 @@ import { scoped } from '../logger';
 import { groupedCommands, PREFIX_COMMANDS, totalCommands } from './registry';
 import { renderHelpCard, type HelpGroup } from './help-card';
 import { expandVars, renderWelcome } from './welcome';
+import { em, emojiRef } from './emojis';
 
 /* Commands added after the systems layer shipped: the moderation follow-ups
    (whois, history), the tools (banner, poll, embed, help), and the settings the
@@ -452,7 +453,7 @@ async function handleProtect(interaction: ChatInputCommandInteraction, ctx: Syst
   if (sub === 'status') {
     const line = (key: keyof typeof modules, extra: string) => {
       const module = modules[key] as { enabled: boolean };
-      return `${module.enabled ? '🟢' : '⚪'} **${key}** · ${extra}`;
+      return `${module.enabled ? em('check') : em('minus')} **${key}** · ${extra}`;
     };
     await interaction.reply({
       embeds: [
@@ -606,7 +607,7 @@ export function helpMenu(groups: HelpGroup[], activeKey: string, lang: Lang): Ac
           label: group.label.slice(0, 100),
           value: group.key,
           description: `${group.rows.length} ${t(lang, 'commands', 'أمر')}`,
-          emoji: CATEGORY_EMOJI[group.key] ?? '▫️',
+          emoji: CATEGORY_EMOJI[group.key] ?? emojiRef('apps'),
           default: group.key === activeKey,
         })),
       ),

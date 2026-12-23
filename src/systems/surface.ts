@@ -19,6 +19,7 @@ import { TRIGGER_LIST } from './profile-room';
 import { BADGE_KINDS, badgeState, renderBadgeCard, type BadgeKind } from './badge-cards';
 import { badgeStats } from './badge-stats';
 import type { ModuleKey } from '../types';
+import { em, emojiRef } from './emojis';
 
 /* The wide surface: one command per job, so a member types /ban instead of
    /mod ban, and the dashboard's command page can show each one on its own line.
@@ -814,7 +815,7 @@ export async function handleSurface(interaction: ChatInputCommandInteraction, ct
       const channel = interaction.options.getChannel('channel', true);
       const stars = interaction.options.getInteger('stars') ?? 3;
       ctx.systems.patchGuild(guild.id, { welcome: { starboardChannelId: channel.id, starboardStars: stars } } as never);
-      await say(interaction, ok(lang, t(lang, 'Starboard set', 'انحدد الستار بورد'), `<#${channel.id}> · ⭐ **${stars}**`));
+      await say(interaction, ok(lang, t(lang, 'Starboard set', 'انحدد الستار بورد'), `<#${channel.id}> · ${em('review')} **${stars}**`));
       return;
     }
     case 'goodbye': {
@@ -914,8 +915,8 @@ export async function handleSurface(interaction: ChatInputCommandInteraction, ct
         footer: `${interaction.user.tag}`,
       });
       const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder().setCustomId('suggest:yes').setLabel(t(lang, 'Agree', 'موافق')).setEmoji('👍').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('suggest:no').setLabel(t(lang, 'Disagree', 'غير موافق')).setEmoji('👎').setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId('suggest:yes').setLabel(t(lang, 'Agree', 'موافق')).setEmoji(emojiRef('like')!).setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId('suggest:no').setLabel(t(lang, 'Disagree', 'غير موافق')).setEmoji(emojiRef('dislike')!).setStyle(ButtonStyle.Secondary),
       );
       await interaction.reply({ embeds: [embed], components: [row] });
       return;
@@ -944,7 +945,7 @@ export async function handleSurface(interaction: ChatInputCommandInteraction, ct
       setTimeout(async () => {
         const channel = await interaction.client.channels.fetch(interaction.channelId).catch(() => null);
         if (channel && 'send' in channel) {
-          await (channel as TextChannel).send(`<@${interaction.user.id}> ⏰ ${text}`).catch(() => null);
+          await (channel as TextChannel).send(`<@${interaction.user.id}> ${em('clock')} ${text}`).catch(() => null);
         }
       }, minutes * 60_000);
       await say(interaction, ok(lang, t(lang, 'Reminder set', 'انحدد التذكير'), `<t:${Math.floor(new Date(dueAt).getTime() / 1000)}:R> · ${text}`));

@@ -11,6 +11,7 @@ import type { Lang } from '../i18n';
 import type { SystemsContext } from './context';
 import { bar, panelEmbed, xpNeeded, label } from './cards';
 import { money, st, duration } from './lang';
+import { em, emojiRef } from './emojis';
 
 const HOUR = 60 * 60 * 1000;
 const MIN = 60 * 1000;
@@ -289,7 +290,7 @@ export async function handleProfile(interaction: ChatInputCommandInteraction, ct
       { name: st(lang, 'prof.streak'), value: `**${profile.streak}**`, inline: true },
       { name: st(lang, 'prof.earned'), value: money(lang, eco.currency, profile.totalEarned), inline: true },
       { name: label(lang, 'Messages', 'الرسائل'), value: `**${profile.messages}**`, inline: true },
-      { name: st(lang, 'prof.verified'), value: profile.verified ? '✅' : '—', inline: true },
+      { name: st(lang, 'prof.verified'), value: profile.verified ? em('check') : '—', inline: true },
       {
         name: st(lang, 'prof.joined'),
         value: member?.joinedAt ? `<t:${Math.floor(member.joinedAt.getTime() / 1000)}:D>` : st(lang, 'unknown'),

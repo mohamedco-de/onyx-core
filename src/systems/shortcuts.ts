@@ -4,6 +4,7 @@ import { handleSystemCommand } from './commands';
 import type { MusicService } from './music';
 import type { ShortcutEntry } from './types';
 import { scoped } from '../logger';
+import { em, emojiRef } from './emojis';
 
 /**
  * Custom shortcuts: a bare word the owner defines per server (like the profile
@@ -145,7 +146,7 @@ export async function onShortcutMessage(
     await handleSystemCommand(fake as never, ctx, music);
   } catch (error) {
     await message.channel
-      .send({ content: `⚠️ ${String((error as Error)?.message ?? error).slice(0, 180)}` })
+      .send({ content: `${em('warning')} ${String((error as Error)?.message ?? error).slice(0, 180)}` })
       .catch(() => undefined);
   }
   return true;
