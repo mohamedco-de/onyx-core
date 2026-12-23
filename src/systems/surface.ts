@@ -16,6 +16,7 @@ import type { Lang } from '../i18n';
 import type { SystemsContext } from './context';
 import { panelEmbed } from './cards';
 import { lookupAccount, selfBotReady } from './selfbot';
+import { TRIGGER_LIST } from './profile-room';
 import type { ModuleKey } from '../types';
 
 /* The wide surface: one command per job, so a member types /ban instead of
@@ -77,6 +78,7 @@ function record(
 
 export const SURFACE_COMMANDS = new Set([
   'account',
+  'profile-room',
   'ban',
   'unban',
   'kick',
@@ -388,6 +390,24 @@ export function buildSurfaceCommands(lang: Lang): RESTPostAPIChatInputApplicatio
       .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
       .addRoleOption((o) => o.setName('role').setDescription(t(lang, 'Count this role.', 'عدّ هذه الرتبة.'))),
     new SlashCommandBuilder()
+      .setName('profile-room')
+      .setDescription(t(lang, 'The room where plain-text triggers draw profile cards.', 'الروم اللي أوامره النصية ترسم كروت البروفايل.'))
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .addSubcommand((sub) =>
+        sub
+          .setName('set')
+          .setDescription(t(lang, 'Pick the room and how it behaves.', 'حدد الروم وكيف يشتغل.'))
+          .addChannelOption((o) =>
+            o.setName('channel').setDescription(t(lang, 'The room.', 'الروم.')).addChannelTypes(ChannelType.GuildText).setRequired(true),
+          )
+          .addBooleanOption((o) => o.setName('delete_trigger').setDescription(t(lang, 'Delete the trigger message.', 'امسح رسالة الأمر.')))
+          .addIntegerOption((o) =>
+            o.setName('cooldown').setDescription(t(lang, 'Seconds between cards per member.', 'ثواني بين كل كارت لكل عضو.')).setMinValue(0).setMaxValue(600),
+          ),
+      )
+      .addSubcommand((sub) => sub.setName('off').setDescription(t(lang, 'Turn it off.', 'اطفيه.')))
+      .addSubcommand((sub) => sub.setName('status').setDescription(t(lang, 'Show the current setup.', 'اعرض الإعداد الحالي.'))),
+    new SlashCommandBuilder()
       .setName('account')
       .setDescription(t(lang, 'Account age, Nitro and boosts.', 'عمر الحساب والنيترو والبوستات.'))
       .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
@@ -411,6 +431,56 @@ export async function handleSurface(interaction: ChatInputCommandInteraction, ct
   const me = guild.members.me;
 
   switch (name) {
+    case 'profile-room': {
+      const sub = interaction.options.getSubcommand(true);
+      const current = ctx.systems.getGuild(guild.id).profileRoom;
+      if (sub === 'set') {
+        const channel = interaction.options.getChannel('channel', true);
+        const del = interaction.options.getBoolean('delete_trigger');
+        const cooldown = interaction.options.getInteger('cooldown');
+        const next = {
+          enabled: true,
+          channelId: channel.id,
+          deleteTrigger: del ?? current.deleteTrigger,
+          cooldownSeconds: cooldown ?? current.cooldownSeconds,
+        };
+        ctx.systems.patchGuild(guild.id, { profileRoom: next } as never);
+        await say(
+          interaction,
+          ok(
+            lang,
+            t(lang, 'Profile room set', 'انضبط روم البروفايل'),
+            [
+              `${t(lang, 'Room', 'الروم')}: <#${channel.id}>`,
+              `${t(lang, 'Triggers', 'الأوامر')}: ${TRIGGER_LIST.join(' · ')}`,
+              `${t(lang, 'Delete trigger', 'مسح الأمر')}: ${next.deleteTrigger ? t(lang, 'yes', 'نعم') : t(lang, 'no', 'لا')}`,
+              `${t(lang, 'Cooldown', 'التبريد')}: ${next.cooldownSeconds}s`,
+            ].join('\n'),
+          ),
+        );
+        return;
+      }
+      if (sub === 'off') {
+        ctx.systems.patchGuild(guild.id, { profileRoom: { ...current, enabled: false } } as never);
+        await say(interaction, ok(lang, t(lang, 'Profile room off', 'روم البروفايل مطفي'), t(lang, 'Plain-text triggers stop answering.', 'الأوامر النصية بطلت ترد.')));
+        return;
+      }
+      await say(
+        interaction,
+        ok(
+          lang,
+          t(lang, 'Profile room', 'روم البروفايل'),
+          [
+            `${t(lang, 'State', 'الحالة')}: ${current.enabled ? t(lang, 'on', 'شغال') : t(lang, 'off', 'مطفي')}`,
+            `${t(lang, 'Room', 'الروم')}: ${current.channelId ? `<#${current.channelId}>` : t(lang, 'not set', 'غير محدد')}`,
+            `${t(lang, 'Triggers', 'الأوامر')}: ${TRIGGER_LIST.join(' · ')}`,
+            `${t(lang, 'Delete trigger', 'مسح الأمر')}: ${current.deleteTrigger ? t(lang, 'yes', 'نعم') : t(lang, 'no', 'لا')}`,
+            `${t(lang, 'Cooldown', 'التبريد')}: ${current.cooldownSeconds}s`,
+          ].join('\n'),
+        ),
+      );
+      return;
+    }
     case 'account': {
       const target = interaction.options.getUser('user') ?? interaction.user;
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });

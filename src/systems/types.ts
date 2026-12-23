@@ -69,6 +69,8 @@ export interface MemberProfile {
   totalSpent: number;
   messages: number;
   verified: boolean;
+  /** seconds spent in voice channels, accumulated on leave */
+  voiceSeconds: number;
   /** wrong verification codes so far, and when the last one happened */
   verifyFails?: number;
   verifyFailAt?: string | null;
@@ -275,6 +277,16 @@ export interface WelcomeConfig {
   starboardStars: number;
 }
 
+export interface ProfileRoomConfig {
+  enabled: boolean;
+  /** the one channel the plain-text triggers work in */
+  channelId: string | null;
+  /** delete the trigger message after the card is posted */
+  deleteTrigger: boolean;
+  /** seconds one member waits between cards */
+  cooldownSeconds: number;
+}
+
 export interface SystemsConfig {
   activation: ActivationConfig;
   economy: EconomyConfig;
@@ -289,6 +301,7 @@ export interface SystemsConfig {
   prefix: PrefixConfig;
   selfRoles: SelfRolesConfig;
   welcome: WelcomeConfig;
+  profileRoom: ProfileRoomConfig;
 }
 
 export type SystemKey = keyof SystemsConfig;

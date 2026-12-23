@@ -112,6 +112,7 @@ export function defaultSystems(): SystemsConfig {
     broadcast: { enabled: false, tokenCipher: null, tokenHint: null, skipGuildIds: [], throttleSeconds: 2, lastRun: null },
     prefix: { value: '!' },
     selfRoles: { enabled: true, channelId: null, messageId: null, items: [] },
+    profileRoom: { enabled: false, channelId: null, deleteTrigger: true, cooldownSeconds: 15 },
     welcome: {
       enabled: false,
       channelId: null,
@@ -272,6 +273,7 @@ export class SystemsStore {
       totalSpent: 0,
       messages: 0,
       verified: false,
+      voiceSeconds: 0,
       joinedAt: new Date(this.now()).toISOString(),
       inventory: [],
     };

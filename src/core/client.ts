@@ -27,6 +27,7 @@ import { onVoiceState } from '../systems/voice';
 import { startGiveawayLoop, finishGiveaway } from '../systems/giveaways';
 import { onAfkMessage } from '../systems/afk';
 import { onAutoLine } from '../systems/autoline';
+import { onProfileRoomMessage, trackVoiceTime } from '../systems/profile-room';
 import { handlePrefixMessage } from '../systems/extra';
 import { sendWelcome } from '../systems/welcome';
 
@@ -173,6 +174,11 @@ function wire(input: {
 
   client.on(Events.VoiceStateUpdate, async (oldState, newState) => {
     await onVoiceState(oldState, newState, sctx).catch((err: Error) => log.error('voice state failed', { error: err.message }));
+    try {
+      trackVoiceTime(oldState as never, newState as never, sctx);
+    } catch {
+      /* voice hours are best effort */
+    }
   });
 
   client.on(Events.MessageCreate, async (message: Message) => {
@@ -180,6 +186,7 @@ function wire(input: {
     await onEconomyMessage(message, sctx).catch(() => undefined);
     await onAfkMessage(message, sctx).catch(() => undefined);
     await onAutoLine(message, sctx).catch(() => undefined);
+    if (await onProfileRoomMessage(message, sctx).catch(() => false)) return;
     if (await handlePrefixMessage(message, sctx).catch(() => false)) return;
     const decisions = engine.evaluate({
       guildId: message.guild.id,

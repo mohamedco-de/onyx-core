@@ -210,6 +210,17 @@ export const COMMANDS: CommandEntry[] = [
     live: true,
   },
   {
+    name: 'profile-room',
+    category: 'tools',
+    permission: bi('Manage Server', 'إدارة السيرفر'),
+    description: bi(
+      'The room where plain-text triggers draw canvas cards: -ساعات, -العاب, -بث, -عمر, -شاراتي.',
+      'الروم اللي أوامره النصية ترسم كروت: -ساعات، -العاب، -بث، -عمر، -شاراتي.',
+    ),
+    needs: bi('A text channel picked with /profile-room set', 'روم نصي يتحدد بأمر /profile-room set'),
+    live: true,
+  },
+  {
     name: 'account',
     category: 'tools',
     permission: bi('Manage Server', 'إدارة السيرفر'),
