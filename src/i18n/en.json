@@ -1293,5 +1293,15 @@
   "tickets.name-format": "Channel name format",
   "tickets.name-format-hint": "How the ticket channel is named. Use {number}, {user} and {subject}.",
   "tickets.open-message": "Opening message",
-  "tickets.open-message-hint": "The first message inside the ticket. {user} and {subject} are replaced."
+  "tickets.open-message-hint": "The first message inside the ticket. {user} and {subject} are replaced.",
+  "sc.title": "Shortcuts",
+  "sc.new": "New shortcut",
+  "sc.trigger": "Trigger word",
+  "sc.command": "Command",
+  "sc.options": "Options",
+  "sc.channel": "Channel ID (optional)",
+  "sc.add": "Add",
+  "sc.hint": "When someone types the trigger alone in that channel, the bot runs the command with these options. Options are name=value pairs, e.g. sub=balance.",
+  "sc.list": "Your shortcuts",
+  "sc.none": "No shortcuts yet. Add one above."
 }

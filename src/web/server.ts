@@ -747,6 +747,24 @@ export function createServer(deps: ServerDeps): express.Express {
     });
   });
 
+  app.get('/app/:guildId/shortcuts', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const lang = normalizeLang(req.session.lang ?? config.defaultLang);
+    const { cfg, stats } = guildView(req.params.guildId as string, lang);
+    const sys = systems.getGuild(req.params.guildId as string);
+    const commandList = groupedCommands(lang)
+      .flatMap((group) => group.rows.map((row) => row.name))
+      .filter((name, index, all) => all.indexOf(name) === index)
+      .sort();
+    res.render('shortcuts', {
+      title: 'Shortcuts',
+      active: 'shortcuts',
+      guild: cfg,
+      stats,
+      sys,
+      commandList,
+    });
+  });
+
   app.get('/app/:guildId/economy', requireAuth, loadGuild, (req: GuildRequest, res) => {
     const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const { sys, economy } = sysView(cfg.id);

@@ -1,0 +1,154 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<% const sc = sys.shortcuts; %>
+<div class="pb-wrap">
+  <div class="pb-crumb">
+    <a href="/app/<%= guild.id %>/modules"><%- t('nav.modules') %></a>
+    <span class="sep">/</span>
+    <h1><%- t('sc.title') %></h1>
+    <span class="spacer"></span>
+    <span class="pb-label" style="margin:0"><%= sc.enabled ? t('tickets.on') : t('tickets.off') %></span>
+  </div>
+
+  <div class="pb-card" style="margin-bottom:16px">
+    <h3 class="pb-h3"><%- t('sc.new') %></h3>
+    <div class="sc-form">
+      <label class="sc-field">
+        <span><%- t('sc.trigger') %></span>
+        <input class="pb-input" id="scTrigger" placeholder="الساعات">
+      </label>
+      <label class="sc-field">
+        <span><%- t('sc.command') %></span>
+        <select class="pb-input" id="scCommand">
+          <% commandList.forEach(function (cmd) { %>
+            <option value="<%= cmd %>">/<%= cmd %></option>
+          <% }); %>
+        </select>
+      </label>
+      <label class="sc-field">
+        <span><%- t('sc.options') %></span>
+        <input class="pb-input" id="scOptions" placeholder="sub=balance">
+      </label>
+      <label class="sc-field">
+        <span><%- t('sc.channel') %></span>
+        <input class="pb-input" id="scChannel" placeholder="1180000000000000123">
+      </label>
+      <button class="pb-btn primary" id="scAdd" type="button"><%- icon('plus', 14) %> <%- t('sc.add') %></button>
+    </div>
+    <div class="pb-hint" style="margin-top:8px"><%- t('sc.hint') %></div>
+  </div>
+
+  <div class="pb-card">
+    <h3 class="pb-h3"><%- t('sc.list') %></h3>
+    <div id="scRows"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:16px">
+      <button class="pb-btn primary" id="scSave" type="button"><%- icon('check', 16) %> <%- t('tickets.save') %></button>
+    </div>
+  </div>
+</div>
+
+<style>
+.sc-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+.sc-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.sc-field > span { font-size: 11.5px; color: var(--tx3); }
+.sc-row { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,1.4fr) minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(120,150,235,.10); }
+.sc-row .pb-input { width: 100%; }
+.sc-empty { color: var(--tx3); font-size: 12.5px; padding: 12px 0; }
+.sc-del { width: 32px; height: 32px; border-radius: 9px; display: inline-grid; place-items: center; color: var(--tx3); background: rgba(120,150,235,.06); border: 1px solid rgba(120,150,235,.12); }
+.sc-del:hover { color: #ff8f8f; border-color: rgba(255,90,90,.24); background: rgba(255,90,90,.10); }
+@media (max-width: 760px) { .sc-row { grid-template-columns: minmax(0,1fr); } }
+</style>
+
+<script>
+(function () {
+  var guildId = <%- JSON.stringify(guild.id) %>;
+  var initial = <%- JSON.stringify(sc.entries || []) %>;
+  var rows = document.getElementById('scRows');
+  var list = initial.slice();
+
+  function render() {
+    rows.innerHTML = '';
+    if (!list.length) {
+      var empty = document.createElement('div');
+      empty.className = 'sc-empty';
+      empty.textContent = <%- JSON.stringify(t('sc.none')) %>;
+      rows.appendChild(empty);
+      return;
+    }
+    list.forEach(function (entry, index) {
+      var row = document.createElement('div');
+      row.className = 'sc-row';
+      row.innerHTML =
+        '<input class="pb-input" data-k="trigger" value="">' +
+        '<input class="pb-input" data-k="command" value="">' +
+        '<input class="pb-input" data-k="options" value="">' +
+        '<input class="pb-input" data-k="channelId" value="">' +
+        '<button class="sc-del" type="button" title="delete">×</button>';
+      row.querySelector('[data-k=trigger]').value = entry.trigger || '';
+      row.querySelector('[data-k=command]').value = entry.command || '';
+      row.querySelector('[data-k=options]').value = Object.keys(entry.options || {}).map(function (k) { return k + '=' + entry.options[k]; }).join(' ');
+      row.querySelector('[data-k=channelId]').value = entry.channelId || '';
+      row.querySelector('.sc-del').addEventListener('click', function () { list.splice(index, 1); render(); });
+      row.querySelectorAll('input').forEach(function (input) {
+        input.addEventListener('input', function () {
+          var key = input.getAttribute('data-k');
+          if (key === 'options') {
+            var map = {};
+            input.value.split(/\s+/).filter(Boolean).forEach(function (pair) {
+              var bits = pair.split('=');
+              if (bits[0]) map[bits[0]] = bits.slice(1).join('=');
+            });
+            list[index].options = map;
+          } else if (key === 'channelId') {
+            list[index].channelId = input.value.trim() || null;
+          } else {
+            list[index][key] = input.value;
+          }
+        });
+      });
+      rows.appendChild(row);
+    });
+  }
+
+  document.getElementById('scAdd').addEventListener('click', function () {
+    var trigger = document.getElementById('scTrigger').value.trim();
+    if (!trigger) return;
+    var options = {};
+    document.getElementById('scOptions').value.split(/\s+/).filter(Boolean).forEach(function (pair) {
+      var bits = pair.split('=');
+      if (bits[0]) options[bits[0]] = bits.slice(1).join('=');
+    });
+    list.push({
+      id: 'sc-' + Date.now().toString(36),
+      trigger: trigger,
+      command: document.getElementById('scCommand').value,
+      options: options,
+      channelId: document.getElementById('scChannel').value.trim() || null,
+      enabled: true,
+    });
+    document.getElementById('scTrigger').value = '';
+    document.getElementById('scOptions').value = '';
+    document.getElementById('scChannel').value = '';
+    render();
+  });
+
+  document.getElementById('scSave').addEventListener('click', async function (event) {
+    var button = event.currentTarget;
+    button.disabled = true;
+    try {
+      var res = await fetch('/api/guilds/' + guildId + '/systems', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ section: 'shortcuts', patch: { enabled: true, entries: list } }),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      window.location.reload();
+    } catch (error) {
+      button.disabled = false;
+      alert(String(error && error.message ? error.message : error));
+    }
+  });
+
+  render();
+})();
+</script>
+<%- include('partials/foot') %>

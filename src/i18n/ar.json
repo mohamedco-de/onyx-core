@@ -1293,5 +1293,15 @@
   "tickets.name-format": "شكل اسم الروم",
   "tickets.name-format-hint": "شكل اسم روم التذكرة. استخدم {number} و {user} و {subject}.",
   "tickets.open-message": "رسالة الفتح",
-  "tickets.open-message-hint": "أول رسالة جوه التذكرة. {user} و {subject} بيتستبدلوا."
+  "tickets.open-message-hint": "أول رسالة جوه التذكرة. {user} و {subject} بيتستبدلوا.",
+  "sc.title": "الاختصارات",
+  "sc.new": "اختصار جديد",
+  "sc.trigger": "كلمة التشغيل",
+  "sc.command": "الأمر",
+  "sc.options": "الخيارات",
+  "sc.channel": "معرّف الروم (اختياري)",
+  "sc.add": "إضافة",
+  "sc.hint": "لما أحد يكتب الكلمة لحالها في الروم، البوت ينفّذ الأمر بالخيارات هذي. الخيارات بصيغة اسم=قيمة، مثال sub=balance.",
+  "sc.list": "اختصاراتك",
+  "sc.none": "ما فيه اختصارات بعد. أضف واحد من فوق."
 }

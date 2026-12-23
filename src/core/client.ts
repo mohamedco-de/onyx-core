@@ -28,6 +28,7 @@ import { startGiveawayLoop, finishGiveaway } from '../systems/giveaways';
 import { onAfkMessage } from '../systems/afk';
 import { onAutoLine } from '../systems/autoline';
 import { onProfileRoomMessage, trackVoiceTime } from '../systems/profile-room';
+import { onShortcutMessage } from '../systems/shortcuts';
 import { flushPresence, trackPresence } from '../systems/badge-stats';
 import { handlePrefixMessage } from '../systems/extra';
 import { sendWelcome } from '../systems/welcome';
@@ -208,6 +209,7 @@ function wire(input: {
     await onAfkMessage(message, sctx).catch(() => undefined);
     await onAutoLine(message, sctx).catch(() => undefined);
     if (await onProfileRoomMessage(message, sctx).catch(() => false)) return;
+    if (await onShortcutMessage(message, sctx, music).catch(() => false)) return;
     if (await handlePrefixMessage(message, sctx).catch(() => false)) return;
     const decisions = engine.evaluate({
       guildId: message.guild.id,

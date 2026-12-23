@@ -1,0 +1,112 @@
+import type { Message, GuildMember } from 'discord.js';
+import type { SystemsContext } from './context';
+import { handleSystemCommand } from './commands';
+import type { MusicService } from './music';
+import type { ShortcutEntry } from './types';
+
+/**
+ * Custom shortcuts: a bare word the owner defines per server (like the profile
+ * room's -ساعات) that runs a slash command with fixed options, in a chosen
+ * channel. The bot answers in the channel the trigger was typed in.
+ */
+
+function optionBag(values: Record<string, string>) {
+  const pick = (key: string): string | null => (values[key] === undefined ? null : String(values[key]));
+  return {
+    getSubcommand: (required?: boolean) => (required ? '' : null),
+    getSubcommandGroup: () => null,
+    getString: (key: string) => pick(key),
+    getInteger: (key: string) => (pick(key) === null ? null : Number(pick(key))),
+    getNumber: (key: string) => (pick(key) === null ? null : Number(pick(key))),
+    getBoolean: (key: string) => (pick(key) === 'true' ? true : pick(key) === 'false' ? false : null),
+    getUser: () => null,
+    getMember: () => null,
+    getChannel: () => null,
+    getRole: () => null,
+    getAttachment: () => null,
+    getFocused: () => '',
+    data: { name: '', options: [] },
+  };
+}
+
+/** A minimal interaction so a slash command handler can answer a plain message. */
+function messageInteraction(message: Message, member: GuildMember, hit: ShortcutEntry) {
+  const sent: Array<{ edit: (p: unknown) => Promise<unknown>; delete: () => Promise<unknown> }> = [];
+  const channel = message.channel as unknown as { send: (p: unknown) => Promise<{ edit: (p: unknown) => Promise<unknown>; delete: () => Promise<unknown> }> };
+  const send = async (payload: Record<string, unknown>) => {
+    const clean = { ...payload };
+    delete clean.flags;
+    delete clean.ephemeral;
+    const msg = await channel.send(clean);
+    sent.push(msg);
+    return msg;
+  };
+  const base = {
+    id: `shortcut-${message.id}`,
+    commandName: hit.command,
+    guild: message.guild,
+    guildId: message.guildId,
+    channel: message.channel,
+    channelId: message.channelId,
+    user: message.author,
+    member,
+    createdAt: message.createdAt,
+    locale: 'en-US',
+    deferred: false,
+    replied: false,
+    inGuild: () => true,
+    isRepliable: () => true,
+    reply: async (payload: Record<string, unknown>) => {
+      (base as { replied: boolean }).replied = true;
+      return send(payload);
+    },
+    followUp: send,
+    editReply: async (payload: Record<string, unknown>) => {
+      const clean = { ...payload };
+      delete clean.flags;
+      delete clean.ephemeral;
+      const last = sent[sent.length - 1];
+      return last ? last.edit(clean) : send(clean);
+    },
+    deferReply: async () => {
+      (base as { deferred: boolean }).deferred = true;
+    },
+    deleteReply: async () => {
+      const last = sent.pop();
+      if (last) await last.delete().catch(() => undefined);
+    },
+    options: optionBag(hit.options ?? {}),
+  };
+  return base;
+}
+
+export async function onShortcutMessage(
+  message: Message,
+  ctx: SystemsContext,
+  music: MusicService,
+): Promise<boolean> {
+  if (!message.inGuild() || message.author.bot) return false;
+  const cfg = ctx.systems.getGuild(message.guild.id).shortcuts;
+  if (!cfg?.enabled || !cfg.entries?.length) return false;
+  const text = message.content.trim().toLowerCase();
+  if (!text) return false;
+  const hit = cfg.entries.find(
+    (entry) =>
+      entry.enabled &&
+      entry.trigger.trim().toLowerCase() === text &&
+      (!entry.channelId || entry.channelId === message.channelId),
+  );
+  if (!hit) return false;
+  const member =
+    message.member ?? (await message.guild.members.fetch(message.author.id).catch(() => null));
+  if (!member) return false;
+  const fake = messageInteraction(message, member, hit);
+  try {
+    await handleSystemCommand(fake as never, ctx, music);
+  } catch (error) {
+    await message.channel
+      .send({ content: `⚠️ ${String((error as Error)?.message ?? error).slice(0, 180)}` })
+      .catch(() => undefined);
+  }
+  return true;
+}

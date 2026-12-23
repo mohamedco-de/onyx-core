@@ -118,6 +118,7 @@ export function defaultSystems(): SystemsConfig {
     prefix: { value: '!' },
     selfRoles: { enabled: true, channelId: null, messageId: null, items: [] },
     profileRoom: { enabled: false, channelId: null, deleteTrigger: true, cooldownSeconds: 15 },
+    shortcuts: { enabled: true, entries: [] },
     welcome: {
       enabled: false,
       channelId: null,

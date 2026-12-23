@@ -83,6 +83,24 @@ export interface MemberProfile {
   inventory: Array<{ itemId: string; name: string; at: string }>;
 }
 
+export interface ShortcutEntry {
+  id: string;
+  /** the bare word someone types, e.g. "الساعات" */
+  trigger: string;
+  /** slash command name it runs, e.g. "profile" */
+  command: string;
+  /** fixed options handed to that command */
+  options: Record<string, string>;
+  /** only answer in this channel; null = any channel */
+  channelId: string | null;
+  enabled: boolean;
+}
+
+export interface ShortcutsConfig {
+  enabled: boolean;
+  entries: ShortcutEntry[];
+}
+
 export interface TicketConfig {
   enabled: boolean;
   categoryId: string | null;
@@ -315,6 +333,7 @@ export interface SystemsConfig {
   selfRoles: SelfRolesConfig;
   welcome: WelcomeConfig;
   profileRoom: ProfileRoomConfig;
+  shortcuts: ShortcutsConfig;
 }
 
 export type SystemKey = keyof SystemsConfig;
