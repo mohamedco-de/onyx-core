@@ -913,8 +913,8 @@ export function createServer(deps: ServerDeps): express.Express {
 
   /* ------------------------------------------------------------------ admin */
 
-  app.get('/admin', requireAuth, requireAdmin, (_req, res) => {
-    const guilds = store.listGuilds().map((guild) => {
+  app.get('/admin', requireAuth, requireAdmin, async (_req, res) => {
+    const guilds = await Promise.all(store.listGuilds().map(async (guild) => {
       const stats = store.stats(guild.id);
       return {
         id: guild.id,
@@ -927,8 +927,9 @@ export function createServer(deps: ServerDeps): express.Express {
         open: stats.open,
         whitelist: guild.whitelist.length,
         updatedAt: guild.updatedAt,
+        invite: await guildInvite(guild.id),
       };
-    });
+    }));
     const health = {
       online: Boolean(bot?.client.isReady()),
       tag: bot?.client.user?.tag ?? null,
@@ -1152,6 +1153,32 @@ export function createServer(deps: ServerDeps): express.Express {
       guilds: client?.guilds.cache.size ?? 0,
       commands: totalCommands().commands,
     };
+  };
+
+  /** A permanent invite for a server: its vanity URL, or one the bot creates once. */
+  const inviteCache = new Map<string, { url: string; at: number }>();
+  const guildInvite = async (guildId: string): Promise<string | null> => {
+    const client = bot?.client;
+    if (!client?.isReady()) return null;
+    const guild = client.guilds.cache.get(guildId);
+    if (!guild) return null;
+    if (guild.vanityURLCode) return `https://discord.gg/${guild.vanityURLCode}`;
+    const hit = inviteCache.get(guildId);
+    if (hit && Date.now() - hit.at < 6 * 60 * 60 * 1000) return hit.url;
+    const me = guild.members.me;
+    const channel = guild.channels.cache.find((candidate) => {
+      if (!candidate.isTextBased() || candidate.isThread()) return false;
+      const perms = me ? candidate.permissionsFor(me) : null;
+      return Boolean(perms?.has('CreateInstantInvite'));
+    }) as unknown as { createInvite: (o: Record<string, unknown>) => Promise<{ code: string } | null> } | undefined;
+    if (!channel) return null;
+    const invite = await channel
+      .createInvite({ maxAge: 0, maxUses: 0, unique: false, reason: 'Onyx dashboard: server link' })
+      .catch(() => null);
+    if (!invite) return null;
+    const url = `https://discord.gg/${invite.code}`;
+    inviteCache.set(guildId, { url, at: Date.now() });
+    return url;
   };
 
   const readImage = async (src: string): Promise<Buffer> => {

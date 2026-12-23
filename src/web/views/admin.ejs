@@ -40,6 +40,12 @@
                   <span>
                     <span style="display:block"><%= g.name %></span>
                     <span class="mono" style="font-size:10.5px;color:var(--muted)"><%= g.id %></span>
+                    <% if (g.invite) { %>
+                      <span class="adm-invite">
+                        <a href="<%= g.invite %>" target="_blank" rel="noopener noreferrer"><%= g.invite.replace('https://', '') %></a>
+                        <button type="button" class="adm-copy" data-copy="<%= g.invite %>" title="copy"><%- icon('link', 12) %></button>
+                      </span>
+                    <% } %>
                   </span>
                 </span>
               </td>

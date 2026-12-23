@@ -41,9 +41,9 @@
       <h2><%- t('mod.command-list') %></h2>
       <span class="sub"><%- t('mod.command-list-sub') %></span>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 18px">
+    <div class="mod-cmd-grid">
       <% cmds.forEach(function (row) { %>
-        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(120,150,235,.10)">
+        <div class="mod-cmd-row">
           <code style="font-family:var(--fm);font-size:11px;color:#9ec1ff;white-space:nowrap;min-width:112px"><%= row[0] %></code>
           <span style="flex:1;font-size:11px;color:#8494bd;line-height:1.5"><%= row[1] %></span>
           <span class="sys-tag off" style="font-size:9px"><%= row[2] %></span>
