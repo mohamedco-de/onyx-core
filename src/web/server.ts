@@ -750,6 +750,16 @@ export function createServer(deps: ServerDeps): express.Express {
     );
   };
 
+  const memberList = (guildId: string) => {
+    const guild = bot?.client.guilds.cache.get(guildId);
+    if (!guild) return [];
+    return guild.members.cache
+      .filter((member) => !member.user.bot)
+      .map((member) => ({ id: member.id, name: member.displayName || member.user.username }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .slice(0, 500);
+  };
+
   const roleList = (guildId: string) => {
     const live = bot?.client.guilds.cache.get(guildId)?.roles.cache
       .filter((role) => !role.managed && role.id !== guildId)
@@ -977,6 +987,7 @@ export function createServer(deps: ServerDeps): express.Express {
       sys,
       away: systems.afkList(cfg.id),
       channels: channelList(cfg.id, ['text']),
+      members: memberList(cfg.id),
       botOnline: Boolean(bot?.client.isReady()),
     });
   });

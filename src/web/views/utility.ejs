@@ -105,8 +105,14 @@
           <div class="pb-label"><%- t('util.trigger-label') %></div>
           <div class="pb-hint"><%- t('util.trigger-hint') %></div>
         </div>
-        <div class="pb-row-ctl">
-          <input class="pb-input" data-skey="triggerUserId" data-type="null-empty" value="<%= sm.triggerUserId || '' %>">
+        <div class="pb-row-ctl" style="gap:8px;flex-wrap:wrap;justify-content:flex-end">
+          <input class="pb-input" id="summonSearch" placeholder="<%- t('util.search-member') %>" style="max-width:170px">
+          <select class="pb-select" id="summonUser" data-skey="triggerUserId" data-type="null-empty" style="min-width:210px">
+            <option value="">—</option>
+            <% (members || []).forEach(function (m) { %>
+              <option value="<%= m.id %>" <%= sm.triggerUserId === m.id ? 'selected' : '' %>><%= m.name %></option>
+            <% }); %>
+          </select>
           <button class="pb-help" type="button" title="<%- t('util.trigger-hint') %>">?</button>
         </div>
       </div>
@@ -154,4 +160,20 @@
     </div>
   </div>
 </div>
+<script>
+  (function () {
+    var box = document.getElementById('summonSearch');
+    var sel = document.getElementById('summonUser');
+    if (!box || !sel) return;
+    var all = Array.prototype.slice.call(sel.options).map(function (o) { return { value: o.value, text: o.textContent, node: o }; });
+    box.addEventListener('input', function () {
+      var q = box.value.trim().toLowerCase();
+      var keep = sel.value;
+      sel.innerHTML = '';
+      all.filter(function (o) { return !q || o.text.toLowerCase().indexOf(q) !== -1 || !o.value; }).forEach(function (o) { sel.appendChild(o.node); });
+      sel.value = keep;
+      if (!sel.value) sel.value = '';
+    });
+  })();
+</script>
 <%- include('partials/foot') %>

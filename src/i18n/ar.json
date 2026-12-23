@@ -988,7 +988,7 @@
   "util.channel-label": "القناة",
   "util.image-label": "رابط الصورة",
   "util.caption-label": "التعليق",
-  "util.trigger-label": "العضو المشغّل (ID)",
+  "util.trigger-label": "العضو المشغّل",
   "util.cooldown-label": "أقل عدد ثواني بين سطرين",
   "util.delete-trigger": "احذف الرسالة اللي شغّلت الخط",
   "util.autoline-note": "البوت نفسه ينشر الخط، فيظل شغال بعد أي إعادة تشغيل. ما ينزل سطرين داخل وقت التهدئة، فما أحد يقدر يحوّله سبام.",
@@ -1365,5 +1365,6 @@
   "client.backup-confirm": "أعيد بناء الناقص من النسخة دي؟",
   "client.backup-delete": "أحذف النسخة دي نهائيًا؟",
   "client.roles": "رتبة",
-  "client.channels": "قناة"
+  "client.channels": "قناة",
+  "util.search-member": "ابحث بالاسم"
 }

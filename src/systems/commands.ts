@@ -12,6 +12,7 @@ import {
 } from 'discord.js';
 import type { Lang } from '../i18n';
 import type { SystemsContext } from './context';
+import { buildStealCommand, handleSteal } from './steal';
 import type { MusicService } from './music';
 import { handleActivation, handleVerifyButton, handleVerifyModal } from './activation';
 import { handleEconomy, handleProfile, handleTop } from './economy';
@@ -525,11 +526,13 @@ export function buildSystemCommands(lang: Lang): RESTPostAPIChatInputApplication
           .setDescription(d(lang, 'Who to summon (mention up to three).', 'من تستدعي (اذكر حتى ثلاثة).'))
           .setRequired(true),
       ),
+    buildStealCommand(lang),
   ];
   return [...commands.map((command) => command.toJSON()), ...buildExtraCommands(lang), ...buildSurfaceCommands(lang)];
 }
 
 export const SYSTEM_COMMANDS = new Set([
+  'steal',
   'mod',
   'say',
   'announce',
@@ -598,6 +601,8 @@ export async function handleSystemCommand(
       return handleAfk(interaction, ctx);
     case 'summon':
       return handleSummon(interaction, ctx);
+    case 'steal':
+      return handleSteal(interaction, ctx);
     default:
       if (EXTRA_COMMANDS.has(interaction.commandName)) return handleExtraCommand(interaction, ctx);
       if (SURFACE_COMMANDS.has(interaction.commandName)) return handleSurface(interaction, ctx);

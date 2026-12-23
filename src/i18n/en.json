@@ -1365,5 +1365,6 @@
   "client.backup-confirm": "Rebuild what is missing from this backup?",
   "client.backup-delete": "Delete this backup permanently?",
   "client.roles": "roles",
-  "client.channels": "channels"
+  "client.channels": "channels",
+  "util.search-member": "Search by name"
 }

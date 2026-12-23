@@ -32,7 +32,7 @@
           <div class="pb-row" style="border:1px solid rgba(148,163,184,.14);border-radius:14px;padding:12px 14px">
             <div class="pb-row-main">
               <div class="pb-label"><%= row.label %></div>
-              <div class="pb-hint"><%= row.at.replace('T', ' ').slice(0, 16) %> · <%= row.roles %> <%- t('backup.roles') %> · <%= row.channels %> <%- t('backup.channels') %> · <%= row.size %> KB</div>
+              <div class="pb-hint"><%= row.roles %> <%- t('backup.roles') %> · <%= row.channels %> <%- t('backup.channels') %> · <%= row.size %> KB</div>
             </div>
             <div class="pb-row-ctl" style="gap:8px;flex-wrap:wrap;justify-content:flex-end">
               <button class="sys-btn ghost" data-backup="preview" data-id="<%= row.id %>"><%- icon('bolt', 14) %> <%- t('backup.preview') %></button>
