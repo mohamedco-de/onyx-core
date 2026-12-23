@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { MODELS, testKey } from '../systems/ai';
 import { seal, open, hint } from '../systems/secret';
@@ -22,6 +23,7 @@ import { SCENARIOS, runScenario } from '../core/protection/scenarios';
 import { groupedCommands } from '../systems/registry';
 import { panelEmbed } from '../systems/cards';
 import { st } from '../systems/lang';
+import { WELCOME_VARS, renderWelcome, welcomeDir } from '../systems/welcome';
 import { caseEmbed } from '../core/ui/embeds';
 import { deployNativeRules, rulesFor } from '../core/protection/native-automod';
 import { scoped } from '../logger';
@@ -337,6 +339,15 @@ export function createServer(deps: ServerDeps): express.Express {
     }
     next();
   };
+
+  const previewMember = (guild: unknown, name: string): unknown => ({
+    id: '0',
+    displayName: name,
+    joinedTimestamp: Date.now(),
+    user: { id: '0', username: name, tag: `${name}#0000`, createdTimestamp: Date.now() - 86400000 * 200 },
+    guild: { name: (guild as { name?: string })?.name ?? 'Onyx Core', memberCount: (guild as { memberCount?: number })?.memberCount ?? 1 },
+    displayAvatarURL: () => `${config.baseUrl}/static/img/mark-512.png`,
+  });
 
   const modulesArmed = (guild: GuildConfig): number => MODULE_KEYS.filter((key) => guild.modules[key]?.enabled).length;
 
@@ -1024,6 +1035,57 @@ export function createServer(deps: ServerDeps): express.Express {
       status: 'resolved',
     });
     res.json({ ok: true, active: on });
+  });
+
+  app.get('/app/:guildId/welcome-card', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const lang = normalizeLang(req.session.lang ?? config.defaultLang);
+    const { cfg, stats } = guildView(req.params.guildId as string, lang);
+    const guild = bot?.client.guilds.cache.get(cfg.id);
+    const channels = guild
+      ? guild.channels.cache
+          .filter((channel) => channel.isTextBased() && !channel.isDMBased())
+          .map((channel) => ({ id: channel.id, name: channel.name }))
+          .sort((a, b) => a.name.localeCompare(b.name))
+      : channelList(cfg.id, ['text']);
+    res.render('welcome-card', {
+      title: res.locals.t('wc.title'),
+      active: 'welcome-card',
+      cfg,
+      stats,
+      channels,
+      settings: systems.getGuild(cfg.id).welcome,
+      vars: WELCOME_VARS,
+    });
+  });
+
+  app.get('/app/:guildId/welcome-card/preview.png', requireAuth, loadGuild, async (req: GuildRequest, res) => {
+    const settings = systems.getGuild(req.params.guildId as string).welcome;
+    const guild = bot?.client.guilds.cache.get(req.params.guildId as string);
+    const member = guild?.members.me ?? previewMember(guild, req.session.user?.username ?? 'member');
+    const png = await renderWelcome(member as never, settings);
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(png);
+  });
+
+  api.post('/guilds/:guildId/welcome/background', apiGuild, (req: GuildRequest, res) => {
+    const body = (req.body ?? {}) as { dataUrl?: string; url?: string };
+    const guildId = req.params.guildId as string;
+    if (body.url) {
+      systems.patchGuild(guildId, { welcome: { background: body.url } } as never);
+      res.json({ ok: true, background: body.url });
+      return;
+    }
+    const match = /^data:image\/(png|jpe?g|webp);base64,(.+)$/i.exec(String(body.dataUrl ?? ''));
+    if (!match) {
+      res.status(400).json({ error: 'send a png, jpeg or webp image' });
+      return;
+    }
+    const name = `${guildId}.${match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase()}`;
+    fs.mkdirSync(welcomeDir(), { recursive: true });
+    fs.writeFileSync(path.join(welcomeDir(), name), Buffer.from(match[2], 'base64'));
+    systems.patchGuild(guildId, { welcome: { background: name } } as never);
+    res.json({ ok: true, background: name });
   });
 
   api.post('/guilds/:guildId/systems', apiGuild, (req: GuildRequest, res) => {

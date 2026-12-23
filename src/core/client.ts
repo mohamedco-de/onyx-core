@@ -28,6 +28,7 @@ import { startGiveawayLoop, finishGiveaway } from '../systems/giveaways';
 import { onAfkMessage } from '../systems/afk';
 import { onAutoLine } from '../systems/autoline';
 import { handlePrefixMessage } from '../systems/extra';
+import { sendWelcome } from '../systems/welcome';
 
 const log = scoped('bot');
 
@@ -136,7 +137,10 @@ function wire(input: {
 
   client.on(Events.GuildMemberAdd, async (member: GuildMember) => {
     if (!client.user) return;
-    if (!member.user.bot) await onMemberJoin(member, sctx).catch(() => undefined);
+    if (!member.user.bot) {
+      await onMemberJoin(member, sctx).catch(() => undefined);
+      await sendWelcome(member, sctx).catch(() => undefined);
+    }
     if (member.user.bot) {
       const decisions = engine.evaluate({
         guildId: member.guild.id,

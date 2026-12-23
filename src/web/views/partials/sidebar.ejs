@@ -39,6 +39,7 @@
     <a class="pb-sub <%= active === 'giveaways' ? 'on' : '' %>" href="<%= base %>/giveaways"><%- icon('gift') %><%- t('nav.giveaways') %></a>
     <a class="pb-sub <%= active === 'economy' ? 'on' : '' %>" href="<%= base %>/economy"><%- icon('coin') %><%- t('nav.economy') %></a>
     <a class="pb-sub <%= active === 'welcome' ? 'on' : '' %>" href="<%= base %>/welcome"><%- icon('send') %><%- t('nav.welcome') %></a>
+    <a class="pb-sub <%= active === 'welcome-card' ? 'on' : '' %>" href="<%= base %>/welcome-card"><%- icon('gift') %><%- t('wc.title') %></a>
     <% if (user && user.isAdmin) { %>
       <div class="pb-group"><%- t('p.sidebar.admin-panel') %></div>
       <a class="pb-sub <%= active === 'admin' ? 'on' : '' %>" href="/admin"><%- icon('admin') %><%- t('p.sidebar.admin-panel') %></a>

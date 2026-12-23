@@ -1,0 +1,193 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: cfg, stats: stats }) %>
+<%
+  const w = settings;
+  const s = w.avatar;
+%>
+
+<div class="pb-wrap">
+  <div class="pb-body">
+
+    <section class="pb-card">
+      <div class="fx-head">
+        <h3><%- t('wc.title') %></h3>
+        <span class="sp"></span>
+        <span class="fx-mod-state"><%- t('wc.note') %></span>
+      </div>
+      <p class="fx-sub fx-sub-wide" style="margin:0"><%- t('wc.intro') %></p>
+    </section>
+
+    <section class="pb-card">
+      <div class="fx-head"><h3><%- t('wc.preview') %></h3></div>
+      <div class="wc-preview">
+        <img id="wcPreview" src="/app/<%= cfg.id %>/welcome-card/preview.png?t=<%= Date.now() %>" alt="preview">
+      </div>
+      <div class="wc-vars">
+        <span><%- t('wc.vars') %></span>
+        <% vars.forEach(function (v) { %><code><%= v %></code><% }); %>
+      </div>
+    </section>
+
+    <section class="pb-card">
+      <div class="fx-head"><h3><%- t('wc.background') %></h3></div>
+      <div class="wc-grid">
+        <div class="wc-field">
+          <label class="pb-label"><%- t('wc.upload') %></label>
+          <input type="file" id="wcFile" accept="image/png,image/jpeg,image/webp" class="pb-input">
+          <div class="pb-hint"><%- t('wc.upload-hint') %></div>
+        </div>
+        <div class="wc-field">
+          <label class="pb-label"><%- t('wc.size') %></label>
+          <div style="display:flex;gap:8px">
+            <input class="pb-input" type="number" id="wcW" value="<%= w.width %>" min="480" max="2000">
+            <input class="pb-input" type="number" id="wcH" value="<%= w.height %>" min="200" max="1200">
+          </div>
+        </div>
+        <div class="wc-field">
+          <label class="pb-label"><%- t('wc.channel') %></label>
+          <select class="pb-select" id="wcChannel">
+            <option value=""><%- t('pb.none') %></option>
+            <% channels.forEach(function (c) { %><option value="<%= c.id %>" <%= w.channelId === c.id ? 'selected' : '' %>>#<%= c.name %></option><% }); %>
+          </select>
+        </div>
+        <div class="wc-field">
+          <label class="pb-label"><%- t('wc.state') %></label>
+          <select class="pb-select" id="wcEnabled">
+            <option value="true" <%= w.enabled ? 'selected' : '' %>><%- t('wc.on') %></option>
+            <option value="false" <%= !w.enabled ? 'selected' : '' %>><%- t('wc.off') %></option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="pb-card">
+      <div class="fx-head"><h3><%- t('wc.avatar') %></h3></div>
+      <div class="wc-grid">
+        <div class="wc-field"><label class="pb-label">X</label><input class="pb-input" type="number" id="wcAx" value="<%= s.x %>"></div>
+        <div class="wc-field"><label class="pb-label">Y</label><input class="pb-input" type="number" id="wcAy" value="<%= s.y %>"></div>
+        <div class="wc-field"><label class="pb-label"><%- t('wc.diameter') %></label><input class="pb-input" type="number" id="wcAs" value="<%= s.size %>"></div>
+        <div class="wc-field"><label class="pb-label"><%- t('wc.ring') %></label><input class="pb-input" type="color" id="wcAr" value="<%= s.ring || '#2563EB' %>"></div>
+      </div>
+    </section>
+
+    <section class="pb-card">
+      <div class="fx-head"><h3><%- t('wc.name') %></h3></div>
+      <div class="wc-grid">
+        <div class="wc-field"><label class="pb-label">X</label><input class="pb-input" type="number" id="wcNx" value="<%= w.name.x %>"></div>
+        <div class="wc-field"><label class="pb-label">Y</label><input class="pb-input" type="number" id="wcNy" value="<%= w.name.y %>"></div>
+        <div class="wc-field"><label class="pb-label"><%- t('wc.size-label') %></label><input class="pb-input" type="number" id="wcNs" value="<%= w.name.size %>"></div>
+        <div class="wc-field"><label class="pb-label"><%- t('wc.color') %></label><input class="pb-input" type="color" id="wcNc" value="<%= w.name.color %>"></div>
+        <div class="wc-field">
+          <label class="pb-label"><%- t('wc.align') %></label>
+          <select class="pb-select" id="wcNa">
+            <option value="left" <%= w.name.align === 'left' ? 'selected' : '' %>><%- t('wc.align-left') %></option>
+            <option value="center" <%= w.name.align === 'center' ? 'selected' : '' %>><%- t('wc.align-center') %></option>
+            <option value="right" <%= w.name.align === 'right' ? 'selected' : '' %>><%- t('wc.align-right') %></option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="pb-card">
+      <div class="fx-head"><h3><%- t('wc.message') %></h3></div>
+      <div class="wc-grid">
+        <div class="wc-field wc-wide">
+          <label class="pb-label"><%- t('wc.text') %></label>
+          <input class="pb-input" id="wcMt" value="<%= w.message.text %>">
+          <div class="pb-hint"><%- t('wc.text-hint') %></div>
+        </div>
+        <div class="wc-field"><label class="pb-label">X</label><input class="pb-input" type="number" id="wcMx" value="<%= w.message.x %>"></div>
+        <div class="wc-field"><label class="pb-label">Y</label><input class="pb-input" type="number" id="wcMy" value="<%= w.message.y %>"></div>
+        <div class="wc-field"><label class="pb-label"><%- t('wc.size-label') %></label><input class="pb-input" type="number" id="wcMs" value="<%= w.message.size %>"></div>
+        <div class="wc-field"><label class="pb-label"><%- t('wc.color') %></label><input class="pb-input" type="color" id="wcMc" value="<%= w.message.color %>"></div>
+      </div>
+      <div class="wc-grid" style="margin-top:14px">
+        <div class="wc-field wc-wide">
+          <label class="pb-label"><%- t('wc.caption') %></label>
+          <input class="pb-input" id="wcCaption" value="<%= w.caption %>">
+          <div class="pb-hint"><%- t('wc.caption-hint') %></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="wc-actions">
+      <button class="pb-btn primary" type="button" id="wcSave"><%- t('pb.update') %></button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const guildId = <%- JSON.stringify(cfg.id) %>;
+  const toast = (message, bad) => {
+    const el = document.getElementById('toast');
+    if (!el) return alert(message);
+    el.textContent = message;
+    el.classList.toggle('bad', Boolean(bad));
+    el.classList.add('on');
+    setTimeout(() => el.classList.remove('on'), 3600);
+  };
+  const num = (id) => Number(document.getElementById(id).value || 0);
+  const val = (id) => document.getElementById(id).value;
+  const refresh = () => {
+    const img = document.getElementById('wcPreview');
+    img.src = `/app/${guildId}/welcome-card/preview.png?t=${Date.now()}`;
+  };
+  const collect = () => ({
+    enabled: val('wcEnabled') === 'true',
+    channelId: val('wcChannel') || null,
+    width: num('wcW'),
+    height: num('wcH'),
+    avatar: { x: num('wcAx'), y: num('wcAy'), size: num('wcAs'), ring: val('wcAr') },
+    name: { x: num('wcNx'), y: num('wcNy'), size: num('wcNs'), color: val('wcNc'), align: val('wcNa') },
+    message: { x: num('wcMx'), y: num('wcMy'), size: num('wcMs'), color: val('wcMc'), text: val('wcMt') },
+    caption: val('wcCaption'),
+  });
+  const save = async (patch) => {
+    const res = await fetch(`/api/guilds/${guildId}/systems`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ section: 'welcome', patch }),
+    });
+    if (!res.ok) throw new Error('save failed');
+  };
+  document.getElementById('wcSave').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await save(collect());
+      refresh();
+      toast(<%- JSON.stringify(t('pb.saved')) %>);
+    } catch {
+      toast(<%- JSON.stringify(t('pb.save-failed')) %>, true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+  document.getElementById('wcFile').addEventListener('change', async (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const res = await fetch(`/api/guilds/${guildId}/welcome/background`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dataUrl: reader.result }),
+        });
+        if (!res.ok) throw new Error('upload failed');
+        refresh();
+        toast(<%- JSON.stringify(t('wc.uploaded')) %>);
+      } catch {
+        toast(<%- JSON.stringify(t('pb.save-failed')) %>, true);
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+  ['wcW','wcH','wcAx','wcAy','wcAs','wcNx','wcNy','wcNs','wcMx','wcMy','wcMs','wcMt','wcNc','wcMc','wcAr','wcNa'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', refresh);
+  });
+})();
+</script>
+
+<%- include('partials/foot') %>

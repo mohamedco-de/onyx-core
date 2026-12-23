@@ -246,6 +246,29 @@ export interface SelfRolesConfig {
   items: SelfRoleItem[];
 }
 
+export interface WelcomeText {
+  x: number;
+  y: number;
+  size: number;
+  color: string;
+  align: 'left' | 'center' | 'right';
+}
+
+export interface WelcomeConfig {
+  enabled: boolean;
+  channelId: string | null;
+  /** uploaded file name under data/welcome, or an https URL */
+  background: string | null;
+  width: number;
+  height: number;
+  avatar: { x: number; y: number; size: number; ring: string | null };
+  name: WelcomeText;
+  /** the second line: {username}, {server} and friends */
+  message: WelcomeText & { text: string };
+  /** the line the bot also says in the channel, variables allowed */
+  caption: string;
+}
+
 export interface SystemsConfig {
   activation: ActivationConfig;
   economy: EconomyConfig;
@@ -259,6 +282,7 @@ export interface SystemsConfig {
   broadcast: BroadcastConfig;
   prefix: PrefixConfig;
   selfRoles: SelfRolesConfig;
+  welcome: WelcomeConfig;
 }
 
 export type SystemKey = keyof SystemsConfig;

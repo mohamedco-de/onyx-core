@@ -17,6 +17,7 @@ import type { Lang } from '../i18n';
 import type { SystemsContext } from './context';
 import { panelEmbed } from './cards';
 import { groupedCommands, PREFIX_COMMANDS, totalCommands } from './registry';
+import { expandVars, renderWelcome } from './welcome';
 
 /* Commands added after the systems layer shipped: the moderation follow-ups
    (whois, history), the tools (banner, poll, embed, help), and the settings the
@@ -521,6 +522,48 @@ async function handleProtect(interaction: ChatInputCommandInteraction, ctx: Syst
   await ephemeral(interaction, t(lang, 'Anti-spam updated.', 'تم تحديث مكافحة السبام.'));
 }
 
+/* ---------------------------------------------------------------- welcome */
+
+async function handleWelcome(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild!;
+  const lang = langOf(ctx, guild.id);
+  const settings = ctx.systems.getGuild(guild.id).welcome;
+  const sub = interaction.options.getSubcommand(true);
+
+  if (sub === 'status') {
+    await interaction.reply({
+      embeds: [
+        panelEmbed({
+          lang,
+          title: t(lang, 'Welcome card', 'كارت الترحيب'),
+          description: [
+            `${t(lang, 'State', 'الحالة')}: **${settings.enabled ? t(lang, 'on', 'شغال') : t(lang, 'off', 'مطفي')}**`,
+            `${t(lang, 'Channel', 'الروم')}: ${settings.channelId ? `<#${settings.channelId}>` : t(lang, 'not set', 'غير محدد')}`,
+            `${t(lang, 'Size', 'المقاس')}: ${settings.width}×${settings.height}`,
+            `${t(lang, 'Line', 'السطر')}: ${settings.message.text}`,
+          ].join('\n'),
+        }),
+      ],
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
+
+  const channel = (interaction.options.getChannel('channel') ?? interaction.channel) as TextChannel | null;
+  if (!channel || !('send' in channel)) {
+    await ephemeral(interaction, t(lang, 'I cannot post in that channel.', 'ما أقدر أنشر في هذا الروم.'));
+    return;
+  }
+  const member = interaction.member && 'displayAvatarURL' in interaction.member ? interaction.member : await guild.members.fetch(interaction.user.id);
+  const png = await renderWelcome(member as never, { ...settings, enabled: true, channelId: channel.id });
+  await channel.send({
+    content: expandVars(settings.caption, member as never) || undefined,
+    files: [{ attachment: png, name: 'welcome.png' }],
+    allowedMentions: { users: [interaction.user.id] },
+  });
+  await ephemeral(interaction, t(lang, `Posted in <#${channel.id}>.`, `اننشر في <#${channel.id}>.`));
+}
+
 /* ------------------------------------------------------------------- help */
 
 async function handleHelp(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
@@ -687,6 +730,21 @@ export function buildExtraCommands(lang: Lang): RESTPostAPIChatInputApplicationC
           .addIntegerOption((opt) => opt.setName('timeout_minutes').setDescription(t(lang, 'Timeout length.', 'مدة التايم أوت.')).setMinValue(1).setMaxValue(40320)),
       ),
     new SlashCommandBuilder()
+      .setName('welcome')
+      .setDescription(t(lang, 'Welcome card: preview it or read its settings.', 'كارت الترحيب: اعرضه أو اقرأ إعداداته.'))
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .addSubcommand((sub) =>
+        sub
+          .setName('test')
+          .setDescription(t(lang, 'Post the welcome card here, exactly as a member would get it.', 'انشر كارت الترحيب هنا، نفس اللي ياخذه العضو.'))
+          .addChannelOption((opt) => opt.setName('channel').setDescription(t(lang, 'Where, defaults to here.', 'وين، افتراضياً هنا.')).addChannelTypes(ChannelType.GuildText)),
+      )
+      .addSubcommand((sub) =>
+        sub
+          .setName('status')
+          .setDescription(t(lang, 'Show the card settings and the channel it posts in.', 'اعرض إعدادات الكارت والروم اللي ينشر فيه.')),
+      ),
+    new SlashCommandBuilder()
       .setName('help')
       .setDescription(t(lang, 'Every command, grouped.', 'كل الأوامر، مرتبة.')),
   ];
@@ -705,6 +763,7 @@ export const EXTRA_COMMANDS = new Set([
   'roles',
   'logs',
   'protect',
+  'welcome',
   'help',
 ]);
 
@@ -732,6 +791,8 @@ export async function handleExtraCommand(interaction: ChatInputCommandInteractio
       return handleLogs(interaction, ctx);
     case 'protect':
       return handleProtect(interaction, ctx);
+    case 'welcome':
+      return handleWelcome(interaction, ctx);
     case 'help':
       return handleHelp(interaction, ctx);
     default:

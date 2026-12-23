@@ -678,3 +678,52 @@ body.fx-page {
   font-size: 12.5px;
 }
 .dc-mention { background: rgba(88, 101, 242, 0.25); color: #c9cdfb; border-radius: 3px; padding: 0 3px; }
+
+/* --------------------------------------------------- welcome card editor */
+
+.wc-preview {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 84, 130, 0.34);
+  background: #060b16;
+  display: flex;
+  justify-content: center;
+}
+.wc-preview img { display: block; width: 100%; height: auto; }
+
+.wc-vars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: #8fa3c0;
+}
+.wc-vars code {
+  background: rgba(37, 99, 235, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  color: #cfe0ff;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.wc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.wc-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.wc-field.wc-wide { grid-column: span 4; }
+.wc-actions { display: flex; justify-content: flex-end; margin: 4px 0 40px; }
+
+@media (max-width: 900px) {
+  .wc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wc-field.wc-wide { grid-column: span 2; }
+}
+@media (max-width: 640px) {
+  .wc-grid { grid-template-columns: minmax(0, 1fr); }
+  .wc-field.wc-wide { grid-column: span 1; }
+  .wc-actions .pb-btn { width: 100%; }
+}

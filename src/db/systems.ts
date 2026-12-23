@@ -112,6 +112,17 @@ export function defaultSystems(): SystemsConfig {
     broadcast: { enabled: false, tokenCipher: null, tokenHint: null, skipGuildIds: [], throttleSeconds: 2, lastRun: null },
     prefix: { value: '!' },
     selfRoles: { enabled: true, channelId: null, messageId: null, items: [] },
+    welcome: {
+      enabled: false,
+      channelId: null,
+      background: null,
+      width: 1024,
+      height: 400,
+      avatar: { x: 96, y: 200, size: 150, ring: '#2563EB' },
+      name: { x: 280, y: 190, size: 54, color: '#FFFFFF', align: 'left' },
+      message: { x: 280, y: 258, size: 30, color: '#B6C3D9', align: 'left', text: 'عضو رقم {membercount} في {server}' },
+      caption: 'أهلاً {user} في **{server}**',
+    },
   };
 }
 
