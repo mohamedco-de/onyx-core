@@ -300,15 +300,15 @@ export async function renderNowPlayingCard(input: NowPlayingInput): Promise<Buff
   return canvas.encode('png');
 }
 const MUSIC_EMOJI = {
-  play: { id: '1585356259560001717', name: 'onyx_play' },
-  pause: { id: '1585356256485441709', name: 'onyx_pause' },
-  skip: { id: '1585356266954424351', name: 'onyx_skip' },
-  stop: { id: '1585356268988665978', name: 'onyx_stop' },
-  loop: { id: '1585356251464728623', name: 'onyx_loop' },
-  shuffle: { id: '1585356264945483786', name: 'onyx_shuffle' },
-  volumeUp: { id: '1585356273401200900', name: 'onyx_volume_up' },
-  volumeDown: { id: '1585356271282819072', name: 'onyx_volume_down' },
-  queue: { id: '1585356262865109223', name: 'onyx_queue' },
+  play: { id: '1585357877160321234', name: 'onyx_play' },
+  pause: { id: '1585357874710970509', name: 'onyx_pause' },
+  skip: { id: '1585357882969301263', name: 'onyx_skip' },
+  stop: { id: '1585357885217570906', name: 'onyx_stop' },
+  loop: { id: '1585357873188306965', name: 'onyx_loop' },
+  shuffle: { id: '1585357880838590476', name: 'onyx_shuffle' },
+  volumeUp: { id: '1585357892452884570', name: 'onyx_volume_up' },
+  volumeDown: { id: '1585357887872704633', name: 'onyx_volume_down' },
+  queue: { id: '1585357879009878056', name: 'onyx_queue' },
 };
 
 /** Two rows, each button named: an icon alone never says what it does. */
@@ -321,7 +321,7 @@ export function nowPlayingRows(state: { paused: boolean; loop: 'off' | 'track' |
       .setCustomId('onyx:mus:pause')
       .setLabel(state.paused ? (ar ? 'متابعة' : 'Resume') : ar ? 'إيقاف مؤقت' : 'Pause')
       .setEmoji(state.paused ? MUSIC_EMOJI.play : MUSIC_EMOJI.pause)
-      .setStyle(state.paused ? ButtonStyle.Success : ButtonStyle.Primary),
+      .setStyle(state.paused ? ButtonStyle.Success : ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId('onyx:mus:skip').setLabel(ar ? 'تخطي' : 'Skip').setEmoji(MUSIC_EMOJI.skip).setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId('onyx:mus:stop').setLabel(ar ? 'إيقاف' : 'Stop').setEmoji(MUSIC_EMOJI.stop).setStyle(ButtonStyle.Danger),
     new ButtonBuilder().setCustomId('onyx:mus:loop').setLabel(loopLabel).setEmoji(MUSIC_EMOJI.loop).setStyle(ButtonStyle.Secondary),
