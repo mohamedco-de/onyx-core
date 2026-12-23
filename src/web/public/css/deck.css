@@ -355,3 +355,6 @@ td{padding:8px 10px !important;border-bottom:1px solid var(--d-line) !important}
   .botp-confirm-actions{flex-direction:column-reverse}
   .botp-confirm-actions .pb-btn{width:100%;justify-content:center}
 }
+.botp-confirm-error{border:1px solid rgba(255,92,92,.35);background:rgba(255,92,92,.08);color:#ffb3b3;
+  border-radius:8px;padding:8px 10px;font-size:11.5px;line-height:1.6;overflow-wrap:anywhere}
+.botp-confirm-error[hidden]{display:none}

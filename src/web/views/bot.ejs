@@ -134,6 +134,7 @@
       <div class="botp-confirm" id="botConfirm" hidden>
         <div class="botp-confirm-head"><%- icon('bolt', 14) %> <%- t('bot.confirm-title') %></div>
         <ul id="botConfirmList"></ul>
+        <div class="botp-confirm-error" id="botError" hidden></div>
         <div class="botp-confirm-actions">
           <button class="pb-btn" type="button" id="botCancel"><%- t('bot.cancel') %></button>
           <button class="pb-btn primary" type="button" id="botApply"><%- icon('check', 15) %> <%- t('bot.confirm') %></button>
@@ -183,11 +184,20 @@
   const $ = (id) => document.getElementById(id);
   const toast = (message, bad) => {
     const el = $('toast');
-    if (!el) return alert(message);
+    if (!el) return;
     el.textContent = message;
-    el.classList.toggle('bad', Boolean(bad));
-    el.classList.add('on');
-    setTimeout(() => el.classList.remove('on'), 3600);
+    el.classList.toggle('error', Boolean(bad));
+    el.classList.add('show');
+    clearTimeout(window.__botToast);
+    window.__botToast = setTimeout(() => el.classList.remove('show'), 3600);
+  };
+  const fail = (message) => {
+    const box = $('botError');
+    if (box) {
+      box.textContent = message;
+      box.hidden = false;
+    }
+    toast(message, true);
   };
 
   let pending = { avatar: null, banner: null };
@@ -232,6 +242,39 @@
     return out;
   };
 
+  // after a save the page reflects the live bot without a reload, so the change is visible immediately
+  const applyInfo = (info) => {
+    if (info.name) base.name = info.name;
+    if (info.activityText !== undefined) base.statusText = info.activityText;
+    if (info.activityType) base.activityType = info.activityType;
+    if (info.status) base.presence = info.status;
+    if (info.avatar) base.avatar = info.avatar;
+    base.banner = info.banner || null;
+    pending = { avatar: null, banner: null };
+    $('botAvatarUrl').value = '';
+    $('botBannerUrl').value = '';
+    $('botAvatarFile').value = '';
+    $('botBannerFile').value = '';
+    $('botName').value = base.name;
+    $('botStatusText').value = base.statusText;
+    $('botActivityType').value = base.activityType;
+    $('botPresence').value = base.presence;
+    $('botAvatarImg').src = base.avatar;
+    const bannerImg = $('botBannerImg');
+    if (base.banner) {
+      bannerImg.src = base.banner;
+      bannerImg.classList.remove('hide');
+      $('botBannerFallback').classList.add('hide');
+      $('botBannerTag').textContent = <%- JSON.stringify(t('bot.banner-set')) %>;
+    } else {
+      bannerImg.src = '';
+      bannerImg.classList.add('hide');
+      $('botBannerFallback').classList.remove('hide');
+      $('botBannerTag').textContent = <%- JSON.stringify(t('bot.no-banner')) %>;
+    }
+    paint();
+  };
+
   $('botSave').addEventListener('click', () => {
     const list = changes();
     if (!list.length) {
@@ -260,7 +303,11 @@
 
   $('botApply').addEventListener('click', async (event) => {
     const button = event.currentTarget;
+    const label = button.innerHTML;
     button.disabled = true;
+    button.textContent = <%- JSON.stringify(t('bot.saving')) %>;
+    const errBox = $('botError');
+    if (errBox) errBox.hidden = true;
     const body = {};
     if (pending.avatar) body.avatar = { dataUrl: pending.avatar };
     if (pending.banner) body.banner = { dataUrl: pending.banner };
@@ -283,15 +330,26 @@
       const failed = Object.keys(data.errors || {});
       if (failed.length) {
         const first = data.errors[failed[0]];
-        toast(`${failed.map((key) => labels[key] || key).join(', ')}: ${first}`, true);
+        fail(`${failed.map((key) => labels[key] || key).join(', ')}: ${first}`);
         button.disabled = false;
+        button.innerHTML = label;
         return;
       }
+      if (!(data.applied || []).length) {
+        fail(<%- JSON.stringify(t('bot.no-change')) %>);
+        button.disabled = false;
+        button.innerHTML = label;
+        return;
+      }
+      applyInfo(data.info || {});
+      $('botConfirm').hidden = true;
       toast(<%- JSON.stringify(t('bot.saved')) %>);
-      setTimeout(() => location.reload(), 700);
-    } catch (error) {
-      toast(error.message || <%- JSON.stringify(t('bot.save-failed')) %>, true);
+      button.innerHTML = label;
       button.disabled = false;
+    } catch (error) {
+      fail(error.message || <%- JSON.stringify(t('bot.save-failed')) %>);
+      button.disabled = false;
+      button.innerHTML = label;
     }
   });
 
@@ -335,6 +393,11 @@
   });
 
   paint();
+
+  if (new URLSearchParams(location.search).get('saved') === '1') {
+    toast(<%- JSON.stringify(t('bot.saved')) %>);
+    history.replaceState({}, '', location.pathname);
+  }
 })();
 </script>
 

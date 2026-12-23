@@ -1282,5 +1282,6 @@
   "bot.state-invisible": "Invisible",
   "nav.group-owner": "Owner",
   "bot.cmd.whitelist-action": "Which action: add, remove or list.",
-  "bot.brand": "ONYX CORE"
+  "bot.brand": "ONYX CORE",
+  "bot.saving": "Saving…"
 }

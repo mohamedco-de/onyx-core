@@ -1282,5 +1282,6 @@
   "bot.state-invisible": "مخفي",
   "nav.group-owner": "المالك",
   "bot.cmd.whitelist-action": "شنو تسوي: إضافة أو إزالة أو عرض.",
-  "bot.brand": "أونكس كور"
+  "bot.brand": "أونكس كور",
+  "bot.saving": "جاري الحفظ…"
 }
