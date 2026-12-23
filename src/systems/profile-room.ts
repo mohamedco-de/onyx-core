@@ -262,7 +262,11 @@ async function drawBadges(
   return { owned: owned.size, next };
 }
 
-export async function renderProfileCard(data: ProfileData, lang: Lang): Promise<Buffer> {
+export type CardStyle = 'panel' | 'poster' | 'split';
+
+export async function renderProfileCard(data: ProfileData, lang: Lang, style: CardStyle = 'panel'): Promise<Buffer> {
+  if (style === 'poster') return renderPoster(data, lang);
+  if (style === 'split') return renderSplit(data, lang);
   registerFonts();
   const ar = lang === 'ar';
   const canvas = createCanvas(W, H);
@@ -533,4 +537,267 @@ export function trackVoiceTime(
     const profile = ctx.systems.profile(newState.guild.id, newState.id);
     ctx.systems.patchProfile(newState.guild.id, newState.id, { voiceSeconds: (profile.voiceSeconds ?? 0) + seconds });
   }
+}
+
+/* ------------------------------------------------------------ new styles */
+
+const EMBLEM_ICON: Record<ProfileKind, string | null> = {
+  voice: '7c57adf7939dd1132e02cb273ac07b96', // the sword badge
+  stream: '30670da18925260946379b7fe10def26', // the streaming badge
+  games: '2ec2aa257c6fa9adb68c79b7b98b39a2', // the gamepad badge
+  age: 'd7648c523cf6322e650b4f7ea718b8a3', // the account-age badge
+  badges: null,
+};
+
+const labelFor = (kind: ProfileKind, ar: boolean): string =>
+  kind === 'voice'
+    ? ar ? 'ساعات الفويس' : 'VOICE HOURS'
+    : kind === 'games'
+      ? ar ? 'الألعاب' : 'GAMES'
+      : kind === 'stream'
+        ? ar ? 'البث' : 'STREAMING'
+        : kind === 'age'
+          ? ar ? 'عمر الحساب' : 'ACCOUNT AGE'
+          : ar ? 'الشارات' : 'BADGES';
+
+const valueFor = (data: ProfileData, ar: boolean): { big: string; unit: string; sub: string } => {
+  if (data.kind === 'voice') {
+    const hours = Math.floor(data.voiceSeconds / 3600);
+    const minutes = Math.floor((data.voiceSeconds % 3600) / 60);
+    return { big: fmt(hours), unit: ar ? 'ساعة' : 'HOURS', sub: ar ? `${minutes} دقيقة داخل الفويس` : `${minutes} min in voice` };
+  }
+  if (data.kind === 'age') {
+    const years = Math.floor(data.ageDays / 365);
+    const created = new Date(data.createdMs);
+    const iso = `${created.getUTCFullYear()}-${String(created.getUTCMonth() + 1).padStart(2, '0')}-${String(created.getUTCDate()).padStart(2, '0')}`;
+    return { big: fmt(data.ageDays), unit: ar ? 'يوم' : 'DAYS', sub: ar ? `أُنشئ ${iso} · ${years} سنة` : `created ${iso} · ${years}y` };
+  }
+  if (data.kind === 'games') {
+    return {
+      big: data.currentGame ? data.currentGame.slice(0, 12) : '—',
+      unit: ar ? 'اللعبة الحالية' : 'NOW PLAYING',
+      sub: data.currentGame ? (ar ? 'يلعبها الحين' : 'live now') : ar ? 'ما يلعب شي الحين' : 'no game right now',
+    };
+  }
+  if (data.kind === 'stream') {
+    return {
+      big: data.stream ? data.stream.name.slice(0, 12) : '—',
+      unit: ar ? 'البث' : 'STREAM',
+      sub: data.stream?.url ?? (ar ? 'ما يبث الحين' : 'not streaming'),
+    };
+  }
+  return {
+    big: fmt(data.ownBadges.length),
+    unit: ar ? 'شارة' : 'BADGES',
+    sub: data.ownBadges.length ? (ar ? 'من بروفايله في ديسكورد' : 'from their Discord profile') : ar ? 'ما عنده شارات' : 'no badges yet',
+  };
+};
+
+async function avatarImage(url: string | null): Promise<Image | null> {
+  if (!url) return null;
+  try {
+    return await loadImage(url);
+  } catch {
+    return null;
+  }
+}
+
+async function emblemFor(kind: ProfileKind): Promise<Image | null> {
+  const icon = EMBLEM_ICON[kind];
+  return icon ? badgeIcon(icon) : null;
+}
+
+/** A: poster — a dark plate, a blue rail, the emblem huge behind the number. */
+async function renderPoster(data: ProfileData, lang: Lang): Promise<Buffer> {
+  registerFonts();
+  const ar = lang === 'ar';
+  const w = 1000;
+  const h = 460;
+  const canvas = createCanvas(w, h);
+  const ctx = canvas.getContext('2d');
+  const value = valueFor(data, ar);
+
+  const bg = ctx.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, '#0d1117');
+  bg.addColorStop(1, '#070809');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+  const sweep = ctx.createLinearGradient(0, h, 660, 0);
+  sweep.addColorStop(0, 'rgba(37,99,235,0.22)');
+  sweep.addColorStop(0.5, 'rgba(37,99,235,0.04)');
+  sweep.addColorStop(1, 'rgba(37,99,235,0)');
+  ctx.fillStyle = sweep;
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(147,197,253,0.10)';
+  ctx.lineWidth = 2;
+  roundRect(ctx, 1, 1, w - 2, h - 2, 28);
+  ctx.stroke();
+
+  // emblem: big, soft, behind the number
+  const emblem = await emblemFor(data.kind);
+  if (emblem) {
+    ctx.save();
+    ctx.globalAlpha = 0.15;
+    ctx.drawImage(emblem, 120, 96, 320, 320);
+    ctx.restore();
+  }
+
+  ctx.fillStyle = BLUE;
+  ctx.fillRect(0, 0, 7, h);
+
+  ctx.direction = ar ? 'rtl' : 'ltr';
+  ctx.textAlign = 'right';
+  const rx = w - 46;
+  const avatar = await avatarImage(data.avatarUrl);
+  const size = 118;
+  const ax = rx - size;
+  const ay = 42;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(ax + size / 2, ay + size / 2, size / 2, 0, Math.PI * 2);
+  ctx.closePath();
+  ctx.clip();
+  ctx.fillStyle = '#12161d';
+  ctx.fill();
+  if (avatar) ctx.drawImage(avatar, ax, ay, size, size);
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(ax + size / 2, ay + size / 2, size / 2 + 3, 0, Math.PI * 2);
+  ctx.strokeStyle = BLUE;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = TX;
+  ctx.font = `700 34px "${FAMILY}"`;
+  ctx.fillText(data.name, rx, ay + size + 44);
+  ctx.fillStyle = DIM;
+  ctx.font = `500 16px "${FAMILY}"`;
+  ctx.fillText(data.tag, rx, ay + size + 70);
+
+  const label = labelFor(data.kind, ar);
+  ctx.font = `600 15px "${FAMILY}"`;
+  const chipW = ctx.measureText(label).width + 34;
+  const chipX = rx - chipW;
+  const chipY = ay + size + 92;
+  ctx.strokeStyle = 'rgba(96,165,250,0.35)';
+  ctx.lineWidth = 1;
+  roundRect(ctx, chipX, chipY, chipW, 34, 17);
+  ctx.stroke();
+  ctx.fillStyle = BLUE_SOFT;
+  ctx.textAlign = 'center';
+  ctx.fillText(label, chipX + chipW / 2, chipY + 23);
+
+  ctx.textAlign = 'left';
+  const lx = 64;
+  ctx.fillStyle = TX;
+  ctx.font = `700 148px "${FAMILY}"`;
+  ctx.fillText(value.big, lx, 292);
+  ctx.fillStyle = BLUE_SOFT;
+  ctx.font = `600 20px "${FAMILY}"`;
+  ctx.fillText(value.unit, lx + 4, 326);
+  ctx.fillStyle = DIM;
+  ctx.font = `500 17px "${FAMILY}"`;
+  ctx.fillText(value.sub, lx + 4, 362);
+
+  if (data.ownBadges.length) await drawOwnBadges(ctx, data, rx, h - 76, 34, 10);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = DIM2;
+  ctx.font = `600 13px "${FAMILY}"`;
+  ctx.fillText('ONYX CORE', lx, h - 22);
+  return canvas.encode('png');
+}
+
+/** B: split — a blue identity panel on the right, emblem and number on the left. */
+async function renderSplit(data: ProfileData, lang: Lang): Promise<Buffer> {
+  registerFonts();
+  const ar = lang === 'ar';
+  const w = 1000;
+  const h = 440;
+  const canvas = createCanvas(w, h);
+  const ctx = canvas.getContext('2d');
+  const value = valueFor(data, ar);
+
+  ctx.fillStyle = '#080a0e';
+  ctx.fillRect(0, 0, w, h);
+
+  const panelW = 330;
+  const panelX = w - panelW;
+  const panel = ctx.createLinearGradient(panelX, 0, w, h);
+  panel.addColorStop(0, '#101d33');
+  panel.addColorStop(0.5, '#1b3c74');
+  panel.addColorStop(1, '#2563eb');
+  ctx.fillStyle = panel;
+  ctx.fillRect(panelX, 0, panelW, h);
+  ctx.strokeStyle = 'rgba(147,197,253,0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(panelX, 0);
+  ctx.lineTo(panelX, h);
+  ctx.stroke();
+
+  const avatar = await avatarImage(data.avatarUrl);
+  const size = 128;
+  const ax = panelX + (panelW - size) / 2;
+  const ay = 54;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(ax + size / 2, ay + size / 2, size / 2, 0, Math.PI * 2);
+  ctx.closePath();
+  ctx.clip();
+  ctx.fillStyle = '#0d1524';
+  ctx.fill();
+  if (avatar) ctx.drawImage(avatar, ax, ay, size, size);
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(ax + size / 2, ay + size / 2, size / 2 + 4, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.direction = ar ? 'rtl' : 'ltr';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `700 27px "${FAMILY}"`;
+  ctx.fillText(data.name.slice(0, 18), panelX + panelW / 2, ay + size + 42);
+  ctx.fillStyle = 'rgba(219,234,254,0.85)';
+  ctx.font = `500 15px "${FAMILY}"`;
+  ctx.fillText(data.tag, panelX + panelW / 2, ay + size + 66);
+
+  const label = labelFor(data.kind, ar);
+  ctx.font = `600 14px "${FAMILY}"`;
+  const chipW = ctx.measureText(label).width + 30;
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  roundRect(ctx, panelX + (panelW - chipW) / 2, ay + size + 84, chipW, 30, 15);
+  ctx.stroke();
+  ctx.fillStyle = '#dbeafe';
+  ctx.fillText(label, panelX + panelW / 2, ay + size + 104);
+
+  // emblem sitting behind the number on the dark side
+  const emblem = await emblemFor(data.kind);
+  if (emblem) {
+    ctx.save();
+    ctx.globalAlpha = 0.12;
+    ctx.drawImage(emblem, 236, 56, 320, 320);
+    ctx.restore();
+  }
+
+  ctx.textAlign = 'left';
+  const lx = 58;
+  ctx.fillStyle = TX;
+  ctx.font = `700 156px "${FAMILY}"`;
+  ctx.fillText(value.big, lx, 236);
+  ctx.fillStyle = BLUE_SOFT;
+  ctx.font = `600 21px "${FAMILY}"`;
+  ctx.fillText(value.unit, lx + 6, 272);
+  ctx.fillStyle = DIM;
+  ctx.font = `500 16px "${FAMILY}"`;
+  ctx.fillText(value.sub, lx + 6, 306);
+
+  if (data.ownBadges.length) await drawOwnBadges(ctx, data, panelX - 40, 336, 36, 8);
+
+  ctx.fillStyle = DIM2;
+  ctx.font = `600 13px "${FAMILY}"`;
+  ctx.fillText('ONYX CORE', lx, h - 24);
+  return canvas.encode('png');
 }
