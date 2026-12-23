@@ -34,9 +34,9 @@ function registerFonts(): void {
 }
 
 const W = 1440;
-const H = 440;
-const PAD = 52;
-const ART = 336;
+const H = 520;
+const PAD = 64;
+const ART = 380;
 const ACCENT = '#3b82f6';
 const ACCENT_LIGHT = '#60a5fa';
 
@@ -45,17 +45,27 @@ const artCache = new Map<string, Image | null>();
 async function artwork(url: string | null): Promise<Image | null> {
   if (!url) return null;
   if (artCache.has(url)) return artCache.get(url) ?? null;
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(7000) });
-    if (!response.ok) throw new Error('artwork failed');
-    const image = await loadImage(Buffer.from(await response.arrayBuffer()));
-    if (artCache.size > 60) artCache.clear();
-    artCache.set(url, image);
-    return image;
-  } catch {
-    artCache.set(url, null);
-    return null;
+  // lavalink hands us the 4:3 hqdefault thumb, which carries black bars; the
+  // 16:9 variants of the same video look right when cropped square
+  const candidates = [url];
+  const youtube = url.match(/^(https:\/\/i\.ytimg\.com\/vi\/[^/]+)\//);
+  if (youtube) {
+    candidates.unshift(`${youtube[1]}/maxresdefault.jpg`, `${youtube[1]}/mqdefault.jpg`);
   }
+  for (const candidate of candidates) {
+    try {
+      const response = await fetch(candidate, { signal: AbortSignal.timeout(7000) });
+      if (!response.ok) continue;
+      const image = await loadImage(Buffer.from(await response.arrayBuffer()));
+      if (artCache.size > 60) artCache.clear();
+      artCache.set(url, image);
+      return image;
+    } catch {
+      /* try the next size */
+    }
+  }
+  artCache.set(url, null);
+  return null;
 }
 
 function roundRect(ctx: any, x: number, y: number, w: number, h: number, r: number): void {
@@ -140,105 +150,137 @@ export async function renderNowPlayingCard(input: NowPlayingInput): Promise<Buff
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
 
-  // graphite plate, with the accent only as a soft glow behind the artwork
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#141922');
-  bg.addColorStop(0.55, '#0d1118');
-  bg.addColorStop(1, '#07090d');
-  roundRect(ctx, 0, 0, W, H, 40);
-  ctx.fillStyle = bg;
-  ctx.fill();
+  const art = await artwork(input.artworkUrl);
 
-  const artX = ar ? W - PAD - ART : PAD;
-  const artY = (H - ART) / 2;
-
+  // 1. the cover owns the whole card: drawn to cover, a touch oversized so the
+  //    frame never shows an edge, then veiled so the type always reads
+  roundRect(ctx, 0, 0, W, H, 36);
   ctx.save();
-  roundRect(ctx, 0, 0, W, H, 40);
   ctx.clip();
-  const glow = ctx.createRadialGradient(artX + ART / 2, artY + ART / 2, 40, artX + ART / 2, artY + ART / 2, 520);
-  glow.addColorStop(0, 'rgba(59,130,246,0.20)');
-  glow.addColorStop(1, 'rgba(59,130,246,0)');
-  ctx.fillStyle = glow;
+  ctx.fillStyle = '#0a0d12';
   ctx.fillRect(0, 0, W, H);
-  const rule = ctx.createLinearGradient(0, 0, W, 0);
-  rule.addColorStop(0, 'rgba(59,130,246,0)');
-  rule.addColorStop(0.5, 'rgba(96,165,250,0.55)');
-  rule.addColorStop(1, 'rgba(59,130,246,0)');
-  ctx.fillStyle = rule;
-  ctx.fillRect(0, 0, W, 2);
+  if (art) {
+    const scale = Math.max(W / art.width, H / art.height) * 1.06;
+    const dw = art.width * scale;
+    const dh = art.height * scale;
+    ctx.drawImage(art, (W - dw) / 2, (H - dh) / 2 - H * 0.04, dw, dh);
+  } else {
+    const fallback = ctx.createLinearGradient(0, 0, W, H);
+    fallback.addColorStop(0, '#16324f');
+    fallback.addColorStop(0.6, '#0e1a2a');
+    fallback.addColorStop(1, '#070a0e');
+    ctx.fillStyle = fallback;
+    ctx.fillRect(0, 0, W, H);
+    text(ctx, '\u266a', W / 2, H / 2 - 20, `700 220px "${LATIN}", "${FAMILY}"`, 'rgba(255,255,255,0.10)', 'center');
+  }
+
+  const top = ctx.createLinearGradient(0, 0, 0, H * 0.45);
+  top.addColorStop(0, 'rgba(5,7,11,0.72)');
+  top.addColorStop(1, 'rgba(5,7,11,0)');
+  ctx.fillStyle = top;
+  ctx.fillRect(0, 0, W, H * 0.45);
+
+  const bottom = ctx.createLinearGradient(0, H * 0.42, 0, H);
+  bottom.addColorStop(0, 'rgba(5,7,11,0)');
+  bottom.addColorStop(0.45, 'rgba(5,7,11,0.72)');
+  bottom.addColorStop(0.78, 'rgba(4,6,10,0.93)');
+  bottom.addColorStop(1, 'rgba(3,5,8,0.99)');
+  ctx.fillStyle = bottom;
+  ctx.fillRect(0, H * 0.42, W, H * 0.58);
+
+  const side = ctx.createLinearGradient(ar ? 0 : W, 0, ar ? W : 0, H);
+  side.addColorStop(0, 'rgba(4,6,10,0.55)');
+  side.addColorStop(0.5, 'rgba(4,6,10,0.10)');
+  side.addColorStop(1, 'rgba(4,6,10,0.0)');
+  ctx.fillStyle = side;
+  ctx.fillRect(0, 0, W, H);
   ctx.restore();
 
-  roundRect(ctx, 0.5, 0.5, W - 1, H - 1, 40);
-  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+  roundRect(ctx, 0.5, 0.5, W - 1, H - 1, 36);
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  const art = await artwork(input.artworkUrl);
-  ctx.save();
-  roundRect(ctx, artX, artY, ART, ART, 26);
-  ctx.clip();
-  if (art) {
-    const scale = Math.max(ART / art.width, ART / art.height);
-    const dw = art.width * scale;
-    const dh = art.height * scale;
-    ctx.drawImage(art, artX + (ART - dw) / 2, artY + (ART - dh) / 2, dw, dh);
-  } else {
-    const fallback = ctx.createLinearGradient(artX, artY, artX + ART, artY + ART);
-    fallback.addColorStop(0, '#1b2b44');
-    fallback.addColorStop(1, '#0c131d');
-    ctx.fillStyle = fallback;
-    ctx.fillRect(artX, artY, ART, ART);
-    text(ctx, '\u266a', artX + ART / 2, artY + ART / 2, `700 128px "${LATIN}", "${FAMILY}"`, 'rgba(255,255,255,0.22)', 'center');
-  }
-  ctx.restore();
-  roundRect(ctx, artX, artY, ART, ART, 26);
-  ctx.strokeStyle = 'rgba(255,255,255,0.10)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
+  const PADX = 64;
+  const startSide = ar ? W - PADX : PADX;
+  const endSide = ar ? PADX : W - PADX;
   const align: 'left' | 'right' = ar ? 'right' : 'left';
-  const textLeft = ar ? PAD : PAD + ART + 56;
-  const textRight = ar ? W - PAD - ART - 56 : W - PAD;
-  const barX = textLeft;
-  const barW = textRight - textLeft;
-  const startSide = ar ? textRight : textLeft;
-  const endSide = ar ? textLeft : textRight;
 
-  const kickerY = artY + 30;
-  const kickerFont = `700 17px "${FAMILY}"`;
-  const kicker = input.label ?? (ar ? '\u0634\u063a\u0627\u0644 \u0627\u0644\u0622\u0646' : 'NOW PLAYING');
-  const kickerWidth = text(ctx, kicker, startSide, kickerY, kickerFont, ACCENT_LIGHT, align, '5px');
+  text(ctx, 'ONYX CORE', ar ? PADX : W - PADX, 58, `700 14px "${LATIN}", "${FAMILY}"`, 'rgba(255,255,255,0.72)', ar ? 'left' : 'right', '6px');
 
-  if (input.paused) {
-    // the pill sits beside the kicker, never on top of it
-    const pill = ar ? '\u0645\u062a\u0648\u0642\u0641 \u0645\u0624\u0642\u062a\u0627\u064b' : 'PAUSED';
-    const font = `600 17px "${FAMILY}"`;
-    ctx.font = font;
-    const pw = ctx.measureText(pill).width + 32;
-    const px = ar ? startSide - kickerWidth - 18 - pw : startSide + kickerWidth + 18;
-    roundRect(ctx, px, kickerY - 19, pw, 36, 18);
-    ctx.fillStyle = 'rgba(251,191,36,0.14)';
-    ctx.fill();
-    text(ctx, pill, px + pw / 2, kickerY - 1, font, '#fbbf24', 'center');
-  }
-
-  const titleFont = `700 46px "${FAMILY}"`;
-  text(ctx, fit(ctx, input.title, barW, titleFont), startSide, artY + 92, titleFont, '#ffffff', align);
-  const authorFont = `400 23px "${FAMILY}"`;
-  text(ctx, fit(ctx, input.author, barW, authorFont), startSide, artY + 140, authorFont, 'rgba(255,255,255,0.52)', align);
-
-  const barY = artY + 198;
-  const barH = 6;
-  roundRect(ctx, barX, barY, barW, barH, barH / 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  const chipLabel = input.paused ? (ar ? '\u0645\u062a\u0648\u0642\u0641 \u0645\u0624\u0642\u062a\u0627\u064b' : 'PAUSED') : ar ? '\u0634\u063a\u0627\u0644 \u0627\u0644\u0622\u0646' : 'PLAYING';
+  const chipFont = `600 17px "${FAMILY}"`;
+  ctx.font = chipFont;
+  const chipW = ctx.measureText(chipLabel).width + 58;
+  const chipX = ar ? W - PADX - chipW : PADX;
+  const chipY = 36;
+  roundRect(ctx, chipX, chipY, chipW, 42, 21);
+  ctx.fillStyle = 'rgba(8,11,16,0.52)';
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  const dotX = ar ? chipX + chipW - 26 : chipX + 26;
+  ctx.beginPath();
+  ctx.arc(dotX, chipY + 21, 5, 0, Math.PI * 2);
+  ctx.fillStyle = input.paused ? '#fbbf24' : '#3b82f6';
+  ctx.shadowColor = input.paused ? 'rgba(251,191,36,0.9)' : 'rgba(59,130,246,0.95)';
+  ctx.shadowBlur = 16;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  text(ctx, chipLabel, ar ? chipX + chipW - 42 : chipX + 42, chipY + 22, chipFont, '#ffffff', ar ? 'right' : 'left');
+
+  // drawn segment by segment: one joined string lets bidi shuffle the numbers
+  const metaFont = `500 18px "${FAMILY}"`;
+  const metaBits = [
+    input.requester ? `${ar ? '\u0637\u0644\u0628\u0647\u0627' : 'Requested by'} ${input.requester}` : '',
+    `${ar ? '\u062a\u0643\u0631\u0627\u0631' : 'Loop'} ${input.loop}`,
+    `${ar ? '\u0627\u0644\u0635\u0648\u062a' : 'Volume'} ${input.volume}%`,
+    `${ar ? '\u0628\u0627\u0644\u0642\u0627\u0626\u0645\u0629' : 'Queue'} ${input.queueLength}`,
+  ].filter(Boolean);
+  let metaCursor = startSide;
+  metaBits.forEach((bit, index) => {
+    ctx.font = metaFont;
+    const bitWidth = ctx.measureText(bit).width;
+    if (ar) {
+      text(ctx, bit, metaCursor, H - 196, metaFont, 'rgba(255,255,255,0.62)', 'right');
+      metaCursor -= bitWidth + 12;
+      if (index < metaBits.length - 1) {
+        text(ctx, '\u00b7', metaCursor, H - 196, metaFont, 'rgba(255,255,255,0.30)', 'right');
+        metaCursor -= 18;
+      }
+    } else {
+      text(ctx, bit, metaCursor, H - 196, metaFont, 'rgba(255,255,255,0.62)', 'left');
+      metaCursor += bitWidth + 12;
+      if (index < metaBits.length - 1) {
+        text(ctx, '\u00b7', metaCursor, H - 196, metaFont, 'rgba(255,255,255,0.30)', 'left');
+        metaCursor += 18;
+      }
+    }
+  });
+
+  const titleFont = `700 62px "${FAMILY}"`;
+  text(ctx, fit(ctx, input.title, W - PADX * 2, titleFont), startSide, H - 140, titleFont, '#ffffff', align);
+  const authorFont = `400 26px "${FAMILY}"`;
+  text(ctx, fit(ctx, input.author, W - PADX * 2, authorFont), startSide, H - 92, authorFont, 'rgba(255,255,255,0.74)', align);
+
+  const barX = PADX;
+  const barW = W - PADX * 2;
+  const barY = H - 56;
+  const barH = 8;
+  roundRect(ctx, barX, barY, barW, barH, barH / 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.20)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
   const ratio = input.length > 0 ? Math.max(0, Math.min(1, input.position / input.length)) : 0;
   if (ratio > 0) {
     const fillW = Math.max(barH, barW * ratio);
     const fillX = ar ? barX + barW - fillW : barX;
     const fill = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-    fill.addColorStop(0, ar ? ACCENT_LIGHT : '#2563eb');
-    fill.addColorStop(1, ar ? '#2563eb' : ACCENT_LIGHT);
+    fill.addColorStop(0, ar ? '#bfdbfe' : '#1d4ed8');
+    fill.addColorStop(1, ar ? '#1d4ed8' : '#bfdbfe');
     roundRect(ctx, fillX, barY, fillW, barH, barH / 2);
     ctx.fillStyle = fill;
     ctx.fill();
@@ -246,38 +288,14 @@ export async function renderNowPlayingCard(input: NowPlayingInput): Promise<Buff
     ctx.beginPath();
     ctx.arc(headX, barY + barH / 2, 9, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = 'rgba(96,165,250,0.85)';
-    ctx.shadowBlur = 16;
+    ctx.shadowColor = 'rgba(191,219,254,0.95)';
+    ctx.shadowBlur = 18;
     ctx.fill();
     ctx.shadowBlur = 0;
   }
-
-  const timeFont = `500 20px "${LATIN}", "${FAMILY}"`;
-  text(ctx, clock(input.position), startSide, barY + 40, timeFont, 'rgba(255,255,255,0.68)', align);
-  text(ctx, clock(input.length), endSide, barY + 40, timeFont, 'rgba(255,255,255,0.36)', ar ? 'left' : 'right');
-
-  // meta line, words only: the loaded face carries no colour emoji glyphs
-  const metaFont = `500 20px "${FAMILY}"`;
-  const bits = [
-    input.requester ? `${ar ? '\u0637\u0644\u0628\u0647\u0627' : 'Requested by'} ${input.requester}` : '',
-    `${ar ? '\u062a\u0643\u0631\u0627\u0631' : 'Loop'} ${input.loop}`,
-    `${ar ? '\u0627\u0644\u0635\u0648\u062a' : 'Volume'} ${input.volume}%`,
-    `${ar ? '\u0628\u0627\u0644\u0642\u0627\u0626\u0645\u0629' : 'Queue'} ${input.queueLength}`,
-  ].filter(Boolean);
-  let cursor = startSide;
-  for (const bit of bits) {
-    ctx.font = metaFont;
-    const width = ctx.measureText(bit).width;
-    if (ar) {
-      text(ctx, bit, cursor, artY + 300, metaFont, 'rgba(255,255,255,0.45)', 'right');
-      cursor -= width + 30;
-    } else {
-      text(ctx, bit, cursor, artY + 300, metaFont, 'rgba(255,255,255,0.45)', 'left');
-      cursor += width + 30;
-    }
-  }
-
-  text(ctx, 'ONYX CORE \u00b7 MUSIC', ar ? PAD : W - PAD, H - 26, `700 12px "${LATIN}", "${FAMILY}"`, 'rgba(255,255,255,0.20)', ar ? 'left' : 'right', '4px');
+  const timeFont = `500 17px "${LATIN}", "${FAMILY}"`;
+  text(ctx, clock(input.position), ar ? W - PADX : PADX, H - 26, timeFont, 'rgba(255,255,255,0.80)', align);
+  text(ctx, clock(input.length), ar ? PADX : W - PADX, H - 26, timeFont, 'rgba(255,255,255,0.45)', ar ? 'left' : 'right');
 
   return canvas.encode('png');
 }
