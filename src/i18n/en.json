@@ -1303,5 +1303,15 @@
   "sc.add": "Add",
   "sc.hint": "When someone types the trigger alone in that channel, the bot runs the command with these options. Options are name=value pairs, e.g. sub=balance.",
   "sc.list": "Your shortcuts",
-  "sc.none": "No shortcuts yet. Add one above."
+  "sc.none": "No shortcuts yet. Add one above.",
+  "activation.mode-dm": "code in DM",
+  "activation.code-ttl": "Code lifetime (minutes)",
+  "activation.dm-title": "Verification by DM",
+  "activation.dm-sub": "a 4-digit code in Discord",
+  "activation.dm-note": "The bot sends you a 4-digit code in a direct message. You send it back to the bot in the same chat, the bot reads it, verifies you and hands out the role. The code expires quickly and the tries are limited.",
+  "activation.dm-send": "Send the code in a DM",
+  "activation.dm-verified": "Verified — the dashboard is open for you",
+  "activation.dm-waiting": "Waiting for verification",
+  "client.dm-sent": "Code sent in a DM — send it back to the bot there",
+  "client.dm-verified": "Verified ✓ the dashboard is open"
 }

@@ -18,6 +18,7 @@ import { ProtectionEngine } from './protection/engine';
 import { Executor } from './executor';
 import { clearGlobalCommands, handleCommand, handleComponent, syncAllGuildCommands, syncGuildCommands } from './commands';
 import type { SystemsStore } from '../db/systems';
+import { handleDmMessage as onDmMessage } from '../systems/activation';
 import type { SystemsContext } from '../systems/context';
 import { handleSystemCommand, handleSystemComponent, handleSystemModal, SYSTEM_COMMANDS } from '../systems/commands';
 import { MusicService } from '../systems/music';
@@ -69,6 +70,9 @@ export function createClient(): Client {
       // without this the gateway never sends voice states, so every member's
       // voice.channel is null and the music commands think nobody is connected
       GatewayIntentBits.GuildVoiceStates,
+      // the verification code is read from a direct message, so the bot has to
+      // receive DMs at all
+      GatewayIntentBits.DirectMessages,
     ],
     partials: [Partials.GuildMember, Partials.Message, Partials.Channel, Partials.User],
     allowedMentions: { parse: [], repliedUser: false },
@@ -95,6 +99,12 @@ function wire(input: {
       const channel = after.channelId ?? before.channelId ?? 'none';
       log.info(`voice state: ${after.member?.user.tag ?? after.id} -> ${channel}`);
     });
+    // application emojis are not cached until asked for, and the dashboard
+    // pickers list them: fetch once at boot so the cache is warm
+    void client.application?.emojis
+      .fetch()
+      .then((emojis) => log.info(`app emojis: ${emojis.size}`))
+      .catch((error: Error) => log.warn('app emoji fetch failed', { error: error.message }));
     ready.user.setPresence({
       activities: [{ name: 'over every system', type: ActivityType.Watching }],
       status: 'online',
@@ -214,7 +224,12 @@ function wire(input: {
   presenceTimer.unref?.();
 
   client.on(Events.MessageCreate, async (message: Message) => {
-    if (!message.inGuild() || message.author.bot || !client.user) return;
+    if (message.author.bot || !client.user) return;
+    if (!message.inGuild()) {
+      // direct messages carry the 4-digit verification code back to the bot
+      await onDmMessage(message, sctx).catch(() => undefined);
+      return;
+    }
     await onEconomyMessage(message, sctx).catch(() => undefined);
     await onAfkMessage(message, sctx).catch(() => undefined);
     await onAutoLine(message, sctx).catch(() => undefined);

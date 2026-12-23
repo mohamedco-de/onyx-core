@@ -5,7 +5,7 @@ import type { ModuleKey } from '../types';
    these pages is decorative: each control writes its own config path and the
    page reloads from the server with the saved value. */
 
-export type FieldType = 'toggle' | 'select' | 'number' | 'text';
+export type FieldType = 'toggle' | 'select' | 'number' | 'text' | 'channel' | 'role' | 'roleList';
 type Text = { en: string; ar: string };
 
 export interface Field {
@@ -237,12 +237,12 @@ export const GUILD_TABS: Tab[] = [
     id: 'general',
     label: on('General', 'عام'),
     fields: [
-      { path: 'logChannelId', type: 'text', label: on('Log channel ID', 'آي دي روم اللوق'), hint: on('Channel where every moderation action is posted.', 'الروم اللي ينشر فيه كل إجراء إشرافي.') },
-      { path: 'quarantineRoleId', type: 'text', label: on('Quarantine role ID', 'آي دي رتبة الحجر'), hint: on('Role given to a member while they are quarantined.', 'الرتبة اللي تنعطى للعضو وهو محجور.') },
-      { path: 'channels.moderation', type: 'text', label: on('Moderation log channel', 'روم لوق الإشراف'), hint: on('Cases from the protection modules post here.', 'حالات موديولات الحماية تنشر هنا.') },
-      { path: 'channels.members', type: 'text', label: on('Member log channel', 'روم لوق الأعضاء'), hint: on('Joins, leaves and raid activity post here.', 'الدخول والخروج ونشاط الهجوم تنشر هنا.') },
-      { path: 'channels.messages', type: 'text', label: on('Message log channel', 'روم لوق الرسائل'), hint: on('Spam, automod and mass-delete cases post here.', 'حالات السبام والأوتومود والحذف الجماعي تنشر هنا.') },
-      { path: 'channels.welcome', type: 'text', label: on('Welcome channel', 'روم الترحيب'), hint: on('Where the welcome module greets new members.', 'الروم اللي يرحّب فيه موديول الترحيب بالأعضاء الجدد.') },
+      { path: 'logChannelId', type: 'channel', label: on('Log channel ID', 'آي دي روم اللوق'), hint: on('Channel where every moderation action is posted.', 'الروم اللي ينشر فيه كل إجراء إشرافي.') },
+      { path: 'quarantineRoleId', type: 'role', label: on('Quarantine role ID', 'آي دي رتبة الحجر'), hint: on('Role given to a member while they are quarantined.', 'الرتبة اللي تنعطى للعضو وهو محجور.') },
+      { path: 'channels.moderation', type: 'channel', label: on('Moderation log channel', 'روم لوق الإشراف'), hint: on('Cases from the protection modules post here.', 'حالات موديولات الحماية تنشر هنا.') },
+      { path: 'channels.members', type: 'channel', label: on('Member log channel', 'روم لوق الأعضاء'), hint: on('Joins, leaves and raid activity post here.', 'الدخول والخروج ونشاط الهجوم تنشر هنا.') },
+      { path: 'channels.messages', type: 'channel', label: on('Message log channel', 'روم لوق الرسائل'), hint: on('Spam, automod and mass-delete cases post here.', 'حالات السبام والأوتومود والحذف الجماعي تنشر هنا.') },
+      { path: 'channels.welcome', type: 'channel', label: on('Welcome channel', 'روم الترحيب'), hint: on('Where the welcome module greets new members.', 'الروم اللي يرحّب فيه موديول الترحيب بالأعضاء الجدد.') },
       { path: 'enabled', type: 'toggle', label: on('Onyx Core active on this server', 'أونيكس كور شغّال على السيرفر'), hint: on('Off stops every module from acting, but keeps the configuration.', 'لو مطفي، كل الموديولز تتوقف عن العمل والإعدادات تبقى محفوظة.') },
     ],
   },
@@ -296,7 +296,7 @@ export const ADVANCED_TAB: Tab = {
       min: 0, max: 3600,
     },
     {
-      path: 'options.logChannelId', type: 'text',
+      path: 'options.logChannelId', type: 'channel',
       label: { en: 'Log channel for this module', ar: 'روم لوق خاص بالموديول' },
       hint: { en: 'Overrides the guild log channels for this module only.', ar: 'يتجاوز قنوات اللوق العامة لهذا الموديول فقط.' },
     },
@@ -307,7 +307,7 @@ export const ADVANCED_TAB: Tab = {
       min: 1, max: 365,
     },
     {
-      path: 'options.trustedRoleIds', type: 'text',
+      path: 'options.trustedRoleIds', type: 'roleList',
       label: { en: 'Trusted role IDs', ar: 'آي دي الرتب الموثوقة' },
       hint: { en: 'Comma separated. Members with one of these roles are watched but never punished.', ar: 'مفصولة بفواصل. الأعضاء اللي معهم وحدة من هذي الرتب يُراقبون ولا يُعاقبون.' },
     },

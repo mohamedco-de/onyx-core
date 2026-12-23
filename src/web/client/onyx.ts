@@ -101,7 +101,9 @@ function collectPatch(scope: Element): Patch {
     const type = input.dataset.type ?? 'string';
     const raw = input instanceof HTMLInputElement && input.type === 'checkbox'
       ? (input.checked ? 'true' : 'false')
-      : input.value;
+      : input instanceof HTMLSelectElement && input.multiple
+        ? [...input.selectedOptions].map((option) => option.value).join(',')
+        : input.value;
     let value: unknown = raw;
     if (type === 'number') value = Number(raw);
     else if (type === 'ms') value = Number(raw) * 1000;
@@ -633,6 +635,41 @@ $$('[data-sys-action]').forEach((btn) => {
   });
 });
 
+/* Activation by DM: the code goes to Discord, the bot reads the reply, so the
+   page only asks for it and then watches the server for the verified flag. */
+$$('[data-dm-verify]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    const el = btn as HTMLButtonElement;
+    const guild = el.dataset.guild ?? guildId;
+    if (!guild) return;
+    const status = document.querySelector('[data-dm-status]') as HTMLElement | null;
+    el.disabled = true;
+    try {
+      await api(`/api/guilds/${guild}/systems/action`, { method: 'POST', body: { section: 'activation', action: 'dm-code' } });
+      if (status) status.textContent = cs('client.dm-sent');
+      toast(cs('client.dm-sent'));
+      let tries = 0;
+      const timer = window.setInterval(async () => {
+        tries += 1;
+        try {
+          const state = await api<{ verified: boolean }>(`/api/guilds/${guild}/activation/me`);
+          if (state.verified) {
+            window.clearInterval(timer);
+            if (status) status.textContent = cs('client.dm-verified');
+            window.setTimeout(() => location.reload(), 700);
+          }
+        } catch {
+          /* keep watching until the member answers or the window ends */
+        }
+        if (tries >= 60) window.clearInterval(timer);
+      }, 3000);
+    } catch (err) {
+      toast((err as Error).message, true);
+      el.disabled = false;
+    }
+  });
+});
+
 $$('[data-countdown]').forEach((el) => {
   const ends = new Date((el as HTMLElement).dataset.countdown as string).getTime();
   const tick = (): void => {
@@ -647,4 +684,46 @@ $$('[data-countdown]').forEach((el) => {
   };
   tick();
   window.setInterval(tick, 30000);
+});
+
+/* ---- pickers: emoji grid ---- */
+$$<HTMLButtonElement>('[data-emoji-toggle]').forEach((btn) => {
+  btn.addEventListener('click', (event) => {
+    event.preventDefault();
+    const id = btn.dataset.emojiToggle;
+    const grid = id ? document.querySelector<HTMLElement>(`[data-emoji-grid="${id}"]`) : null;
+    if (!grid) return;
+    grid.hidden = !grid.hidden;
+    btn.setAttribute('aria-expanded', String(!grid.hidden));
+  });
+});
+
+$$<HTMLButtonElement>('[data-emoji-target]').forEach((cell) => {
+  cell.addEventListener('click', (event) => {
+    event.preventDefault();
+    const targetId = cell.dataset.emojiTarget;
+    const target = targetId ? document.getElementById(targetId) : null;
+    if (target instanceof HTMLInputElement) {
+      target.value = `<${cell.dataset.emojiAnimated ? 'a' : ''}:${cell.dataset.emojiName}:${cell.dataset.emojiId}>`;
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+      target.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const grid = cell.closest<HTMLElement>('[data-emoji-grid]');
+    if (grid) grid.hidden = true;
+  });
+});
+
+$$<HTMLButtonElement>('[data-emoji-clear]').forEach((cell) => {
+  cell.addEventListener('click', (event) => {
+    event.preventDefault();
+    const targetId = cell.dataset.emojiClear;
+    const target = targetId ? document.getElementById(targetId) : null;
+    if (target instanceof HTMLInputElement) {
+      target.value = '';
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+      target.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const grid = cell.closest<HTMLElement>('[data-emoji-grid]');
+    if (grid) grid.hidden = true;
+  });
 });

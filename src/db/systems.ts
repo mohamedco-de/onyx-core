@@ -54,6 +54,8 @@ export function defaultSystems(): SystemsConfig {
       minAccountAgeDays: 0,
       stripRoles: false,
       maxAttempts: 5,
+      codeTtlMinutes: 10,
+      gateDashboard: false,
       verified: 0,
       lastPanelAt: null,
     },

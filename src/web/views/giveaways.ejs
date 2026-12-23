@@ -5,6 +5,13 @@
   const done = rows.filter(function (r) { return r.status !== 'running'; });
   const entryCount = rows.reduce(function (n, r) { return n + r.entries.length; }, 0);
 %>
+<style>
+.emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;width:100%;max-height:230px;overflow:auto;padding:10px;margin-top:10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.emoji-grid[hidden]{display:none}
+.emoji-cell{display:flex;align-items:center;justify-content:center;height:44px;border-radius:10px;background:transparent;border:0;cursor:pointer;font-size:18px;color:#cbd5e1}
+.emoji-cell:hover{background:rgba(59,130,246,.18)}
+.emoji-cell img{width:30px;height:30px;object-fit:contain}
+</style>
 <div class="pb-wrap">
   <div class="pb-crumb">
     <a href="/app/<%= guild.id %>/modules"><%- t('nav.modules') %></a>
@@ -59,9 +66,17 @@
             <div class="pb-label"><%- t('give.emoji') %></div>
             <div class="pb-hint"><%- t('give.emoji-hint') %></div>
           </div>
-          <div class="pb-row-ctl">
-            <input class="pb-input" data-skey="emoji" data-type="string" value="<%= gw.emoji %>">
-            <button class="pb-help" type="button" title="<%- t('give.emoji-hint') %>">?</button>
+          <div class="pb-row-ctl" style="flex-wrap:wrap;justify-content:flex-end">
+            <input class="pb-input" id="give-emoji" data-skey="emoji" data-type="string" value="<%= gw.emoji %>" readonly style="max-width:150px">
+            <button class="pb-btn sm" type="button" data-emoji-toggle="give-emoji"><%- t('give.emoji') %></button>
+            <div class="emoji-grid" data-emoji-grid="give-emoji" hidden>
+              <button type="button" class="emoji-cell" data-emoji-clear="give-emoji" title="—">—</button>
+              <% (emojis || []).forEach(function (e) { %>
+                <button type="button" class="emoji-cell" data-emoji-target="give-emoji" data-emoji-id="<%= e.id %>" data-emoji-name="<%= e.name %>" data-emoji-animated="<%= e.animated ? '1' : '' %>" title="<%= e.name %>">
+                  <img src="https://cdn.discordapp.com/emojis/<%= e.id %>.<%= e.animated ? 'gif' : 'png' %>?size=64" alt="<%= e.name %>" loading="lazy">
+                </button>
+              <% }); %>
+            </div>
           </div>
         </div>
         <div style="display:flex;justify-content:flex-end;margin-top:18px">

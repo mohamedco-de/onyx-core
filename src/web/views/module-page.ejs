@@ -41,6 +41,28 @@
                 </select>
               <% } else if (/Ms$/.test(f.path)) { %>
                 <input class="pb-input" type="number" min="<%= f.min || 1 %>" max="<%= f.max || 86400 %>" data-key="<%= f.path %>" data-type="ms" value="<%= Math.round((raw || 0) / 1000) %>">
+              <% } else if (f.type === 'channel' || /ChannelId$|CategoryId$/.test(f.path)) { %>
+                <% const isCategory = /CategoryId$/.test(f.path); %>
+                <select class="pb-select" data-key="<%= f.path %>" data-type="null-empty">
+                  <option value="">—</option>
+                  <% (channels || []).filter(function (c) { return isCategory ? c.type === 4 : c.type !== 4; }).forEach(function (c) { %>
+                    <option value="<%= c.id %>" <%= String(raw) === c.id ? 'selected' : '' %>><%= c.name %></option>
+                  <% }); %>
+                </select>
+              <% } else if (f.type === 'roleList') { %>
+                <% const sel = Array.isArray(raw) ? raw.map(String) : []; %>
+                <select class="pb-select" multiple size="4" data-key="<%= f.path %>" data-type="list">
+                  <% (roles || []).forEach(function (r) { %>
+                    <option value="<%= r.id %>" <%= sel.indexOf(r.id) !== -1 ? 'selected' : '' %>><%= r.name %></option>
+                  <% }); %>
+                </select>
+              <% } else if (f.type === 'role' || /RoleId$/.test(f.path)) { %>
+                <select class="pb-select" data-key="<%= f.path %>" data-type="null-empty">
+                  <option value="">—</option>
+                  <% (roles || []).forEach(function (r) { %>
+                    <option value="<%= r.id %>" <%= String(raw) === r.id ? 'selected' : '' %>><%= r.name %></option>
+                  <% }); %>
+                </select>
               <% } else { %>
                 <% const dt = /Ids$/.test(f.path) ? 'list' : (/Id$/.test(f.path) ? 'null-empty' : (f.type === 'number' ? 'number' : 'string')); %>
                 <% const val = /Ids$/.test(f.path) ? (Array.isArray(raw) ? raw.join(', ') : '') : (raw == null ? '' : raw); %>

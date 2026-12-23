@@ -9,8 +9,9 @@ export interface ActivationConfig {
   channelId: string | null;
   /** role handed out once a member verifies */
   roleId: string | null;
-  /** button: one click. code: the member types a short code from the panel */
-  mode: 'button' | 'code';
+  /** button: one click. code: a code typed in the panel. dm: a 4-digit code
+   *  the bot sends in a direct message and reads back from the same DM */
+  mode: 'button' | 'code' | 'dm';
   code: string;
   /** accounts younger than this are turned away by the gate */
   minAccountAgeDays: number;
@@ -18,6 +19,10 @@ export interface ActivationConfig {
   stripRoles: boolean;
   /** wrong codes allowed before the gate stops answering, per member */
   maxAttempts: number;
+  /** minutes a direct-message code stays valid */
+  codeTtlMinutes?: number;
+  /** only let verified members into the dashboard */
+  gateDashboard?: boolean;
   verified: number;
   lastPanelAt: string | null;
 }
@@ -79,6 +84,10 @@ export interface MemberProfile {
   /** wrong verification codes so far, and when the last one happened */
   verifyFails?: number;
   verifyFailAt?: string | null;
+  /** the 4-digit code sent in a DM, when it dies, and how many wrong tries */
+  verifyCode?: string | null;
+  verifyCodeExpiresAt?: string | null;
+  verifyCodeTries?: number;
   joinedAt: string;
   inventory: Array<{ itemId: string; name: string; at: string }>;
 }

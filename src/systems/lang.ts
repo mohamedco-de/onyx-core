@@ -58,6 +58,40 @@ export const S: Record<string, Bi> = {
   'act.mode-code': { en: 'code', ar: 'كود' },
   'act.panel-posted': { en: 'Panel posted in <#{0}>.', ar: 'انرسل البانل في <#{0}>.' },
   'act.log': { en: '{0} verified.', ar: '{0} تفعّل.' },
+  'act.mode-dm': { en: 'code in DM', ar: 'كود في الخاص' },
+  'act.dm-body': {
+    en: 'Your verification code for **{0}** is **{1}**.\nSend it back to me here in this chat. It expires in {2} minutes.',
+    ar: 'كود التفعيل حق **{0}** هو **{1}**.\nاكتبه لي هنا في نفس المحادثة. صلاحيته {2} دقايق.',
+  },
+  'act.dm-sent': {
+    en: 'I sent a 4-digit code to your direct messages. Send it back to me there and you are in.',
+    ar: 'أرسلت لك كود من ٤ أرقام في الخاص. اكتبه لي هناك وتكون مفعّل.',
+  },
+  'act.dm-failed': {
+    en: 'I could not send you a direct message. Open your privacy settings so this server can DM you, then try again.',
+    ar: 'ما قدرت أرسل لك خاص. افتح إعدادات الخصوصية عشان السيرفر يقدر يراسلك، وجرب مرة ثانية.',
+  },
+  'act.dm-wrong-left': {
+    en: 'Wrong code. {0} tries left.',
+    ar: 'الكود غلط. باقي لك {0} محاولات.',
+  },
+  'act.dm-expired': {
+    en: 'That code expired. Press verify again to get a new one.',
+    ar: 'انتهت صلاحية الكود. اضغط تفعيل مرة ثانية عشان يوصلك كود جديد.',
+  },
+  'act.dm-locked': {
+    en: 'Too many wrong codes. Press verify again to get a new one.',
+    ar: 'كثرت الأكواد الغلط. اضغط تفعيل مرة ثانية عشان يوصلك كود جديد.',
+  },
+  'act.dm-ok': {
+    en: 'Correct. You are verified in **{0}**{1}. The dashboard is open for you now.',
+    ar: 'صح. تم تفعيلك في **{0}**{1}. الداشبورد صار مفتوح لك.',
+  },
+  'act.dm-ok-role': { en: ' and got <@&{0}>', ar: ' وانعطتك <@&{0}>' },
+  'act.dm-role-failed': {
+    en: 'You are verified, but I could not hand out the role: it sits above my own role in the server.',
+    ar: 'تم تفعيلك، لكن ما قدرت أعطيك الرتبة: هي أعلى من رتبتي في السيرفر.',
+  },
 
   /* economy */
   'eco.disabled': { en: 'The economy is switched off in this server.', ar: 'الاقتصاد مطفي في هذا السيرفر.' },

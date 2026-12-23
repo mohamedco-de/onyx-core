@@ -621,7 +621,7 @@ export function createServer(deps: ServerDeps): express.Express {
     const key = req.params.key as ModuleKey;
     const tabs = MODULE_TABS[key];
     if (!tabs) {
-      res.status(404).render('error', { title: 'Not found', active: 'modules', message: 'Unknown module.' });
+      res.status(404).render('error', { title: 'Not found', active: 'modules', message: 'Unknown module.', back: `/app/${req.params.guildId}` });
       return;
     }
     const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
@@ -632,6 +632,9 @@ export function createServer(deps: ServerDeps): express.Express {
       cfg,
       key,
       tabs,
+      channels: channelList(cfg.id, ['text', 'voice', 'category']),
+      roles: roleList(cfg.id),
+      emojis: emojiList(),
       locale: normalizeLang(req.session.lang ?? config.defaultLang),
       MODULE_LABEL: MODULE_META[key].label,
     });
@@ -755,6 +758,11 @@ export function createServer(deps: ServerDeps): express.Express {
     return live.length || !config.demo ? live : DEMO_ROLES;
   };
 
+  const emojiList = () =>
+    bot?.client.application
+      ? [...bot.client.application.emojis.cache.values()].map((emoji) => ({ id: emoji.id, name: emoji.name, animated: emoji.animated }))
+      : [];
+
   app.get('/app/:guildId/activation', requireAuth, loadGuild, (req: GuildRequest, res) => {
     const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const { sys } = sysView(cfg.id);
@@ -768,6 +776,9 @@ export function createServer(deps: ServerDeps): express.Express {
       roles: roleList(cfg.id),
       botOnline: Boolean(bot?.client.isReady()),
       verified: systems.getGuild(cfg.id).activation.verified,
+      me: {
+        verified: Boolean(systems.getProfile(cfg.id, req.session.user?.id ?? '')?.verified),
+      },
     });
   });
 
@@ -851,6 +862,7 @@ export function createServer(deps: ServerDeps): express.Express {
       sys,
       rows: systems.listGiveaways(cfg.id),
       channels: channelList(cfg.id),
+      emojis: emojiList(),
       botOnline: Boolean(bot?.client.isReady()),
     });
   });
@@ -1394,6 +1406,16 @@ export function createServer(deps: ServerDeps): express.Express {
     res.json({ ok: true, systems: cfg });
   });
 
+  api.get('/guilds/:guildId/activation/me', apiGuild, (req: GuildRequest, res) => {
+    const guildId = req.params.guildId as string;
+    const profile = systems.getProfile(guildId, req.session.user?.id ?? '');
+    res.json({
+      verified: Boolean(profile?.verified),
+      pending: Boolean(profile?.verifyCode),
+      expiresAt: profile?.verifyCodeExpiresAt ?? null,
+    });
+  });
+
   api.post('/guilds/:guildId/systems/action', apiGuild, async (req: GuildRequest, res) => {
     const guildId = req.params.guildId as string;
     const body = (req.body ?? {}) as Record<string, unknown>;
@@ -1401,6 +1423,32 @@ export function createServer(deps: ServerDeps): express.Express {
     const action = String(body.action ?? '');
     const guild = bot?.client.guilds.cache.get(guildId);
     const cfg = systems.getGuild(guildId);
+
+    if (section === 'activation' && action === 'dm-code') {
+      const userId = req.session.user?.id ?? '';
+      if (!guild || !userId) {
+        res.status(409).json({ error: 'The bot is offline, so no code could be sent.' });
+        return;
+      }
+      const member = await guild.members.fetch(userId).catch(() => null);
+      if (!member) {
+        res.status(409).json({ error: 'You are not in this server, so there is nowhere to send the code.' });
+        return;
+      }
+      const { sendDmCode } = await import('../systems/activation.js');
+      const sent = await sendDmCode(guild, member, { client: bot!.client, store, systems, executor: bot!.executor });
+      if (!sent.ok) {
+        res.status(409).json({
+          error:
+            sent.reason === 'disabled'
+              ? 'Turn the activation gate on first.'
+              : 'The direct message did not go through. Allow DMs from this server and try again.',
+        });
+        return;
+      }
+      res.json({ ok: true });
+      return;
+    }
 
     if (section === 'activation' && action === 'panel') {
       if (!guild) {

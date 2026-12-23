@@ -11,9 +11,12 @@ import {
   type ButtonInteraction,
   type ChatInputCommandInteraction,
   type GuildMember,
+  type Guild,
+  type Message,
   type ModalSubmitInteraction,
   type TextChannel,
 } from 'discord.js';
+import { randomInt } from 'node:crypto';
 import { translator, type Lang } from '../i18n';
 import type { SystemsContext } from './context';
 import { panelEmbed, label } from './cards';
@@ -130,6 +133,134 @@ export async function handleActivation(interaction: ChatInputCommandInteraction,
   await interaction.reply({ content: st(lang, 'done'), flags: MessageFlags.Ephemeral });
 }
 
+/** Gives the configured verified role. Reports whether the role sits above us. */
+async function assignRole(
+  guild: Guild,
+  member: GuildMember,
+  ctx: SystemsContext,
+): Promise<{ roleId: string | null; tooHigh: boolean; already: boolean }> {
+  const cfg = ctx.systems.getGuild(guild.id);
+  const target = cfg.activation.roleId ? guild.roles.cache.get(cfg.activation.roleId) : null;
+  if (!target) return { roleId: null, tooHigh: false, already: false };
+  if (member.roles.cache.has(target.id)) return { roleId: target.id, tooHigh: false, already: true };
+  const me = guild.members.me;
+  if (me && target.position >= me.roles.highest.position) return { roleId: target.id, tooHigh: true, already: false };
+  await member.roles.add(target, 'Onyx Core verification').catch(() => undefined);
+  return { roleId: target.id, tooHigh: false, already: false };
+}
+
+function fourDigits(): string {
+  return String(randomInt(0, 10_000)).padStart(4, '0');
+}
+
+/** Sends a fresh 4-digit code in a DM and keeps it against the member. */
+export async function sendDmCode(
+  guild: Guild,
+  member: GuildMember,
+  ctx: SystemsContext,
+): Promise<{ ok: boolean; reason?: 'dm' | 'disabled' }> {
+  const lang = langOf(ctx, guild.id);
+  const cfg = ctx.systems.getGuild(guild.id);
+  if (!cfg.activation.enabled) return { ok: false, reason: 'disabled' };
+  const ttl = Math.max(1, Math.min(60, cfg.activation.codeTtlMinutes ?? 10));
+  const code = fourDigits();
+  const expires = new Date(Date.now() + ttl * 60_000).toISOString();
+  ctx.systems.patchProfile(guild.id, member.id, {
+    verifyCode: code,
+    verifyCodeExpiresAt: expires,
+    verifyCodeTries: 0,
+  });
+  const sent = await member
+    .send({ content: st(lang, 'act.dm-body', [guild.name, code, String(ttl)]) })
+    .catch(() => null);
+  if (!sent) {
+    ctx.systems.patchProfile(guild.id, member.id, { verifyCode: null, verifyCodeExpiresAt: null });
+    return { ok: false, reason: 'dm' };
+  }
+  ctx.store.addEvent({
+    guildId: guild.id,
+    level: 'info',
+    module: 'activation',
+    message: `Verification code sent by DM to ${member.user.tag}`,
+  });
+  return { ok: true };
+}
+
+/** Reads a 4-digit code out of a DM and finishes the verification there. */
+export async function handleDmMessage(message: Message, ctx: SystemsContext): Promise<boolean> {
+  if (message.author.bot) return false;
+  const given = message.content.trim();
+  if (!/^\d{4}$/.test(given)) return false;
+  for (const guild of message.client.guilds.cache.values()) {
+    const profile = ctx.systems.getProfile(guild.id, message.author.id);
+    if (!profile?.verifyCode) continue;
+    const lang = langOf(ctx, guild.id);
+    const cfg = ctx.systems.getGuild(guild.id);
+    const expires = profile.verifyCodeExpiresAt ? new Date(profile.verifyCodeExpiresAt).getTime() : 0;
+    if (Date.now() > expires) {
+      ctx.systems.patchProfile(guild.id, message.author.id, { verifyCode: null, verifyCodeExpiresAt: null });
+      await message.reply({ content: st(lang, 'act.dm-expired') }).catch(() => undefined);
+      return true;
+    }
+    if (given !== profile.verifyCode) {
+      const tries = (profile.verifyCodeTries ?? 0) + 1;
+      const left = Math.max(0, (cfg.activation.maxAttempts ?? 5) - tries);
+      logVerification(ctx, guild.id, message.author.id, message.author.tag, 'code', false);
+      if (left <= 0) {
+        ctx.systems.patchProfile(guild.id, message.author.id, {
+          verifyCode: null,
+          verifyCodeExpiresAt: null,
+          verifyCodeTries: 0,
+          verifyFails: tries,
+          verifyFailAt: new Date().toISOString(),
+        });
+        await message.reply({ content: st(lang, 'act.dm-locked') }).catch(() => undefined);
+        return true;
+      }
+      ctx.systems.patchProfile(guild.id, message.author.id, { verifyCodeTries: tries });
+      await message.reply({ content: st(lang, 'act.dm-wrong-left', [String(left)]) }).catch(() => undefined);
+      return true;
+    }
+    const member = await guild.members.fetch(message.author.id).catch(() => null);
+    if (!member) {
+      ctx.systems.patchProfile(guild.id, message.author.id, { verifyCode: null, verifyCodeExpiresAt: null });
+      await message.reply({ content: st(lang, 'act.dm-expired') }).catch(() => undefined);
+      return true;
+    }
+    ctx.systems.patchProfile(guild.id, message.author.id, {
+      verifyCode: null,
+      verifyCodeExpiresAt: null,
+      verifyCodeTries: 0,
+      verifyFails: 0,
+      verifyFailAt: null,
+    });
+    const result = await assignRole(guild, member, ctx);
+    ctx.systems.markVerified(guild.id, member.id, member.user.tag);
+    const roleText = result.roleId && !result.tooHigh ? st(lang, 'act.dm-ok-role', [result.roleId]) : '';
+    const lines = [st(lang, 'act.dm-ok', [guild.name, roleText])];
+    if (result.tooHigh) lines.push(st(lang, 'act.dm-role-failed'));
+    await message.reply({ content: lines.join('\n') }).catch(() => undefined);
+    logVerification(ctx, guild.id, member.id, member.user.tag, 'code', true);
+    ctx.store.addEvent({
+      guildId: guild.id,
+      level: 'info',
+      module: 'activation',
+      message: st(lang, 'act.log', [member.user.tag]),
+    });
+    const logId = ctx.store.getGuild(guild.id)?.logChannelId;
+    if (logId) {
+      const channel = guild.channels.cache.get(logId);
+      if (channel?.isTextBased()) {
+        await channel
+          .send({ content: st(lang, 'act.log', [`${member.user.tag} (\`${member.id}\`)`]) })
+          .catch(() => undefined);
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
 async function grant(interaction: ButtonInteraction | ModalSubmitInteraction, ctx: SystemsContext): Promise<void> {
   const guild = interaction.guild;
   if (!guild) return;
@@ -219,6 +350,19 @@ export async function handleVerifyButton(interaction: ButtonInteraction, ctx: Sy
       await interaction.reply({ content: st(lang, 'act.already'), flags: MessageFlags.Ephemeral });
       return;
     }
+  }
+  if (cfg.activation.mode === 'dm') {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const member = await guild.members.fetch(interaction.user.id).catch(() => null);
+    if (!member) {
+      await interaction.editReply({ content: st(lang, 'user-not-found') }).catch(() => undefined);
+      return;
+    }
+    const sent = await sendDmCode(guild, member, ctx);
+    await interaction
+      .editReply({ content: st(lang, sent.ok ? 'act.dm-sent' : 'act.dm-failed') })
+      .catch(() => undefined);
+    return;
   }
   if (cfg.activation.mode === 'code') {
     const modal = new ModalBuilder()

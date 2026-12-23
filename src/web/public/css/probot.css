@@ -584,3 +584,13 @@ select.input { height: 47px !important; -webkit-appearance: none; appearance: no
   font-weight: 600 !important;
   letter-spacing: 0 !important;
 }
+
+/* a multi-select needs room for its rows, unlike the single-line selects */
+.pb-select[multiple] {
+  height: auto !important;
+  min-height: 116px !important;
+  padding: 8px 10px !important;
+  appearance: auto;
+  background-image: none;
+}
+.pb-select[multiple] option { padding: 4px 6px; border-radius: 6px; }
