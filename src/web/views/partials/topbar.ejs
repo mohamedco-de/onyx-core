@@ -1,7 +1,13 @@
 <header class="topbar pb-top">
   <button class="menu-btn" id="menuBtn" aria-label="<%= t('p.topbar.menu') %>"><%- icon('menu') %></button>
   <% if (typeof guild !== 'undefined' && guild) { %>
-    <span class="gicon"><% if (guild.icon) { %><img src="<%= guild.icon %>" alt=""><% } else { %><span class="avatar lg"><%= initials(guild.name) %></span><% } %></span>
+    <%
+      const iconRaw = guild.icon || '';
+      const iconSrc = /^https?:/i.test(iconRaw)
+        ? iconRaw
+        : (iconRaw && !iconRaw.startsWith('/') ? `https://cdn.discordapp.com/icons/${guild.id}/${iconRaw}.png?size=64` : (iconRaw || ''));
+    %>
+    <span class="gicon"><span class="avatar lg"><%= initials(guild.name) %></span><% if (iconSrc) { %><img src="<%= iconSrc %>" alt="" onerror="this.remove()"><% } %></span>
   <% } %>
   <h1><%= typeof guild !== 'undefined' && guild ? guild.name : t('p.sidebar.overview') %></h1>
   <span class="pb-top-word"><b>ONYX<span>CORE</span></b></span>
@@ -16,7 +22,7 @@
       <%- icon('chevron', 14) %>
     </a>
     <% if (user) { %>
-      <span class="avatar-btn"><% if (user.avatar) { %><img src="<%= user.avatar %>" alt=""><% } else { %><span class="avatar"><%= initials(user.username) %></span><% } %></span>
+      <span class="avatar-btn"><span class="avatar"><%= initials(user.username) %></span><% if (user.avatar && /^https?:/i.test(user.avatar)) { %><img src="<%= user.avatar %>" alt="" onerror="this.remove()"><% } %></span>
       <form method="post" action="/auth/logout"><button class="out" type="submit" title="<%= t('p.sidebar.sign-out') %>"><%- icon('logout', 20) %></button></form>
     <% } %>
   </div>

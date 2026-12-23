@@ -28,6 +28,8 @@ export interface AppConfig {
   clientSecret: string;
   ownerIds: string[];
   dataDir: string;
+  /** the one server this install serves; empty means "largest guild the bot is in" */
+  primaryGuildId: string;
   brand: BrandConfig;
   discord: {
     api: string;
@@ -55,6 +57,7 @@ const config: AppConfig = {
     .filter(Boolean),
 
   dataDir: process.env.DATA_DIR ?? path.join(__dirname, '..', 'data'),
+  primaryGuildId: (process.env.PRIMARY_GUILD_ID ?? '').trim(),
 
   brand: {
     name: 'Onyx Core',

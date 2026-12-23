@@ -23,53 +23,9 @@
   ];
   const feed = (cases || []).slice(0, 8);
   const punish = (cfg.punishment && cfg.punishment.default) || 'timeout';
-%><!doctype html>
-<html lang="<%= lang %>" dir="<%= dir %>">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title><%= cfg.name %> · Onyx Core</title>
-  <link rel="icon" href="/static/img/mark-96.png">
-  <link rel="stylesheet" href="/static/css/command.css?v=3">
-</head>
-<body class="oc">
-  <div class="oc-aurora" aria-hidden="true"><span></span><span></span><span></span></div>
-  <div class="oc-grain" aria-hidden="true"></div>
-
-  <aside class="oc-rail">
-    <a class="oc-mark" href="/app" aria-label="Onyx Core"><img src="/static/img/mark-96.png" alt=""></a>
-    <nav class="oc-nav">
-      <% rail.forEach((item) => { %>
-        <a href="<%= item.href %>" class="<%= item.key === 'overview' ? 'on' : '' %>" aria-label="<%= item.label %>">
-          <svg viewBox="0 0 24 24"><path d="<%= item.d %>"/></svg><span><%= item.label %></span>
-        </a>
-      <% }) %>
-    </nav>
-    <a class="oc-rail-foot" href="/app" aria-label="<%= L('تغيير السيرفر', 'Switch server') %>">
-      <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6"><path d="M8 7l-4 5 4 5M16 7l4 5-4 5"/></svg>
-    </a>
-  </aside>
-
-  <div class="oc-shell">
-    <header class="oc-bar">
-      <div class="oc-server">
-        <img src="<%= cfg.icon || '/static/img/mark-96.png' %>" alt="">
-        <div>
-          <b><%= cfg.name %></b>
-          <small><i class="oc-pulse <%= botOnline ? '' : 'off' %>"></i> <%= botOnline ? L('البوت متصل', 'bot online') : L('البوت غير متصل', 'bot offline') %></small>
-        </div>
-      </div>
-      <div class="oc-chips">
-        <span class="oc-chip"><i class="oc-k"></i><%= L('الوحدات المسلّحة', 'armed') %> <b><%= armed %>/<%= modules.length %></b></span>
-        <span class="oc-chip"><i class="oc-k" style="background:var(--mint)"></i><%= L('الأعضاء', 'members') %> <b><%= info.members.toLocaleString('en-US') %></b></span>
-        <span class="oc-chip"><i class="oc-k" style="background:var(--dim2)"></i><%= L('القنوات', 'channels') %> <b><%= info.text + info.voice %></b></span>
-      </div>
-      <div class="oc-bar-actions">
-        <a class="oc-ghost" href="/language/<%= lang === 'ar' ? 'en' : 'ar' %>?next=<%= encodeURIComponent('/app/' + cfg.id + '/command') %>&guild=<%= cfg.id %>"><%= lang === 'ar' ? 'EN' : 'AR' %></a>
-      </div>
-    </header>
-
-    <main class="oc-main">
+%><%- include('partials/shell-start', { title: title, active: 'overview', guild: cfg, stats: stats, bodyClass: 'deck' }) %>
+<div class="oc-shell">
+<main class="oc-main">
       <section class="oc-hero">
         <div class="oc-radar">
           <div class="oc-halo"></div>
@@ -173,6 +129,6 @@
       </section>
     </main>
   </div>
-  <script src="/static/js/command.js?v=3" defer></script>
-</body>
-</html>
+</div>
+<script src="/static/js/command.js?v=4" defer></script>
+<%- include('partials/foot') %>

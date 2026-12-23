@@ -429,6 +429,18 @@ export function createServer(deps: ServerDeps): express.Express {
       );
     const blocked = rows.filter((row) => !row.canAdd).sort((a, b) => a.name.localeCompare(b.name));
 
+    // single-server install: /app goes straight to the one server, no picker
+    const primary =
+      config.primaryGuildId ||
+      addable.find((row) => row.deployed)?.id ||
+      bot?.client.guilds.cache
+        .filter((guild) => user.guilds.some((entry) => entry.id === guild.id))
+        .sort((a, b) => b.memberCount - a.memberCount)
+        .first()?.id ||
+      addable[0]?.id;
+    if (primary && addable.some((row) => row.id === primary && row.deployed)) {
+      return res.redirect(`/app/${primary}`);
+    }
     if (addable.length === 1 && addable[0]?.deployed && !blocked.length) {
       return res.redirect(`/app/${addable[0]?.id ?? ''}`);
     }
@@ -508,22 +520,15 @@ export function createServer(deps: ServerDeps): express.Express {
           voice: DEMO_CHANNELS.filter((channel) => channel.type === 2).length,
           roles: DEMO_ROLES.length,
         };
-    res.render('overview', {
+    res.render('command', {
       title: cfg.name,
-      active: 'overview',
       cfg,
-      info: counts,
-      channels: channelList(cfg.id, ['text']),
       stats,
       modules,
-      events,
       cases,
       total,
-      attack,
-      maxAttack: Math.max(1, ...attack.map((entry) => entry.count)),
+      info: counts,
       botOnline: Boolean(bot?.client.isReady()),
-      setupIncomplete: !cfg.logChannelId || cfg.whitelist.filter((entry) => entry.userId !== cfg.ownerId).length === 0,
-      inviteUrl: inviteUrl(cfg.id),
     });
   });
 
