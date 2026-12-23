@@ -6,6 +6,10 @@ import {
   PermissionFlagsBits,
   SlashCommandBuilder,
   StringSelectMenuBuilder,
+  GuildScheduledEventEntityType,
+  GuildScheduledEventPrivacyLevel,
+  GuildScheduledEventStatus,
+  ActivityType,
   type ChatInputCommandInteraction,
   type GuildMember,
   type Message,
@@ -13,6 +17,7 @@ import {
   type TextChannel,
 } from 'discord.js';
 import type { RESTPostAPIChatInputApplicationCommandsJSONBody } from 'discord.js';
+import config from '../config';
 import type { Lang } from '../i18n';
 import type { SystemsContext } from './context';
 import { panelEmbed } from './cards';
@@ -629,6 +634,95 @@ export function buildExtraCommands(lang: Lang): RESTPostAPIChatInputApplicationC
       )
       .addSubcommand((sub) => sub.setName('list').setDescription(t(lang, 'How many emojis and stickers are used, and what is left.', 'كم إيموجي وستيكر مستخدم، وكم باقي من الحد.'))),
     new SlashCommandBuilder()
+      .setName('event')
+      .setDescription(t(lang, 'Scheduled server events: create, list, delete.', 'أحداث السيرفر المجدولة: إنشاء، عرض، حذف.'))
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageEvents)
+      .addSubcommand((sub) =>
+        sub
+          .setName('create')
+          .setDescription(t(lang, 'Schedule an event.', 'جدول حدث.'))
+          .addStringOption((opt) => opt.setName('name').setDescription(t(lang, 'Event name.', 'اسم الحدث.')).setRequired(true))
+          .addStringOption((opt) => opt.setName('start').setDescription(t(lang, 'When, like 2026-12-24 20:30.', 'متى، مثل 2026-12-24 20:30.')).setRequired(true))
+          .addStringOption((opt) => opt.setName('where').setDescription(t(lang, 'Place or link, shown to members.', 'المكان أو الرابط، يظهر للأعضاء.')))
+          .addStringOption((opt) => opt.setName('description').setDescription(t(lang, 'What it is about.', 'عن شنو الحدث.')))
+          .addIntegerOption((opt) => opt.setName('hours').setDescription(t(lang, 'How long it runs, defaults to 2.', 'كم ساعة يستمر، الافتراضي ساعتين.')).setMinValue(1).setMaxValue(24)),
+      )
+      .addSubcommand((sub) => sub.setName('list').setDescription(t(lang, 'Upcoming events.', 'الأحداث القادمة.')))
+      .addSubcommand((sub) =>
+        sub
+          .setName('delete')
+          .setDescription(t(lang, 'Cancel an event.', 'ألغِ حدث.'))
+          .addStringOption((opt) => opt.setName('name').setDescription(t(lang, 'Event name as listed.', 'اسم الحدث كما يظهر.')).setRequired(true)),
+      ),
+    new SlashCommandBuilder()
+      .setName('reset')
+      .setDescription(t(lang, 'Wipe a member or the whole server, with a typed confirmation.', 'صفّر عضو أو السيرفر كامل، بتأكيد مكتوب.'))
+      .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+      .addSubcommand((sub) =>
+        sub
+          .setName('member')
+          .setDescription(t(lang, 'Clear one member warnings, XP and balance.', 'امسح تحذيرات عضو و XP ورصيده.'))
+          .addUserOption((opt) => opt.setName('user').setDescription(t(lang, 'Who.', 'من.')).setRequired(true))
+          .addStringOption((opt) => opt.setName('confirm').setDescription(t(lang, 'Type RESET to confirm.', 'اكتب RESET للتأكيد.')).setRequired(true)),
+      )
+      .addSubcommand((sub) =>
+        sub
+          .setName('server')
+          .setDescription(t(lang, 'Clear every profile and warning in this server.', 'امسح كل الملفات والتحذيرات في السيرفر.'))
+          .addStringOption((opt) => opt.setName('confirm').setDescription(t(lang, 'Type RESET SERVER to confirm.', 'اكتب RESET SERVER للتأكيد.')).setRequired(true)),
+      ),
+    new SlashCommandBuilder()
+      .setName('bot')
+      .setDescription(t(lang, 'Owner only: change the bot avatar, banner, name and status.', 'للأونر فقط: غيّر أفاتار البوت والبنر والاسم والحالة.'))
+      .addSubcommand((sub) =>
+        sub
+          .setName('avatar')
+          .setDescription(t(lang, 'Set the bot avatar from a link or attachment.', 'حدد أفاتار البوت من رابط أو مرفق.'))
+          .addStringOption((opt) => opt.setName('url').setDescription(t(lang, 'Image link.', 'رابط الصورة.')))
+          .addAttachmentOption((opt) => opt.setName('file').setDescription(t(lang, 'Or attach the image.', 'أو أرفق الصورة.'))),
+      )
+      .addSubcommand((sub) =>
+        sub
+          .setName('banner')
+          .setDescription(t(lang, 'Set the bot banner from a link or attachment.', 'حدد بنر البوت من رابط أو مرفق.'))
+          .addStringOption((opt) => opt.setName('url').setDescription(t(lang, 'Image link.', 'رابط الصورة.')))
+          .addAttachmentOption((opt) => opt.setName('file').setDescription(t(lang, 'Or attach the image.', 'أو أرفق الصورة.'))),
+      )
+      .addSubcommand((sub) =>
+        sub
+          .setName('name')
+          .setDescription(t(lang, 'Change the bot username.', 'غيّر اسم البوت.'))
+          .addStringOption((opt) => opt.setName('value').setDescription(t(lang, 'New name, 2 to 32 characters.', 'الاسم الجديد، من 2 إلى 32 حرف.')).setRequired(true)),
+      )
+      .addSubcommand((sub) =>
+        sub
+          .setName('status')
+          .setDescription(t(lang, 'Set what the bot is doing and how it appears.', 'حدد شنو يعرض البوت وحضوره.'))
+          .addStringOption((opt) => opt.setName('text').setDescription(t(lang, 'The line under the name.', 'السطر اللي تحت الاسم.')).setRequired(true))
+          .addStringOption((opt) =>
+            opt
+              .setName('type')
+              .setDescription(t(lang, 'Playing, watching, listening or competing.', 'يلعب، يشاهد، يسمع، أو ينافس.'))
+              .addChoices(
+                { name: 'playing', value: 'Playing' },
+                { name: 'watching', value: 'Watching' },
+                { name: 'listening', value: 'Listening' },
+                { name: 'competing', value: 'Competing' },
+              ),
+          )
+          .addStringOption((opt) =>
+            opt
+              .setName('presence')
+              .setDescription(t(lang, 'Online, idle, dnd or invisible.', 'متصل، خامل، مشغول، أو مخفي.'))
+              .addChoices(
+                { name: 'online', value: 'online' },
+                { name: 'idle', value: 'idle' },
+                { name: 'dnd', value: 'dnd' },
+                { name: 'invisible', value: 'invisible' },
+              ),
+          ),
+      ),
+    new SlashCommandBuilder()
       .setName('poll')
       .setDescription(t(lang, 'Post a poll with a timer.', 'انشر تصويت مع مؤقت.'))
       .addStringOption((opt) => opt.setName('question').setDescription(t(lang, 'The question.', 'السؤال.')).setRequired(true))
@@ -780,6 +874,9 @@ export const EXTRA_COMMANDS = new Set([
   'whois',
   'history',
   'emoji',
+  'event',
+  'reset',
+  'bot',
   'banner',
   'poll',
   'embed',
@@ -873,6 +970,251 @@ async function handleEmoji(interaction: ChatInputCommandInteraction, ctx: System
   }
 }
 
+/* /event — Discord's own scheduled events, created from inside the server. */
+async function handleEvent(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild!;
+  const lang = langOf(ctx, guild.id);
+  const sub = interaction.options.getSubcommand();
+
+  if (sub === 'list') {
+    const events = await guild.scheduledEvents.fetch();
+    const rows = [...events.values()]
+      .filter((event) => event.status !== GuildScheduledEventStatus.Completed && event.status !== GuildScheduledEventStatus.Canceled)
+      .sort((a, b) => a.scheduledStartTimestamp! - b.scheduledStartTimestamp!)
+      .slice(0, 10);
+    await interaction.reply({
+      embeds: [
+        panelEmbed({
+          lang,
+          title: t(lang, 'Scheduled events', 'الأحداث المجدولة'),
+          description: rows.length
+            ? rows
+                .map((event) => {
+                  const when = `<t:${Math.floor(event.scheduledStartTimestamp! / 1000)}:f> · <t:${Math.floor(event.scheduledStartTimestamp! / 1000)}:R>`;
+                  const where = event.entityMetadata?.location ? ` · ${event.entityMetadata.location}` : '';
+                  return `**${event.name}**\n${when}${where}\n${event.url}`;
+                })
+                .join('\n\n')
+            : t(lang, 'Nothing scheduled right now.', 'ما فيه شي مجدول حالياً.'),
+        }),
+      ],
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
+
+  if (sub === 'delete') {
+    const wanted = (interaction.options.getString('name') ?? '').trim().toLowerCase();
+    const events = await guild.scheduledEvents.fetch();
+    const match = [...events.values()].find((event) => event.name.toLowerCase() === wanted || event.id === wanted);
+    if (!match) {
+      await ephemeral(interaction, t(lang, 'No event with that name. Try /event list.', 'ما فيه حدث بهذا الاسم. جرّب /event list.'));
+      return;
+    }
+    await match.delete();
+    await interaction.reply({
+      embeds: [panelEmbed({ lang, title: t(lang, 'Event canceled', 'انلغى الحدث'), description: `**${match.name}**` })],
+      flags: MessageFlags.Ephemeral,
+    });
+    ctx.store.addEvent({ guildId: guild.id, level: 'info', module: 'tools', message: `event ${match.name} canceled by ${interaction.user.tag}` });
+    return;
+  }
+
+  const name = (interaction.options.getString('name') ?? '').trim();
+  const startRaw = (interaction.options.getString('start') ?? '').trim();
+  const hours = interaction.options.getInteger('hours') ?? 2;
+  const start = new Date(startRaw.includes('T') ? startRaw : startRaw.replace(' ', 'T'));
+  if (Number.isNaN(start.getTime())) {
+    await ephemeral(interaction, t(lang, 'I could not read that date. Use 2026-12-24 20:30.', 'ما قدرت أقرأ التاريخ. استخدم 2026-12-24 20:30.'));
+    return;
+  }
+  if (start.getTime() < Date.now() + 60_000) {
+    await ephemeral(interaction, t(lang, 'Pick a time in the future.', 'اختر وقت بالمستقبل.'));
+    return;
+  }
+
+  const where = (interaction.options.getString('where') ?? '').trim();
+  const created = await guild.scheduledEvents.create({
+    name: name.slice(0, 100),
+    scheduledStartTime: start,
+    scheduledEndTime: new Date(start.getTime() + hours * 3_600_000),
+    privacyLevel: GuildScheduledEventPrivacyLevel.GuildOnly,
+    entityType: GuildScheduledEventEntityType.External,
+    entityMetadata: { location: where || t(lang, 'Discord', 'ديسكورد') },
+    description: (interaction.options.getString('description') ?? '').slice(0, 1000) || undefined,
+  });
+
+  await interaction.reply({
+    embeds: [
+      panelEmbed({
+        lang,
+        title: t(lang, 'Event scheduled', 'انجدول الحدث'),
+        description: `**${created.name}**\n<t:${Math.floor(start.getTime() / 1000)}:F> · <t:${Math.floor(start.getTime() / 1000)}:R>\n${created.url}`,
+      }),
+    ],
+    flags: MessageFlags.Ephemeral,
+  });
+  ctx.store.addEvent({ guildId: guild.id, level: 'info', module: 'tools', message: `event ${created.name} created by ${interaction.user.tag}` });
+}
+
+/* /reset — destructive, so it needs the word typed out, not just a click. Cases are
+   kept on purpose: the audit trail is the one thing a reset must not erase. */
+async function handleReset(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild!;
+  const lang = langOf(ctx, guild.id);
+  const sub = interaction.options.getSubcommand();
+  const typed = (interaction.options.getString('confirm') ?? '').trim().toUpperCase();
+
+  if (sub === 'member') {
+    const user = interaction.options.getUser('user', true);
+    if (typed !== 'RESET') {
+      await ephemeral(interaction, t(lang, 'Nothing was cleared. Type RESET in the confirm field to do it.', 'ما انمسح شي. اكتب RESET في حقل التأكيد عشان ينفذ.'));
+      return;
+    }
+    const cleared = ctx.systems.clearWarnings(guild.id, user.id);
+    const profile = ctx.systems.getProfile(guild.id, user.id);
+    if (profile) {
+      ctx.systems.patchProfile(guild.id, user.id, { xp: 0, level: 0, balance: 0 } as never);
+    }
+    await interaction.reply({
+      embeds: [
+        panelEmbed({
+          lang,
+          title: t(lang, 'Member reset', 'انصفّر العضو'),
+          description: t(
+            lang,
+            `<@${user.id}>: cleared **${cleared}** warnings, XP back to 0, balance back to 0.\nCases stay in the log.`,
+            `<@${user.id}>: انمسح **${cleared}** تحذير، و XP ورصيد رجعوا صفر.\nالحالات باقية بالسجل.`,
+          ),
+        }),
+      ],
+      flags: MessageFlags.Ephemeral,
+    });
+    ctx.store.addEvent({ guildId: guild.id, level: 'warn', module: 'tools', message: `reset member ${user.tag} by ${interaction.user.tag}` });
+    return;
+  }
+
+  if (typed !== 'RESET SERVER') {
+    await ephemeral(interaction, t(lang, 'Nothing was cleared. Type RESET SERVER in the confirm field to do it.', 'ما انمسح شي. اكتب RESET SERVER في حقل التأكيد عشان ينفذ.'));
+    return;
+  }
+
+  const profiles = ctx.systems.listProfiles(guild.id);
+  for (const profile of profiles) {
+    ctx.systems.patchProfile(guild.id, profile.userId, { xp: 0, level: 0, balance: 0 } as never);
+    ctx.systems.clearWarnings(guild.id, profile.userId);
+  }
+  await interaction.reply({
+    embeds: [
+      panelEmbed({
+        lang,
+        title: t(lang, 'Server reset', 'انصفّر السيرفر'),
+        description: t(
+          lang,
+          `Cleared **${profiles.length}** profiles and every warning.\nCases and the audit log stay untouched.`,
+          `انمسح **${profiles.length}** ملف وكل التحذيرات.\nالحالات وسجل التدقيق ما انلمسوا.`,
+        ),
+      }),
+    ],
+    flags: MessageFlags.Ephemeral,
+  });
+  ctx.store.addEvent({ guildId: guild.id, level: 'warn', module: 'tools', message: `reset server by ${interaction.user.tag}` });
+}
+
+/* /bot — bot identity, owner only. Discord's own limits are checked before the call
+   so a rejected upload comes back as a sentence, not a bare API error. */
+const MAX_UPLOAD = 10 * 1024 * 1024;
+
+async function handleBot(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const lang = langOf(ctx, interaction.guild?.id ?? '');
+  if (!config.ownerIds.includes(interaction.user.id)) {
+    await ephemeral(interaction, t(lang, 'This one is for the bot owner only.', 'هذا الأمر لمالك البوت فقط.'));
+    return;
+  }
+  const client = ctx.client;
+  const me = client.user;
+  if (!me) {
+    await ephemeral(interaction, t(lang, 'The bot is not ready yet.', 'البوت لسا ما جهز.'));
+    return;
+  }
+  const sub = interaction.options.getSubcommand();
+
+  if (sub === 'name') {
+    const value = (interaction.options.getString('value') ?? '').trim();
+    if (value.length < 2 || value.length > 32) {
+      await ephemeral(interaction, t(lang, 'The name has to be 2 to 32 characters.', 'الاسم لازم يكون من 2 إلى 32 حرف.'));
+      return;
+    }
+    const before = me.username;
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    try {
+      const updated = await me.setUsername(value);
+      await interaction.editReply(t(lang, `Name changed from ${before} to ${updated.username}.`, `الاسم تغيّر من ${before} إلى ${updated.username}.`));
+      ctx.store.addEvent({ guildId: interaction.guild?.id ?? 'global', level: 'info', module: 'tools', message: `bot name -> ${value} by ${interaction.user.tag}` });
+    } catch (error) {
+      await interaction.editReply(t(lang, `Discord refused the name: ${(error as Error).message}`, `ديسكورد رفض الاسم: ${(error as Error).message}`));
+    }
+    return;
+  }
+
+  if (sub === 'status') {
+    const text = (interaction.options.getString('text') ?? '').trim().slice(0, 128);
+    const typeRaw = interaction.options.getString('type') ?? 'Watching';
+    const presence = (interaction.options.getString('presence') ?? 'online') as 'online' | 'idle' | 'dnd' | 'invisible';
+    const types: Record<string, ActivityType> = {
+      Playing: ActivityType.Playing,
+      Watching: ActivityType.Watching,
+      Listening: ActivityType.Listening,
+      Competing: ActivityType.Competing,
+    };
+    client.user?.setPresence({ activities: [{ name: text, type: types[typeRaw] ?? ActivityType.Watching }], status: presence });
+    await interaction.reply({
+      embeds: [
+        panelEmbed({
+          lang,
+          title: t(lang, 'Status set', 'انضبطت الحالة'),
+          description: t(lang, `Now showing **${typeRaw} ${text}** · presence **${presence}**`, `صار يعرض **${typeRaw} ${text}** · الحضور **${presence}**`),
+        }),
+      ],
+      flags: MessageFlags.Ephemeral,
+    });
+    ctx.store.addEvent({ guildId: interaction.guild?.id ?? 'global', level: 'info', module: 'tools', message: `bot status -> ${typeRaw} ${text} (${presence}) by ${interaction.user.tag}` });
+    return;
+  }
+
+  const url = interaction.options.getString('url') ?? interaction.options.getAttachment('file')?.url ?? '';
+  if (!url) {
+    await ephemeral(interaction, t(lang, 'Send an image link or attach the image.', 'أرسل رابط صورة أو أرفق الصورة.'));
+    return;
+  }
+
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`image ${res.status}`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.byteLength > MAX_UPLOAD) {
+      await interaction.editReply(t(lang, `The file is ${Math.round(buf.byteLength / 1048576)} MB; Discord allows 10 MB.`, `الملف ${Math.round(buf.byteLength / 1048576)} ميجا، وديسكورد يسمح 10 ميجا.`));
+      return;
+    }
+    if (sub === 'avatar') {
+      await me.setAvatar(buf);
+      await interaction.editReply(t(lang, 'Avatar updated.', 'تغيّر الأفاتار.'));
+    } else {
+      await me.setBanner(buf);
+      await interaction.editReply(t(lang, 'Banner updated.', 'تغيّر البنر.'));
+    }
+    ctx.store.addEvent({ guildId: interaction.guild?.id ?? 'global', level: 'info', module: 'tools', message: `bot ${sub} updated by ${interaction.user.tag}` });
+  } catch (error) {
+    const message = (error as Error).message;
+    const hint =
+      sub === 'banner'
+        ? t(lang, 'Banner needs to be at least 600x240, png or jpg.', 'البنر لازم يكون على الأقل 600x240، وصيغة png أو jpg.')
+        : t(lang, 'Avatar needs to be a square image at least 128x128, png or jpg.', 'الأفاتار لازم يكون مربع وعلى الأقل 128x128، وصيغة png أو jpg.');
+    await interaction.editReply(t(lang, `Discord refused it: ${message}\n${hint}`, `ديسكورد رفضها: ${message}\n${hint}`));
+  }
+}
+
 export async function handleExtraCommand(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
   if (!interaction.guild) {
     await ephemeral(interaction, 'This command works inside a server only.');
@@ -883,6 +1225,12 @@ export async function handleExtraCommand(interaction: ChatInputCommandInteractio
       return handleWhois(interaction, ctx);
     case 'emoji':
       return handleEmoji(interaction, ctx);
+    case 'bot':
+      return handleBot(interaction, ctx);
+    case 'event':
+      return handleEvent(interaction, ctx);
+    case 'reset':
+      return handleReset(interaction, ctx);
     case 'history':
       return handleHistory(interaction, ctx);
     case 'banner':
