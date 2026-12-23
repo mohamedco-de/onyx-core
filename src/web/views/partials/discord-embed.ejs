@@ -1,0 +1,32 @@
+<% const e = embed; %>
+<article class="dc-embed" style="--dc-accent:#<%= (e.color ?? 0x2563eb).toString(16).padStart(6, '0') %>">
+  <div class="dc-body">
+    <% if (e.author) { %>
+      <div class="dc-author">
+        <% if (e.author.icon_url) { %><img src="<%= e.author.icon_url %>" alt=""><% } %>
+        <span><%= e.author.name %></span>
+      </div>
+    <% } %>
+    <% if (e.title) { %><h4 class="dc-title"><%= e.title %></h4><% } %>
+    <% if (e.description) { %><p class="dc-desc"><%= e.description %></p><% } %>
+    <% if (e.fields && e.fields.length) { %>
+      <div class="dc-fields">
+        <% e.fields.forEach(function (field) { %>
+          <div class="dc-field <%= field.inline ? 'inline' : '' %>">
+            <span class="dc-field-name"><%= field.name %></span>
+            <span class="dc-field-value"><%= field.value %></span>
+          </div>
+        <% }); %>
+      </div>
+    <% } %>
+    <% if (e.image && e.image.url) { %><img class="dc-image" src="<%= e.image.url %>" alt=""><% } %>
+    <% if (e.footer || e.timestamp) { %>
+      <div class="dc-footer">
+        <% if (e.footer && e.footer.icon_url) { %><img src="<%= e.footer.icon_url %>" alt=""><% } %>
+        <span><%= e.footer ? e.footer.text : '' %></span>
+        <% if (e.timestamp) { %><span class="dc-dot">•</span><span><%= new Date(e.timestamp).toISOString().slice(0, 16).replace('T', ' ') %></span><% } %>
+      </div>
+    <% } %>
+  </div>
+  <% if (e.thumbnail && e.thumbnail.url) { %><img class="dc-thumb" src="<%= e.thumbnail.url %>" alt=""><% } %>
+</article>

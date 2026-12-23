@@ -1,0 +1,46 @@
+<%- include('partials/shell-start', { title: title, active: 'cards', guild: cfg, stats: stats }) %>
+
+<div class="pb-wrap">
+  <div class="pb-body">
+
+    <section class="pb-card">
+      <div class="fx-head">
+        <h3><%- t('cards.title') %></h3>
+        <span class="sp"></span>
+        <span class="fx-mod-state"><%- t('cards.note') %></span>
+      </div>
+      <p class="fx-sub fx-sub-wide" style="margin:0"><%- t('cards.intro') %></p>
+    </section>
+
+    <section class="pb-card">
+      <div class="fx-head"><h3><%- t('cards.panel') %></h3></div>
+      <div class="dc-stage">
+        <%- include('partials/discord-embed', { embed: embeds.panel }) %>
+      </div>
+    </section>
+
+    <section class="pb-card">
+      <div class="fx-head"><h3><%- t('cards.case') %></h3></div>
+      <div class="dc-stage">
+        <%- include('partials/discord-embed', { embed: embeds.incident }) %>
+      </div>
+    </section>
+
+    <section class="pb-card">
+      <div class="fx-head"><h3><%- t('cards.announce') %></h3></div>
+      <div class="dc-stage">
+        <%- include('partials/discord-embed', { embed: embeds.announce }) %>
+      </div>
+    </section>
+
+    <section class="pb-card">
+      <div class="fx-head"><h3><%- t('cards.welcome') %></h3></div>
+      <div class="dc-stage">
+        <%- include('partials/discord-embed', { embed: embeds.welcome }) %>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<%- include('partials/foot') %>

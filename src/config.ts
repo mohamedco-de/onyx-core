@@ -60,8 +60,8 @@ const config: AppConfig = {
     name: 'Onyx Core',
     tagline: 'Server protection, engineered.',
     copyright: '© 2026 Mohamed — Onyx Core',
-    color: 0x3b82f6,
-    colorSoft: 0x60a5fa,
+    color: 0x2563eb,
+    colorSoft: 0x3b82f6,
     colorDanger: 0xef4444,
   },
 

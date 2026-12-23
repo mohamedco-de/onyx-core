@@ -12,7 +12,7 @@
         <span class="sp"></span>
         <span class="fx-mod-state"><%- t('cmd.count', [counts.commands, counts.subcommands]) %></span>
       </div>
-      <p class="fx-sub" style="margin:0 0 4px"><%- t('cmd.intro') %></p>
+      <p class="fx-sub fx-sub-wide" style="margin:0"><%- t('cmd.intro') %></p>
     </section>
 
     <% groups.forEach(function (group) { %>
@@ -27,7 +27,6 @@
             <article class="fx-cmd">
               <div class="fx-cmd-top">
                 <code class="fx-cmd-name">/<%= row.name %></code>
-                <span class="fx-chip"><%- t('cmd.ready') %></span>
                 <span class="sp"></span>
                 <span class="fx-cmd-perm"><%- t('cmd.perm') %>: <%= row.permission %></span>
               </div>

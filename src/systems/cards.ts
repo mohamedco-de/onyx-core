@@ -14,6 +14,18 @@ import type { Lang } from '../i18n';
 import { st } from './lang';
 
 export const BLUE = config.brand.color;
+
+/** Footer every card carries: the name a member knows, then where it lives. */
+export function brandFooter(): string {
+  const host = (() => {
+    try {
+      return new URL(config.baseUrl).host;
+    } catch {
+      return config.baseUrl;
+    }
+  })();
+  return `${config.brand.name} · ${host}`;
+}
 export const BLUE_SOFT = config.brand.colorSoft;
 export const GREEN = 0x34d399;
 export const RED = 0xef4444;
@@ -32,10 +44,11 @@ export function panelEmbed(input: {
 }): EmbedBuilder {
   const embed = new EmbedBuilder()
     .setColor(input.color ?? BLUE)
-    .setAuthor({ name: config.brand.name })
+    .setAuthor({ name: config.brand.name, iconURL: `${config.baseUrl}/static/img/mark-96.png` })
     .setTitle(input.title)
     .setDescription(input.description.slice(0, 4000))
-    .setFooter({ text: input.footer ?? config.brand.copyright });
+    .setFooter({ text: input.footer ?? brandFooter() })
+    .setTimestamp();
   if (input.fields?.length) embed.addFields(input.fields.slice(0, 25));
   if (input.thumbnail) embed.setThumbnail(input.thumbnail);
   if (input.image) embed.setImage(input.image);

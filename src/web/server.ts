@@ -16,10 +16,12 @@ import { inviteUrl } from '../core/invite';
 import { renderBanner, fallbackBanner, safeHost } from './banner';
 import { FileStore } from './session-store';
 import * as auth from './auth';
-import { MODULE_META, moduleList, moduleMeta, postureKey, protectionScore } from '../core/insights';
+import { MODULE_KEYS, MODULE_META, moduleList, moduleMeta, postureKey, protectionScore } from '../core/insights';
 import { GUILD_TABS, MODULE_TABS } from './config-schema';
 import { SCENARIOS, runScenario } from '../core/protection/scenarios';
 import { groupedCommands } from '../systems/registry';
+import { panelEmbed } from '../systems/cards';
+import { caseEmbed } from '../core/ui/embeds';
 import { deployNativeRules, rulesFor } from '../core/protection/native-automod';
 import { scoped } from '../logger';
 import type { GuildConfig, GuildStats, ModuleKey, SessionUser } from '../types';
@@ -335,6 +337,8 @@ export function createServer(deps: ServerDeps): express.Express {
     next();
   };
 
+  const modulesArmed = (guild: GuildConfig): number => MODULE_KEYS.filter((key) => guild.modules[key]?.enabled).length;
+
   const guildView = (guildId: string, lang?: Lang): GuildView => {
     const cfg = store.getGuild(guildId) as GuildConfig;
     const stats = store.stats(guildId, 24 * 60 * 60 * 1000);
@@ -485,6 +489,46 @@ export function createServer(deps: ServerDeps): express.Express {
     });
   });
 
+  app.get('/app/:guildId/cards', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const lang = normalizeLang(req.session.lang ?? config.defaultLang);
+    const { cfg, stats } = guildView(req.params.guildId as string, lang);
+    const latest = store.listCases({ guildId: cfg.id, limit: 1 }).rows[0];
+    const t = res.locals.t as (key: string, vars?: Array<string | number>) => string;
+    const embeds = {
+      panel: panelEmbed({
+        lang,
+        title: cfg.name,
+        description: t('cards.panel-body'),
+        fields: [
+          { name: t('cards.field-status'), value: t('cards.value-status'), inline: true },
+          { name: t('cards.field-cases'), value: String(stats.open), inline: true },
+          { name: t('cards.field-modules'), value: String(modulesArmed(cfg)), inline: true },
+        ],
+        footer: `${cfg.name} · ${t('cards.panel-foot')}`,
+      }).toJSON(),
+      incident: latest
+        ? caseEmbed(latest, { guildName: cfg.name, lang }).toJSON()
+        : panelEmbed({ lang, title: t('cards.case'), description: t('cards.no-case') }).toJSON(),
+      announce: panelEmbed({
+        lang,
+        title: t('cards.announce-title'),
+        description: t('cards.announce-body'),
+        footer: cfg.name,
+        color: config.brand.color,
+      }).toJSON(),
+      welcome: panelEmbed({
+        lang,
+        title: t('cards.welcome-title', [cfg.name]),
+        description: t('cards.welcome-body'),
+        fields: [
+          { name: t('cards.field-members'), value: String(cfg.memberCount), inline: true },
+          { name: t('cards.field-owner'), value: cfg.ownerId ? `<@${cfg.ownerId}>` : '—', inline: true },
+        ],
+      }).toJSON(),
+    };
+    res.render('cards', { title: res.locals.t('cards.title'), active: 'cards', cfg, stats, embeds });
+  });
+
   app.get('/app/:guildId/commands', requireAuth, loadGuild, (req: GuildRequest, res) => {
     const lang = normalizeLang(req.session.lang ?? config.defaultLang);
     const { cfg, stats } = guildView(req.params.guildId as string, lang);
@@ -513,7 +557,7 @@ export function createServer(deps: ServerDeps): express.Express {
       cfg,
       key,
       tabs,
-      locale: cfg.locale,
+      locale: normalizeLang(req.session.lang ?? config.defaultLang),
       MODULE_LABEL: MODULE_META[key].label,
     });
   });
@@ -553,7 +597,7 @@ export function createServer(deps: ServerDeps): express.Express {
 
   app.get('/app/:guildId/settings', requireAuth, loadGuild, (req: GuildRequest, res) => {
     const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
-    res.render('settings', { title: 'Settings', active: 'settings', stats, cfg, tabs: GUILD_TABS, locale: cfg.locale });
+    res.render('settings', { title: 'Settings', active: 'settings', stats, cfg, tabs: GUILD_TABS, locale: normalizeLang(req.session.lang ?? config.defaultLang) });
   });
 
   /* ------------------------------------------------------- design previews */

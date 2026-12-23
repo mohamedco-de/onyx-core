@@ -62,7 +62,7 @@ export function caseEmbed(
   const detail = record.detailKey ? t(record.detailKey, record.detailVars) : record.detail;
   const embed = new EmbedBuilder()
     .setColor(accentFor(record.severity))
-    .setAuthor({ name: t('bot.author.case', [record.module]) })
+    .setAuthor({ name: t('bot.author.case', [record.module]), iconURL: `${config.baseUrl}/static/img/mark-96.png` })
     .setTitle(title)
     .setDescription(detail || '')
     .addFields(

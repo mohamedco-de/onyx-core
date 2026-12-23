@@ -1,0 +1,188 @@
+/* Onyx identity across the dashboard. Geometry stays where it is (spacing,
+   widths, row heights are already settled); this file only repaints the
+   surfaces and adds the calm entrance, so every page reads as one product. */
+
+body:has(> .shell) {
+  background:
+    radial-gradient(900px 460px at 10% -10%, rgba(37, 99, 235, 0.16), transparent 62%),
+    radial-gradient(700px 400px at 96% 2%, rgba(29, 78, 216, 0.09), transparent 58%),
+    linear-gradient(180deg, #071223 0%, #060e1c 46%, #04080f 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* ------------------------------------------------------------------ cards */
+
+.pb-card {
+  position: relative;
+  background: linear-gradient(180deg, rgba(19, 32, 54, 0.94) 0%, rgba(11, 20, 34, 0.96) 100%) !important;
+  border: 1px solid rgba(56, 84, 130, 0.34);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    0 22px 44px -30px rgba(0, 0, 0, 0.9);
+  animation: fx-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pb-card::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(96, 145, 235, 0.5), transparent);
+  opacity: 0.65;
+  pointer-events: none;
+  border-radius: 14px 14px 0 0;
+}
+
+.pb-card.flat { border-radius: 12px; }
+
+.pb-body > .pb-card:nth-child(2) { animation-delay: 50ms; }
+.pb-body > .pb-card:nth-child(3) { animation-delay: 100ms; }
+.pb-body > .pb-card:nth-child(4) { animation-delay: 150ms; }
+.pb-body > .pb-card:nth-child(5) { animation-delay: 200ms; }
+.pb-body > .pb-card:nth-child(6) { animation-delay: 250ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-card { animation: none; }
+}
+
+/* headings */
+.pb-card h2.pb-h {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: #dfe8f6;
+  margin: 0 0 16px;
+}
+
+.pb-card h3.pb-h3 { font-size: 20px; font-weight: 600; letter-spacing: -0.2px; }
+.pb-muted, .pb-card p.pb-muted { color: #9db0cc; font-size: 15px; }
+
+/* ----------------------------------------------------------------- tables */
+
+.pb-table { font-size: 14px; }
+
+.pb-table th {
+  background: transparent;
+  color: #7086a8;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  padding: 0 16px 10px;
+  border-bottom: 1px solid rgba(56, 84, 130, 0.3);
+}
+
+.pb-table td {
+  color: #cfd9ea;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(56, 84, 130, 0.16);
+}
+
+.pb-table tr + tr td { border-top: 0; }
+.pb-table tr:last-child td { border-bottom: 0; }
+
+.pb-empty { color: #8fa3c0; font-size: 14px; }
+
+/* ---------------------------------------------------------------- controls */
+
+.pb-btn {
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  background: rgba(12, 22, 38, 0.9);
+  border: 1px solid rgba(76, 108, 160, 0.45);
+  color: #dbe6f6;
+  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+
+.pb-btn:hover { border-color: rgba(59, 130, 246, 0.7); background: rgba(18, 32, 54, 0.95); }
+.pb-btn:active { transform: translateY(1px); }
+
+.pb-btn.primary {
+  background: linear-gradient(180deg, #2f74f0, #2563eb);
+  border-color: #3b82f6;
+  box-shadow: 0 10px 24px -14px rgba(37, 99, 235, 0.9);
+}
+
+.pb-btn.primary:hover { background: linear-gradient(180deg, #3b82f6, #2f74f0); }
+.pb-btn.outline { background: rgba(12, 22, 38, 0.7); border-color: rgba(76, 108, 160, 0.45); }
+.pb-btn.sm { font-size: 11px; letter-spacing: 0.9px; }
+
+.pb-input, .pb-select, .pb-textarea, .pb-field-input {
+  background: #060b16;
+  border: 1px solid #1d2a42;
+  border-radius: 6px;
+  color: #e5e9f2;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.pb-input:focus, .pb-select:focus, .pb-textarea:focus, .pb-field-input:focus {
+  outline: none;
+  border-color: rgba(59, 130, 246, 0.75);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+.pb-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: #7e8fae;
+}
+
+.pb-hint { color: #8fa3c0; }
+
+.pb-tabs { gap: 6px; }
+
+.pb-tabs a, .pb-tabs button {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #b6c3d9;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.pb-tabs a:not(.on):hover { background: rgba(59, 130, 246, 0.1); color: #e8f0ff; }
+
+.pb-tabs .on {
+  background: rgba(37, 99, 235, 0.16);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.45);
+}
+
+.pb-crumb h1 { font-size: 24px; letter-spacing: -0.3px; }
+.pb-crumb a { color: #7fa8f0; font-size: 24px; }
+.pb-crumb .sep { color: #4e5f7d; font-size: 24px; }
+
+/* rows inside cards */
+.pb-row { border-top: 1px solid rgba(56, 84, 130, 0.16); }
+.pb-row:first-child { border-top: 0; }
+
+/* module tiles on the modules page */
+.pb-mod {
+  background: linear-gradient(180deg, rgba(17, 29, 49, 0.9), rgba(10, 18, 31, 0.94));
+  border: 1px solid rgba(56, 84, 130, 0.28);
+  border-radius: 12px;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.pb-mod:hover { border-color: rgba(59, 130, 246, 0.55); transform: translateY(-2px); }
+
+/* the sidebar keeps its own surface, but gets the same blue cast */
+.pb-side {
+  background: linear-gradient(180deg, rgba(9, 16, 29, 0.96), rgba(6, 12, 22, 0.98)) !important;
+  border-inline-end: 1px solid rgba(56, 84, 130, 0.26);
+}
+
+.pb-item.on {
+  background: rgba(37, 99, 235, 0.16) !important;
+  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.32);
+  border-radius: 6px;
+}
+
+.pb-sub.on { color: #fff; }
+.pb-sub.on::before { content: ''; }
