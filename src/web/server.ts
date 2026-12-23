@@ -1092,7 +1092,11 @@ export function createServer(deps: ServerDeps): express.Express {
   app.get('/app/:guildId/welcome-card/preview.png', requireAuth, loadGuild, async (req: GuildRequest, res) => {
     const settings = systems.getGuild(req.params.guildId as string).welcome;
     const guild = bot?.client.guilds.cache.get(req.params.guildId as string);
-    const viewer = req.session.user ? guild?.members.cache.get(req.session.user.id) : null;
+    const uid = req.session.user?.id;
+    let viewer = uid ? guild?.members.cache.get(uid) ?? null : null;
+    if (!viewer && guild && uid) {
+      try { viewer = await guild.members.fetch(uid); } catch { viewer = null; }
+    }
     const member = viewer ?? guild?.members.me ?? previewMember(guild, req.session.user?.username ?? 'member');
     const png = await renderWelcome(member as never, settings);
     res.setHeader('Content-Type', 'image/png');
