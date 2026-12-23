@@ -1,23 +1,35 @@
-import { ChannelType, type Client, type Guild } from 'discord.js';
+import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildBasedChannel } from 'discord.js';
 import type { SystemsStore } from '../db/systems';
 import type { CounterSlot } from './types';
 import { scoped } from '../logger';
 
-/* Live counters: voice channels whose names carry a number that keeps itself
-   current (members, online, humans, bots). Discord allows a channel rename only
-   twice every ten minutes, so each channel is renamed at most once every six
-   minutes and only when the number actually changed. */
+/* Live counters: locked voice channels whose names carry a number that keeps
+   itself current (members, online, humans, bots) plus one that carries the
+   server's permanent invite. Discord allows a channel rename only twice every
+   ten minutes, so each channel is renamed at most once every six minutes and
+   only when the number actually changed. */
 
 const log = scoped('counters');
+
+type SlotKey = 'members' | 'online' | 'humans' | 'bots' | 'invite';
+const SLOTS: SlotKey[] = ['members', 'online', 'humans', 'bots', 'invite'];
 
 /** per channel: last rename time and last written name */
 const lastWrite = new Map<string, { at: number; name: string }>();
 const MIN_GAP_MS = 6 * 60 * 1000;
 
-function fill(template: string, count: number): string {
-  const text = (template?.trim() ? template : 'Count: {count}').replace(/\{count\}/g, String(count)).trim();
+/** `💗┃All Members: 24` — emoji, the bar, then the text. */
+function decorate(emoji: string | undefined, text: string): string {
+  const label = String(text ?? '').trim();
+  const mark = String(emoji ?? '').trim();
+  const name = mark ? `${mark}┃${label}` : label;
   // Discord caps a channel name at 100 characters
-  return text.slice(0, 100);
+  return name.slice(0, 100);
+}
+
+function textFor(slot: CounterSlot, count: number): string {
+  const template = slot?.template?.trim() ? slot.template : 'Count: {count}';
+  return template.replace(/\{count\}/g, String(count)).trim();
 }
 
 function counts(guild: Guild): { members: number; online: number; humans: number; bots: number } {
@@ -32,11 +44,22 @@ function counts(guild: Guild): { members: number; online: number; humans: number
   return { members, online, humans: Math.max(0, members - bots), bots };
 }
 
-async function applySlot(guild: Guild, slot: CounterSlot, count: number, force: boolean): Promise<boolean> {
+async function lockChannel(channel: GuildBasedChannel): Promise<void> {
+  const guild = channel.guild;
+  const manageable = channel as unknown as { permissionOverwrites?: { edit: (role: unknown, overwrites: Record<string, boolean>, options?: Record<string, unknown>) => Promise<unknown> } };
+  if (!manageable.permissionOverwrites) return;
+  try {
+    await manageable.permissionOverwrites.edit(guild.roles.everyone, { Connect: false, ViewChannel: true }, { reason: 'Onyx Core counter: locked' });
+  } catch (error) {
+    log.warn(`lock failed for ${channel.id}: ${String((error as Error)?.message ?? error)}`);
+  }
+}
+
+async function applyChannel(guild: Guild, slot: CounterSlot, text: string, force: boolean): Promise<boolean> {
   if (!slot?.channelId) return false;
   const channel = guild.channels.cache.get(slot.channelId);
   if (!channel) return false;
-  const wanted = fill(slot.template, count);
+  const wanted = decorate(slot.emoji, text);
   if (channel.name === wanted) return false;
   const previous = lastWrite.get(channel.id);
   const now = Date.now();
@@ -52,61 +75,104 @@ async function applySlot(guild: Guild, slot: CounterSlot, count: number, force: 
   }
 }
 
-/** Creates the voice channel for a counter that has a template but no channel. */
-async function ensureSlot(
-  guild: Guild,
-  systems: SystemsStore,
-  key: 'members' | 'online' | 'humans' | 'bots',
-  count: number,
-): Promise<void> {
-  const cfg = systems.getGuild(guild.id).counters;
-  const slot = cfg[key];
-  if (!slot || slot.channelId || !slot.template?.trim()) return;
-  // drop new counters beside an existing voice channel when there is one
+/** Creates the locked voice channel for a counter that has a template but no channel. */
+async function ensureChannel(guild: Guild, systems: SystemsStore, key: SlotKey, name: string): Promise<string | null> {
+  const slot = systems.getGuild(guild.id).counters[key];
+  if (!slot || slot.channelId) return slot?.channelId ?? null;
   const sibling = guild.channels.cache.find((channel) => channel.type === ChannelType.GuildVoice);
-  const parent = sibling?.parent ?? guild.channels.cache.find((channel) => channel.type === ChannelType.GuildCategory);
+  const parent = sibling?.parent ?? guild.channels.cache.find((channel) => channel.type === ChannelType.GuildCategory) ?? null;
   try {
     const created = await guild.channels.create({
-      name: fill(slot.template, count),
+      name,
       type: ChannelType.GuildVoice,
-      parent: parent?.id,
+      ...(parent ? { parent: parent.id } : {}),
+      permissionOverwrites: [{ id: guild.roles.everyone.id, type: 0, deny: PermissionFlagsBits.Connect, allow: PermissionFlagsBits.ViewChannel }],
       reason: 'Onyx Core counter',
     });
     systems.patchGuild(guild.id, { counters: { [key]: { channelId: created.id } } } as never);
     log.info(`counter channel created for ${key}: ${created.id}`);
+    return created.id;
   } catch (error) {
     log.warn(`counter channel for ${key} could not be created: ${String((error as Error)?.message ?? error)}`);
+    return null;
+  }
+}
+
+/** A permanent invite for the server, created once and kept in the config. */
+async function ensureInvite(guild: Guild, systems: SystemsStore): Promise<string | null> {
+  const cfg = systems.getGuild(guild.id).counters;
+  if (cfg.inviteCode) return cfg.inviteCode;
+  const target =
+    (cfg.inviteChannelId ? guild.channels.cache.get(cfg.inviteChannelId) : null) ??
+    guild.channels.cache.find(
+      (channel) =>
+        (channel.type === ChannelType.GuildText || channel.type === ChannelType.GuildAnnouncement) &&
+        channel.permissionsFor(guild.members.me!)?.has(PermissionFlagsBits.CreateInstantInvite),
+    );
+  if (!target || !('createInvite' in target)) return null;
+  try {
+    const invite = await (target as unknown as { createInvite: (o: Record<string, unknown>) => Promise<{ code: string }> }).createInvite({
+      maxAge: 0,
+      maxUses: 0,
+      unique: true,
+      reason: 'Onyx Core: permanent invite for the counter channel',
+    });
+    systems.patchGuild(guild.id, { counters: { inviteCode: invite.code } } as never);
+    log.info(`permanent invite created: ${invite.code}`);
+    return invite.code;
+  } catch (error) {
+    log.warn(`invite could not be created: ${String((error as Error)?.message ?? error)}`);
+    return null;
   }
 }
 
 /** Refreshes every configured counter of one guild. */
-export async function updateGuildCounters(
-  client: Client,
-  systems: SystemsStore,
-  guildId: string,
-  force = false,
-): Promise<number> {
-  const cfg = systems.getGuild(guildId).counters;
-  if (!cfg.enabled) return 0;
+export async function updateGuildCounters(client: Client, systems: SystemsStore, guildId: string, force = false): Promise<number> {
   const guild = client.guilds.cache.get(guildId);
   if (!guild) return 0;
-  // presence data only exists for cached members; ask for it once
+  const cfg = systems.getGuild(guildId).counters;
+  if (!cfg.enabled) return 0;
   if (guild.members.cache.size < guild.memberCount) {
     await guild.members.fetch().catch(() => undefined);
   }
   const value = counts(guild);
+  const texts: Record<SlotKey, string> = {
+    members: textFor(cfg.members, value.members),
+    online: textFor(cfg.online, value.online),
+    humans: textFor(cfg.humans, value.humans),
+    bots: textFor(cfg.bots, value.bots),
+    invite: '',
+  };
+
   if (force) {
-    await ensureSlot(guild, systems, 'members', value.members);
-    await ensureSlot(guild, systems, 'online', value.online);
-    await ensureSlot(guild, systems, 'humans', value.humans);
-    await ensureSlot(guild, systems, 'bots', value.bots);
+    for (const key of SLOTS) {
+      if (key === 'invite') continue;
+      const slot = systems.getGuild(guildId).counters[key];
+      await ensureChannel(guild, systems, key, decorate(slot.emoji, texts[key]));
+    }
   }
+
+  // the invite channel needs a live code before it can be named
+  const live0 = systems.getGuild(guildId).counters;
+  if (live0.invite?.channelId || force) {
+    const code = await ensureInvite(guild, systems);
+    if (code) {
+      texts.invite = `discord.gg/${code}`;
+      if (force) await ensureChannel(guild, systems, 'invite', decorate(live0.invite.emoji, texts.invite));
+    }
+  }
+
   const live = systems.getGuild(guildId).counters;
   let changed = 0;
-  if (await applySlot(guild, live.members, value.members, force)) changed += 1;
-  if (await applySlot(guild, live.online, value.online, force)) changed += 1;
-  if (await applySlot(guild, live.humans, value.humans, force)) changed += 1;
-  if (await applySlot(guild, live.bots, value.bots, force)) changed += 1;
+  for (const key of SLOTS) {
+    const text = key === 'invite' ? texts.invite : texts[key];
+    if (!text) continue;
+    const slot = live[key];
+    if (!slot?.channelId) continue;
+    if (await applyChannel(guild, slot, text, force)) changed += 1;
+    const channel = guild.channels.cache.get(slot.channelId);
+    if (force && channel) await lockChannel(channel);
+  }
   return changed;
 }
 

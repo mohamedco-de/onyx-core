@@ -1338,5 +1338,8 @@
   "counters.how": "How it works",
   "counters.how-body": "Pick a voice channel for each counter and write the template with {count}. The bot renames the channel when the number changes, at most once every six minutes (Discord allows two renames per ten minutes).",
   "bot.case.restore-channel": "Restored a deleted channel",
-  "bot.case.restore-role": "Restored a deleted role"
+  "bot.case.restore-role": "Restored a deleted role",
+  "counters.invite": "Server link",
+  "counters.invite-hint": "A locked voice channel named with the server permanent invite.",
+  "counters.emoji": "Emoji before the bar"
 }

@@ -22,13 +22,14 @@
       </div>
     </div>
 
-    <% [['members', 'counters.members', 'counters.members-hint'], ['online', 'counters.online', 'counters.online-hint'], ['humans', 'counters.humans', 'counters.humans-hint'], ['bots', 'counters.bots', 'counters.bots-hint']].forEach(function (row) { const slot = ct[row[0]] || {}; %>
+    <% [['members', 'counters.members', 'counters.members-hint'], ['online', 'counters.online', 'counters.online-hint'], ['humans', 'counters.humans', 'counters.humans-hint'], ['bots', 'counters.bots', 'counters.bots-hint'], ['invite', 'counters.invite', 'counters.invite-hint']].forEach(function (row) { const slot = ct[row[0]] || {}; %>
       <div class="pb-row">
         <div class="pb-row-main">
           <div class="pb-label"><%- t(row[1]) %></div>
           <div class="pb-hint"><%- t(row[2]) %></div>
         </div>
         <div class="pb-row-ctl" style="flex-wrap:wrap;justify-content:flex-end;gap:8px">
+          <input class="pb-input" data-skey="<%= row[0] %>.emoji" data-type="string" value="<%= slot.emoji || '' %>" placeholder="✨" maxlength="8" style="width:64px;text-align:center" title="<%- t('counters.emoji') %>">
           <select class="pb-select" data-skey="<%= row[0] %>.channelId" data-type="null-empty" style="min-width:180px">
             <option value="">—</option>
             <% channels.filter(function (c) { return c.type === 2 || c.type === 13; }).forEach(function (c) { %>

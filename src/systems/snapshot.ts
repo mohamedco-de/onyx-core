@@ -224,11 +224,9 @@ export function findRole(snap: GuildSnap | null, id: string | null | undefined):
 const LOOP_MS = 10 * 60 * 1000;
 
 /** Keeps one fresh snapshot per guild; runs at boot and then every ten minutes. */
-export function startSnapshots(client: Client, store: Store): NodeJS.Timeout {
+export function startSnapshots(client: Client, _store: Store): NodeJS.Timeout {
   const run = async (): Promise<void> => {
     for (const guild of client.guilds.cache.values()) {
-      const cfg = store.getGuild(guild.id) as unknown as { modules?: { antinuke?: { enabled?: boolean } } } | null;
-      if (!cfg?.modules?.antinuke?.enabled) continue;
       try {
         await takeSnapshot(guild);
       } catch (error) {

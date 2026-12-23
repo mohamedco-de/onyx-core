@@ -334,6 +334,8 @@ export interface CounterSlot {
   channelId: string | null;
   /** name template; {count} is replaced with the number */
   template: string;
+  /** short emoji shown before the bar: `💗┃All Members: 24` */
+  emoji: string;
 }
 
 export interface CounterConfig {
@@ -346,6 +348,12 @@ export interface CounterConfig {
   humans: CounterSlot;
   /** bot accounts only */
   bots: CounterSlot;
+  /** the server's permanent invite, shown as a locked voice channel */
+  invite: CounterSlot;
+  /** invite code kept between restarts */
+  inviteCode: string | null;
+  /** text channel the permanent invite is created on */
+  inviteChannelId: string | null;
 }
 
 export interface SystemsConfig {

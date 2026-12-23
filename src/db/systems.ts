@@ -47,10 +47,13 @@ export function defaultSystems(): SystemsConfig {
   return {
     counters: {
       enabled: false,
-      members: { channelId: null, template: 'الأعضاء: {count}' },
-      online: { channelId: null, template: 'الأونلاين: {count}' },
-      humans: { channelId: null, template: 'الأعضاء الحقيقيين: {count}' },
-      bots: { channelId: null, template: 'البوتات: {count}' },
+      members: { channelId: null, template: 'الأعضاء: {count}', emoji: '💗' },
+      online: { channelId: null, template: 'الأونلاين: {count}', emoji: '🟢' },
+      humans: { channelId: null, template: 'الأعضاء الحقيقيين: {count}', emoji: '👥' },
+      bots: { channelId: null, template: 'البوتات: {count}', emoji: '🤖' },
+      invite: { channelId: null, template: 'رابط السيرفر', emoji: '✨' },
+      inviteCode: null,
+      inviteChannelId: null,
     },
     activation: {
       enabled: false,
@@ -235,10 +238,13 @@ export class SystemsStore {
       }
       // a blank counter template would name the channel with a bare number, so
       // an empty one always falls back to the shipped default
-      const counters = existing.counters as unknown as Record<string, { channelId: string | null; template: string }>;
-      for (const key of ['members', 'online', 'humans', 'bots'] as const) {
+      const counters = existing.counters as unknown as Record<string, { channelId: string | null; template: string; emoji: string }>;
+      for (const key of ['members', 'online', 'humans', 'bots', 'invite'] as const) {
         if (counters[key] && !String(counters[key].template ?? '').trim()) {
           counters[key].template = defaults.counters[key].template;
+        }
+        if (counters[key] && !String(counters[key].emoji ?? '').trim()) {
+          counters[key].emoji = defaults.counters[key].emoji;
         }
       }
       return existing;
