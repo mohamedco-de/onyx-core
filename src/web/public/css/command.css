@@ -1,8 +1,8 @@
-/* Onyx Core — Command deck identity (first screen). Graphite + ember. */
+/* Onyx Core — Command deck identity (first screen). Graphite + blue. */
 :root{
   --ink:#07080b; --ink2:#0a0c10; --panel:#0d0f14; --panel2:#11141a; --panel3:#151920;
   --line:#1b1f27; --line2:#262c37; --text:#e9ecf2; --dim:#8b94a4; --dim2:#5f6877;
-  --ember:#f0a54a; --ember2:#ff6a3d; --mint:#5be0a8; --bad:#ff5c5c; --warn:#f5c451;
+  --ember:#60a5fa; --ember2:#3b82f6; --mint:#5be0a8; --bad:#ff5c5c; --warn:#f5c451;
   --r:16px; --pad:22px;
   --font:"Inter","IBM Plex Sans Arabic",system-ui,sans-serif;
 }
@@ -17,8 +17,8 @@ body.oc a{color:inherit;text-decoration:none}
 /* ---------- atmosphere ---------- */
 .oc-aurora{position:fixed;inset:-20% -10% auto -10%;height:70vh;z-index:0;pointer-events:none;filter:blur(70px);opacity:.55}
 .oc-aurora span{position:absolute;border-radius:50%;display:block;mix-blend-mode:screen;animation:drift 26s ease-in-out infinite}
-.oc-aurora span:nth-child(1){width:46vw;height:46vw;left:6%;top:-6%;background:radial-gradient(circle,rgba(240,165,74,.30),transparent 62%)}
-.oc-aurora span:nth-child(2){width:40vw;height:40vw;right:4%;top:2%;background:radial-gradient(circle,rgba(255,106,61,.20),transparent 64%);animation-delay:-9s}
+.oc-aurora span:nth-child(1){width:46vw;height:46vw;left:6%;top:-6%;background:radial-gradient(circle,rgba(96,165,250,.30),transparent 62%)}
+.oc-aurora span:nth-child(2){width:40vw;height:40vw;right:4%;top:2%;background:radial-gradient(circle,rgba(37,99,235,.20),transparent 64%);animation-delay:-9s}
 .oc-aurora span:nth-child(3){width:52vw;height:52vw;left:34%;top:-16%;background:radial-gradient(circle,rgba(91,224,168,.10),transparent 66%);animation-delay:-16s}
 @keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(3%,4%,0) scale(1.12)}}
 .oc-grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;
@@ -33,16 +33,16 @@ body.oc a{color:inherit;text-decoration:none}
 .oc-mark{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;margin-bottom:14px;
   background:linear-gradient(145deg,#1a1d24,#0c0e12);border:1px solid var(--line2);position:relative;overflow:hidden}
 .oc-mark::after{content:"";position:absolute;inset:-40% -40% auto auto;width:80%;height:80%;border-radius:50%;
-  background:radial-gradient(circle,rgba(240,165,74,.5),transparent 70%)}
+  background:radial-gradient(circle,rgba(96,165,250,.5),transparent 70%)}
 .oc-mark img{width:24px;height:24px;position:relative;z-index:1}
 .oc-nav{display:flex;flex-direction:column;gap:4px;width:100%;align-items:center}
 .oc-nav a{position:relative;width:46px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--dim);
   transition:color .18s ease,background .18s ease,transform .18s ease}
 .oc-nav a svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .oc-nav a:hover{color:var(--text);background:rgba(255,255,255,.045);transform:translateY(-1px)}
-.oc-nav a.on{color:var(--ember);background:linear-gradient(180deg,rgba(240,165,74,.14),rgba(240,165,74,.04))}
+.oc-nav a.on{color:var(--ember);background:linear-gradient(180deg,rgba(96,165,250,.14),rgba(96,165,250,.04))}
 .oc-nav a.on::before{content:"";position:absolute;inset-inline-start:-16px;top:11px;bottom:11px;width:2px;border-radius:2px;
-  background:linear-gradient(180deg,var(--ember),var(--ember2));box-shadow:0 0 14px rgba(240,165,74,.7)}
+  background:linear-gradient(180deg,#2563eb,#3b82f6);box-shadow:0 0 14px rgba(37,99,235,.55)}
 .oc-nav a span{position:absolute;inset-inline-start:56px;white-space:nowrap;font-size:12px;padding:6px 10px;border-radius:8px;
   background:var(--panel3);border:1px solid var(--line2);opacity:0;transform:translateX(-6px);pointer-events:none;transition:.16s ease}
 [dir="rtl"] .oc-nav a span{inset-inline-start:auto;inset-inline-end:56px;transform:translateX(6px)}
@@ -72,7 +72,7 @@ body.oc a{color:inherit;text-decoration:none}
 .oc-main{padding:0;display:flex;flex-direction:column;gap:12px;max-width:none}
 .oc-hero{position:relative;display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center;
   padding:20px 22px 0;border-radius:16px;overflow:hidden;
-  background:radial-gradient(120% 160% at 88% 0%,rgba(240,165,74,.10),transparent 55%),linear-gradient(160deg,#0f1218,#0a0c10 60%);
+  background:radial-gradient(120% 160% at 88% 0%,rgba(96,165,250,.10),transparent 55%),linear-gradient(160deg,#0f1218,#0a0c10 60%);
   border:1px solid var(--line)}
 .oc-hero::after{content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;
   background:linear-gradient(120deg,transparent 40%,rgba(255,255,255,.035) 50%,transparent 60%);
@@ -80,14 +80,14 @@ body.oc a{color:inherit;text-decoration:none}
 @keyframes sheen{0%,70%{transform:translateX(-70%)}100%{transform:translateX(70%)}}
 .oc-radar{position:relative;width:190px;height:190px;flex:none;display:grid;place-items:center;margin-bottom:16px}
 .oc-radar::before{content:"";position:absolute;inset:6%;border-radius:50%;
-  background:radial-gradient(circle,rgba(240,165,74,.16),transparent 68%);filter:blur(16px)}
+  background:radial-gradient(circle,rgba(96,165,250,.16),transparent 68%);filter:blur(16px)}
 .oc-radar svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .oc-radar .ticks line{stroke:#242a34;stroke-width:1.4}
-.oc-radar .ticks line.lit{stroke:rgba(240,165,74,.85)}
+.oc-radar .ticks line.lit{stroke:rgba(96,165,250,.85)}
 .oc-radar .track{fill:none;stroke:#171b22;stroke-width:7}
 .oc-radar .arc{fill:none;stroke:url(#ocg);stroke-width:7;stroke-linecap:round;
   stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:sweep 1.7s cubic-bezier(.2,.8,.2,1) .15s forwards;
-  filter:drop-shadow(0 0 10px rgba(240,165,74,.45))}
+  filter:drop-shadow(0 0 10px rgba(96,165,250,.45))}
 @keyframes sweep{to{stroke-dashoffset:var(--off)}}
 .oc-radar-core{position:relative;text-align:center;z-index:2}
 .oc-radar-core b{display:block;font-size:42px;line-height:1;letter-spacing:-.04em;font-weight:700;
@@ -108,9 +108,9 @@ body.oc a{color:inherit;text-decoration:none}
 .oc-cta{display:flex;gap:10px;flex-wrap:wrap}
 .oc-btn{display:inline-flex;align-items:center;gap:9px;padding:11px 18px;border-radius:11px;font-size:13px;font-weight:600;
   border:1px solid transparent;cursor:pointer;font-family:inherit;transition:transform .16s ease,box-shadow .2s ease,background .2s ease}
-.oc-btn.primary{background:linear-gradient(135deg,var(--ember),var(--ember2));color:#150d05;
-  box-shadow:0 8px 26px -10px rgba(240,165,74,.75)}
-.oc-btn.primary:hover{transform:translateY(-1px);box-shadow:0 14px 32px -10px rgba(240,165,74,.85)}
+.oc-btn.primary{background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;
+  box-shadow:0 8px 26px -10px rgba(96,165,250,.75)}
+.oc-btn.primary:hover{transform:translateY(-1px);box-shadow:0 14px 32px -10px rgba(96,165,250,.85)}
 .oc-btn.line{border-color:var(--line2);color:var(--text);background:rgba(255,255,255,.02)}
 .oc-btn.line:hover{background:rgba(255,255,255,.05);transform:translateY(-1px)}
 /* ---------- instruments ---------- */
@@ -120,14 +120,14 @@ body.oc a{color:inherit;text-decoration:none}
   transition:border-color .2s ease,transform .2s ease}
 .oc-tile:hover{border-color:#333a46;transform:translateY(-2px)}
 .oc-tile::before{content:"";position:absolute;inset:0;opacity:0;transition:opacity .25s ease;pointer-events:none;
-  background:radial-gradient(220px circle at var(--mx,50%) var(--my,0%),rgba(240,165,74,.12),transparent 60%)}
+  background:radial-gradient(220px circle at var(--mx,50%) var(--my,0%),rgba(96,165,250,.12),transparent 60%)}
 .oc-tile:hover::before{opacity:1}
 .oc-tile .oc-lab{font-size:11.5px;color:var(--dim);display:flex;align-items:center;gap:7px}
 .oc-tile .oc-num{margin:7px 0 2px;font-size:23px;font-weight:700;letter-spacing:-.03em}
 .oc-tile .oc-sub{font-size:11px;color:var(--dim2)}
 .oc-spark{position:absolute;inset-inline-end:14px;top:16px;width:62px;height:28px;opacity:.8}
 .oc-spark path{fill:none;stroke:var(--ember);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.oc-spark path.area{fill:rgba(240,165,74,.13);stroke:none}
+.oc-spark path.area{fill:rgba(96,165,250,.13);stroke:none}
 /* ---------- matrix ---------- */
 .oc-panel{border:1px solid var(--line);border-radius:20px;background:linear-gradient(170deg,rgba(17,20,26,.9),rgba(11,13,17,.95));overflow:hidden}
 .oc-panel-head{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line)}
@@ -148,7 +148,7 @@ body.oc a{color:inherit;text-decoration:none}
 .oc-feed{display:flex;align-items:stretch;gap:0;border-radius:16px;border:1px solid var(--line);background:var(--panel);overflow:hidden}
 .oc-feed-lab{display:flex;align-items:center;gap:9px;padding:14px 18px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);
   border-inline-end:1px solid var(--line);white-space:nowrap}
-.oc-feed-lab .oc-pulse{background:var(--ember);box-shadow:0 0 0 0 rgba(240,165,74,.6)}
+.oc-feed-lab .oc-pulse{background:var(--ember);box-shadow:0 0 0 0 rgba(96,165,250,.6)}
 .oc-ticker{display:flex;gap:0;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
 .oc-ticker-in{display:flex;gap:0;animation:slide 42s linear infinite}
 .oc-feed:hover .oc-ticker-in{animation-play-state:paused}
