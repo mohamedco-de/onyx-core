@@ -26,6 +26,7 @@ import { handleMusic } from './music';
 import { handleAfk } from './afk';
 import { handleSummon } from './summon';
 import { buildExtraCommands, EXTRA_COMMANDS, handleExtraCommand, handleRolesSelect } from './extra';
+import { buildSurfaceCommands, SURFACE_COMMANDS, handleSurface } from './surface';
 
 const d = (lang: Lang, en: string, ar: string): string => (lang === 'ar' ? ar : en);
 
@@ -530,7 +531,7 @@ export function buildSystemCommands(lang: Lang): RESTPostAPIChatInputApplication
           .setRequired(true),
       ),
   ];
-  return [...commands.map((command) => command.toJSON()), ...buildExtraCommands(lang)];
+  return [...commands.map((command) => command.toJSON()), ...buildExtraCommands(lang), ...buildSurfaceCommands(lang)];
 }
 
 export const SYSTEM_COMMANDS = new Set([
@@ -603,6 +604,7 @@ export async function handleSystemCommand(
       return handleSummon(interaction, ctx);
     default:
       if (EXTRA_COMMANDS.has(interaction.commandName)) return handleExtraCommand(interaction, ctx);
+      if (SURFACE_COMMANDS.has(interaction.commandName)) return handleSurface(interaction, ctx);
       return;
   }
 }

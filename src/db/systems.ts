@@ -122,6 +122,10 @@ export function defaultSystems(): SystemsConfig {
       name: { x: 280, y: 190, size: 54, color: '#FFFFFF', align: 'left' },
       message: { x: 280, y: 258, size: 30, color: '#B6C3D9', align: 'left', text: 'عضو رقم {membercount} في {server}' },
       caption: 'أهلاً {user} في **{server}**',
+      goodbyeChannelId: null,
+      goodbyeMessage: 'الله معك {user}',
+      starboardChannelId: null,
+      starboardStars: 3,
     },
   };
 }

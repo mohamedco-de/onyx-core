@@ -68,6 +68,7 @@ export const DEFAULT_MODULES: GuildModules = {
   },
   antiraid: {
     enabled: true,
+    autoRoles: [],
     options: { ...DEFAULT_OPTIONS },
     joinRate: { count: 10, windowMs: 30000 },
     raidCooldownMs: 300000,

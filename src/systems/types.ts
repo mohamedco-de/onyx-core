@@ -267,6 +267,12 @@ export interface WelcomeConfig {
   message: WelcomeText & { text: string };
   /** the line the bot also says in the channel, variables allowed */
   caption: string;
+  /** leave message channel and text */
+  goodbyeChannelId: string | null;
+  goodbyeMessage: string;
+  /** starboard channel and how many stars a message needs */
+  starboardChannelId: string | null;
+  starboardStars: number;
 }
 
 export interface SystemsConfig {

@@ -56,6 +56,8 @@ export interface AntiNukeConfig {
 
 export interface AntiRaidConfig {
   enabled: boolean;
+  /** roles handed to every new member, in order */
+  autoRoles: string[];
   joinRate: Threshold;
   raidCooldownMs: number;
   minAccountAgeDays: number;
