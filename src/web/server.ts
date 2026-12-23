@@ -112,7 +112,30 @@ export function createServer(deps: ServerDeps): express.Express {
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
 
-  app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '7d', etag: true }));
+  app.use(
+    '/static',
+    express.static(path.join(__dirname, 'public'), {
+      maxAge: '7d',
+      etag: true,
+      setHeaders: (res, filePath) => {
+        // A URL carrying ?v=<build> may be cached for a week; a bare one must
+        // revalidate every time. Without this a phone keeps an old bundle for
+        // days and a shipped fix never reaches it.
+        const versioned = (res.req?.url ?? '').includes('v=');
+        if (!versioned && /\.(js|css)$/.test(filePath)) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    }),
+  );
+  // dashboard pages themselves are never cached: a stale HTML shell is the
+  // other half of the same problem
+  app.use((req, res, next) => {
+    if (req.method === 'GET' && !req.path.startsWith('/static')) {
+      res.setHeader('Cache-Control', 'no-store');
+    }
+    next();
+  });
   // link-preview banner, drawn for whichever host asked for it; no session needed
   app.get('/og/banner.png', (req, res) => {
     const host = safeHost(((req.get('x-forwarded-host') ?? '').split(',')[0] || req.get('host') || '').trim());

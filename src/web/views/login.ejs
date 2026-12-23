@@ -1,7 +1,7 @@
 <%
   const L = (ar, en) => (lang === 'ar' ? ar : en);
   const bodyClass = 'ld-body';
-  const pageCss = '/static/css/landing.css?v=2';
+  const pageCss = '/static/css/landing.css?v=3';
 
   const systems = [
     { i: 'shield', n: L('الحماية', 'Protection'),
@@ -194,6 +194,6 @@
 </main>
 
 <div class="toast" id="toast"></div>
-<script type="module" src="/static/js/onyx.js"></script>
+<script type="module" src="/static/js/onyx.js?v=<%= assetVersion %>"></script>
 </body>
 </html>

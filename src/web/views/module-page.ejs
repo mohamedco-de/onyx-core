@@ -20,8 +20,8 @@
     <% }); %>
   </div>
 
-  <% tabs.forEach(function (tab) { %>
-    <div class="pb-panel" data-pb-panel="<%= tab.id %>">
+  <% tabs.forEach(function (tab, i) { %>
+    <div class="pb-panel<%= i === 0 ? ' on' : '' %>" data-pb-panel="<%= tab.id %>">
       <div class="pb-card" data-module-card="<%= key %>">
         <h3 class="pb-h3"><%= L(tab.label) %></h3>
         <% tab.fields.forEach(function (f) { const raw = get(mod, f.path); %>
