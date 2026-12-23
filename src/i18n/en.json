@@ -1388,5 +1388,9 @@
   "health.last-beat-hint": "The last time the bot recorded itself alive (every minute).",
   "health.alerts": "Health alerts",
   "health.alerts-hint": "If the bot goes down or is removed from a server, the owner is told.",
-  "health.save": "Save"
+  "health.save": "Save",
+  "health.under-minute": "under a minute",
+  "health.d": "d",
+  "health.booted": "Last start",
+  "health.booted-hint": "When the bot last started (changes with every deploy)."
 }

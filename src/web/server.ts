@@ -5,6 +5,7 @@ import { seal, open, hint } from '../systems/secret';
 import { identify, listGuilds, runBroadcast } from '../systems/broadcast';
 import { securityHeaders, sameOriginGuard, rateLimit, pkcePair } from './security';
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
+import type { Client } from 'discord.js';
 import session from 'express-session';
 
 import config from '../config';
@@ -750,6 +751,19 @@ export function createServer(deps: ServerDeps): express.Express {
     );
   };
 
+  const livePing = async (client: Client | null): Promise<number | null> => {
+    if (!client) return null;
+    const ws = client.ws.ping;
+    if (typeof ws === 'number' && ws >= 0) return ws;
+    try {
+      const started = Date.now();
+      await client.rest.get('/gateway');
+      return Date.now() - started;
+    } catch {
+      return null;
+    }
+  };
+
   const memberList = (guildId: string) => {
     const guild = bot?.client.guilds.cache.get(guildId);
     if (!guild) return [];
@@ -1362,8 +1376,9 @@ export function createServer(deps: ServerDeps): express.Express {
       info: botInfo(),
       health: {
         online: Boolean(bot?.client.isReady()),
-        ping: bot?.client.ws.ping ?? null,
+        ping: await livePing(bot?.client ?? null),
         uptimeSec: Math.round(process.uptime()),
+        bootedAt: watch.data.bootedAt ?? null,
         lastBeat: watch.data.lastSeen,
         enabled: systems.getGuild(cfg.id).watchdog?.enabled !== false,
         guilds: bot?.client.guilds.cache.size ?? 0,

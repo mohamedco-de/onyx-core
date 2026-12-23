@@ -28,7 +28,7 @@
         <div class="pb-label"><%- t('health.uptime') %></div>
         <div class="pb-hint"><%- t('health.uptime-hint') %></div>
       </div>
-      <div class="pb-row-ctl"><span class="pb-label" style="margin:0"><%= health.uptimeSec >= 3600 ? Math.floor(health.uptimeSec / 3600) + ' ' + t('health.h') + ' ' : '' %><%= Math.floor((health.uptimeSec % 3600) / 60) %> <%- t('health.m') %></span></div>
+      <div class="pb-row-ctl"><span class="pb-label" style="margin:0"><% if (health.uptimeSec < 60) { %><%- t('health.under-minute') %><% } else { %><%= health.uptimeSec >= 86400 ? Math.floor(health.uptimeSec / 86400) + ' ' + t('health.d') + ' ' : '' %><%= health.uptimeSec >= 3600 ? Math.floor((health.uptimeSec % 86400) / 3600) + ' ' + t('health.h') + ' ' : '' %><%= Math.floor((health.uptimeSec % 3600) / 60) %> <%- t('health.m') %><% } %></span></div>
     </div>
     <div class="pb-row">
       <div class="pb-row-main">
@@ -36,6 +36,13 @@
         <div class="pb-hint"><%- t('health.last-beat-hint') %></div>
       </div>
       <div class="pb-row-ctl"><span class="pb-label" style="margin:0"><%= health.lastBeat ? health.lastBeat.replace('T', ' ').slice(0, 16) : '—' %></span></div>
+    </div>
+    <div class="pb-row">
+      <div class="pb-row-main">
+        <div class="pb-label"><%- t('health.booted') %></div>
+        <div class="pb-hint"><%- t('health.booted-hint') %></div>
+      </div>
+      <div class="pb-row-ctl"><span class="pb-label" style="margin:0"><%= health.bootedAt ? health.bootedAt.replace('T', ' ').slice(0, 16) : '—' %></span></div>
     </div>
     <div class="pb-row">
       <div class="pb-row-main">

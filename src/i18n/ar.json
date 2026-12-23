@@ -1388,5 +1388,9 @@
   "health.last-beat-hint": "آخر مرة البوت سجّل إنه حي (كل دقيقة).",
   "health.alerts": "تنبيهات صحة البوت",
   "health.alerts-hint": "لو البوت وقع أو اتشال من سيرفر، صاحب السيرفر يوصله تنبيه.",
-  "health.save": "احفظ"
+  "health.save": "احفظ",
+  "health.under-minute": "أقل من دقيقة",
+  "health.d": "يوم",
+  "health.booted": "آخر تشغيل",
+  "health.booted-hint": "وقت آخر مرة قام فيها البوت (بيتغير مع كل تحديث للسيرفر)."
 }

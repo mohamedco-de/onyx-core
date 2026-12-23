@@ -15,6 +15,7 @@ const log = scoped('watchdog');
 
 interface WatchFile {
   lastSeen: string | null;
+  bootedAt?: string | null;
   guilds: Record<string, { name: string; ownerId: string | null }>;
 }
 
@@ -22,13 +23,15 @@ const DOWN_GAP_MS = 10 * 60 * 1000;
 
 export class WatchStore {
   private readonly filePath: string;
-  data: WatchFile = { lastSeen: null, guilds: {} };
+  data: WatchFile = { lastSeen: null, bootedAt: null, guilds: {} };
 
   constructor(filePath = path.join(config.dataDir, 'watch.json')) {
     this.filePath = filePath;
     try {
       const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as WatchFile;
-      if (parsed && typeof parsed === 'object') this.data = { lastSeen: parsed.lastSeen ?? null, guilds: parsed.guilds ?? {} };
+      if (parsed && typeof parsed === 'object') {
+        this.data = { lastSeen: parsed.lastSeen ?? null, bootedAt: parsed.bootedAt ?? null, guilds: parsed.guilds ?? {} };
+      }
     } catch {
       /* first boot */
     }
@@ -122,6 +125,7 @@ export async function checkWatchdog(
 }
 
 export function startWatchdog(client: Client, store: Store, systems: SystemsStore): NodeJS.Timeout {
+  watch.data.bootedAt = new Date(Date.now() - process.uptime() * 1000).toISOString();
   void checkWatchdog(client, store, systems).catch(() => undefined);
   const timer = setInterval(() => watch.heartbeat(client), 60_000);
   timer.unref?.();
