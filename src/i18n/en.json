@@ -1392,5 +1392,9 @@
   "health.under-minute": "under a minute",
   "health.d": "d",
   "health.booted": "Last start",
-  "health.booted-hint": "When the bot last started (changes with every deploy)."
+  "health.booted-hint": "When the bot last started (changes with every deploy).",
+  "score.gap-log": "Pick a log channel for cases",
+  "score.gap-whitelist": "Add your trusted staff to the whitelist",
+  "score.gap-raid": "Raid mode is on — switch it off when it is over",
+  "score.gap-cases": "{0} critical case(s) still open"
 }

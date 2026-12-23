@@ -18,7 +18,7 @@ import { inviteUrl } from '../core/invite';
 import { renderBanner, fallbackBanner, safeHost } from './banner';
 import { FileStore } from './session-store';
 import * as auth from './auth';
-import { MODULE_KEYS, MODULE_META, moduleList, moduleMeta, postureKey, protectionScore } from '../core/insights';
+import { MODULE_KEYS, MODULE_META, moduleList, moduleMeta, postureKey, protectionScore, scoreGaps } from '../core/insights';
 import { GUILD_TABS, MODULE_TABS } from './config-schema';
 import { SCENARIOS, runScenario } from '../core/protection/scenarios';
 import { groupedCommands, totalCommands } from '../systems/registry';
@@ -555,6 +555,7 @@ export function createServer(deps: ServerDeps): express.Express {
       cases,
       total,
       info: counts,
+      gaps: scoreGaps(cfg, stats, normalizeLang(req.session.lang ?? config.defaultLang)),
       botOnline: Boolean(bot?.client.isReady()),
     });
   });

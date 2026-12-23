@@ -23,7 +23,17 @@
   ];
   const feed = (cases || []).slice(0, 8);
   const punish = (cfg.punishment && cfg.punishment.default) || 'timeout';
-%><%- include('partials/shell-start', { title: title, active: 'overview', guild: cfg, stats: stats, bodyClass: 'deck' }) %>
+%><style>
+  .oc-gaps { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .oc-gap { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(148,163,184,.16); background: rgba(148,163,184,.04); text-decoration: none; color: inherit; }
+  .oc-gap:hover { border-color: rgba(96,165,250,.45); background: rgba(37,99,235,.08); }
+  .oc-gap-p { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #60a5fa; min-width: 40px; }
+  .oc-gap-l { flex: 1; font-size: 13.5px; }
+  .oc-gap-go { color: #64748b; font-size: 14px; }
+  .oc-empty { margin: 6px 2px 0; font-size: 13px; color: #94a3b8; }
+  @media (max-width: 640px) { .oc-gap { padding: 10px 12px; } .oc-gap-l { font-size: 12.5px; } }
+</style>
+<%- include('partials/shell-start', { title: title, active: 'overview', guild: cfg, stats: stats, bodyClass: 'deck' }) %>
 <div class="oc-shell">
 <main class="oc-main">
       <section class="oc-hero">
@@ -32,7 +42,7 @@
           <svg viewBox="0 0 250 250" aria-hidden="true">
             <defs>
               <linearGradient id="ocg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#f0a54a"/><stop offset="100%" stop-color="#ff6a3d"/>
+                <stop offset="0%" stop-color="#2563eb"/><stop offset="100%" stop-color="#3b82f6"/>
               </linearGradient>
             </defs>
             <g class="ticks">
@@ -113,6 +123,26 @@
             </a>
           <% }) %>
         </div>
+      </section>
+
+      <section class="oc-panel">
+        <div class="oc-panel-head">
+          <h2><%= L('الناقص لدرجة أعلى', 'what is missing') %></h2>
+          <span class="oc-count"><%= gaps.length ? '+' + gaps.reduce((sum, g) => sum + g.points, 0) + ' ' + L('نقطة', 'pts') : L('مكتمل', 'complete') %></span>
+        </div>
+        <% if (!gaps.length) { %>
+          <p class="oc-empty"><%= L('كل حاجة مظبوطة — مفيش ناقص.', 'Everything is in place — nothing missing.') %></p>
+        <% } else { %>
+          <div class="oc-gaps">
+            <% gaps.forEach((g) => { %>
+              <a class="oc-gap" href="<%= g.href %>">
+                <span class="oc-gap-p">+<%= g.points %></span>
+                <span class="oc-gap-l"><%= g.label %></span>
+                <span class="oc-gap-go">←</span>
+              </a>
+            <% }) %>
+          </div>
+        <% } %>
       </section>
 
       <section class="oc-feed">

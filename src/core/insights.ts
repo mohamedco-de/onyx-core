@@ -62,6 +62,43 @@ export function protectionScore(guild: GuildConfig | null, stats?: GuildStats): 
   return Math.max(0, Math.min(100, Math.round(score)));
 }
 
+export interface ScoreGap {
+  id: string;
+  label: string;
+  points: number;
+  href: string;
+}
+
+/** Everything that would raise the score, biggest first, with where to fix it. */
+export function scoreGaps(guild: GuildConfig | null, stats: GuildStats | undefined, lang: Lang = 'en'): ScoreGap[] {
+  if (!guild) return [];
+  const t = translator(lang);
+  const gaps: ScoreGap[] = [];
+  for (const key of MODULE_KEYS) {
+    if (guild.modules[key].enabled) continue;
+    gaps.push({
+      id: `module-${key}`,
+      label: t(`bot.module.${key}.label`),
+      points: BASE[key].weight,
+      href: `/app/${guild.id}/m/${key}`,
+    });
+  }
+  if (!guild.logChannelId) {
+    gaps.push({ id: 'log', label: t('score.gap-log'), points: 10, href: `/app/${guild.id}/settings` });
+  }
+  if (guild.whitelist.length === 0) {
+    gaps.push({ id: 'whitelist', label: t('score.gap-whitelist'), points: 5, href: `/app/${guild.id}/whitelist` });
+  }
+  if (guild.raidMode.active) {
+    gaps.push({ id: 'raid', label: t('score.gap-raid'), points: 10, href: `/app/${guild.id}/settings` });
+  }
+  const critical = stats?.bySeverity.critical ?? 0;
+  if (critical > 0) {
+    gaps.push({ id: 'cases', label: t('score.gap-cases', [critical]), points: Math.min(15, critical * 5), href: `/app/${guild.id}/cases` });
+  }
+  return gaps.sort((a, b) => b.points - a.points);
+}
+
 export function moduleList(guild: GuildConfig | null, lang: Lang = 'en'): ModuleView[] {
   const meta = moduleMeta(lang);
   return MODULE_KEYS.map((key) => ({
