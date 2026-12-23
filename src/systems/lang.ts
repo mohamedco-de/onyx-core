@@ -241,7 +241,19 @@ export const S: Record<string, Bi> = {
   'music.resumed': { en: 'Resumed.', ar: 'كملت.' },
   'music.volume': { en: 'Volume set to **{0}%**.', ar: 'الصوت صار **{0}%**.' },
   'music.loop': { en: 'Loop: **{0}**.', ar: 'التكرار: **{0}**.' },
-  'music.nothing': { en: 'Nothing is playing.', ar: 'ما في شي شغال.' },
+  'music.nothing': {
+    en: 'Nothing is playing right now — start a track with /music play.',
+    ar: 'مفيش حاجة شغالة الآن — شغّل أغنية الأول بأمر /music play.',
+  },
+  'music.card-old': {
+    en: 'That card is from an older track — the controls live on the newest card.',
+    ar: 'هذا الكارد لأغنية قديمة — الأزرار على آخر كارد.',
+  },
+  'music.card-ended': { en: 'Playback ended.', ar: 'انتهى التشغيل.' },
+  'music.card-stale': {
+    en: 'This card is from an earlier session. Start a track with /music play.',
+    ar: 'هذا الكارد من تشغيل قديم. شغّل أغنية جديدة بأمر /music play.',
+  },
   'music.dj': { en: 'You need the DJ role for that.', ar: 'تحتاج رتبة الـDJ لهذا.' },
 
   /* info / fun */
