@@ -20,6 +20,7 @@ import { clearGlobalCommands, handleCommand, handleComponent, syncAllGuildComman
 import type { SystemsStore } from '../db/systems';
 import { handleDmMessage as onDmMessage } from '../systems/activation';
 import { noteCounterEvent, startCounters } from '../systems/counters';
+import { findChannel, findRole, restoreChannel, restoreRole, snapshots, startSnapshots } from '../systems/snapshot';
 import type { SystemsContext } from '../systems/context';
 import { handleSystemCommand, handleSystemComponent, handleSystemModal, SYSTEM_COMMANDS } from '../systems/commands';
 import { MusicService } from '../systems/music';
@@ -103,6 +104,7 @@ function wire(input: {
     // application emojis are not cached until asked for, and the dashboard
     // pickers list them: fetch once at boot so the cache is warm
     startCounters(client, systems);
+    startSnapshots(client, store);
     void client.application?.emojis
       .fetch()
       .then((emojis) => log.info(`app emojis: ${emojis.size}`))
@@ -315,6 +317,69 @@ function wire(input: {
     for (const decision of decisions) {
       decision.meta = { ...decision.meta, actorId: entry.executorId, targetId: entry.targetId };
       await executor.handle(decision, { guild, entry, actorId: entry.executorId, actorTag: executorTag });
+    }
+
+    // automatic restore: whatever the actor just deleted comes back from the
+    // newest snapshot, before the channel or role is missed
+    if (type === 'channelDelete' || type === 'roleDelete') {
+      const cfg = store.getGuild(guild.id);
+      const antiNuke = cfg?.modules?.antinuke;
+      if (antiNuke?.enabled && !antiNuke.options?.dryRun && antiNuke.options?.restore !== false) {
+        const snap = snapshots.latest(guild.id);
+        if (type === 'channelDelete') {
+          const gone = findChannel(snap, entry.targetId);
+          if (gone && !guild.channels.cache.get(gone.id)) {
+            const newId = await restoreChannel(guild, gone);
+            store.addEvent({
+              guildId: guild.id,
+              level: 'warn',
+              module: 'restore',
+              message: newId
+                ? `Restored deleted channel #${gone.name}`
+                : `Could not restore deleted channel #${gone.name}`,
+              meta: { actor: entry.executorId, channel: gone.id, restored: newId ?? undefined },
+            });
+            if (newId) {
+              store.addCase({
+                guildId: guild.id,
+                module: 'antinuke',
+                severity: 'high',
+                title: `Restored channel #${gone.name}`,
+                titleKey: 'bot.case.restore-channel',
+                titleVars: [gone.name],
+                detail: `Deleted by ${executorTag}; the channel was rebuilt from the ${new Date(snap?.at ?? Date.now()).toISOString()} snapshot.`,
+                actorId: entry.executorId,
+                actorTag: executorTag,
+              });
+            }
+          }
+        } else {
+          const gone = findRole(snap, entry.targetId);
+          if (gone && !guild.roles.cache.get(gone.id)) {
+            const newId = await restoreRole(guild, gone);
+            store.addEvent({
+              guildId: guild.id,
+              level: 'warn',
+              module: 'restore',
+              message: newId ? `Restored deleted role ${gone.name}` : `Could not restore deleted role ${gone.name}`,
+              meta: { actor: entry.executorId, role: gone.id, restored: newId ?? undefined },
+            });
+            if (newId) {
+              store.addCase({
+                guildId: guild.id,
+                module: 'antinuke',
+                severity: 'high',
+                title: `Restored role ${gone.name}`,
+                titleKey: 'bot.case.restore-role',
+                titleVars: [gone.name],
+                detail: `Deleted by ${executorTag}; the role was rebuilt from the snapshot.`,
+                actorId: entry.executorId,
+                actorTag: executorTag,
+              });
+            }
+          }
+        }
+      }
     }
   });
 

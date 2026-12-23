@@ -44,6 +44,8 @@ export interface ModuleOptions {
   logChannelId: string | null;
   logRetentionDays: number;
   trustedRoleIds: string[];
+  /** rebuild anything a destructive actor deletes, from the last snapshot */
+  restore: boolean;
 }
 
 export interface AntiNukeConfig {

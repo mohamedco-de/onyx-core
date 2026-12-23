@@ -46,6 +46,13 @@ export const MODULE_TABS: Record<ModuleKey, Tab[]> = {
       ],
     },
     {
+      id: 'restore',
+      label: on('Auto-restore', 'الاسترجاع التلقائي'),
+      fields: [
+        { path: 'options.restore', type: 'toggle', label: on('Rebuild deleted channels and roles', 'إعادة بناء الرومات والرتب المحذوفة'), hint: on('A snapshot of the server is kept every ten minutes; anything deleted is rebuilt from it and the case is logged.', 'نسخة من السيرفر بتتحفظ كل ١٠ دقايق، وأي حاجة تتمسح بتتبني تاني منها وبتتسجل حالة.') },
+      ],
+    },
+    {
       id: 'thresholds',
       label: on('Thresholds', 'الحدود'),
       fields: [

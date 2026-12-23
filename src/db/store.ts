@@ -47,6 +47,7 @@ export const DEFAULT_OPTIONS: ModuleOptions = {
   logChannelId: null,
   logRetentionDays: 30,
   trustedRoleIds: [],
+  restore: true,
 };
 
 export const DEFAULT_MODULES: GuildModules = {
