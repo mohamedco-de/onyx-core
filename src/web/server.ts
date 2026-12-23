@@ -782,6 +782,20 @@ export function createServer(deps: ServerDeps): express.Express {
     });
   });
 
+  app.get('/app/:guildId/backup', requireAuth, loadGuild, async (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
+    const { backups } = await import('../systems/backup.js');
+    const rows = backups.list(cfg.id).map((row) => ({
+      id: row.id,
+      label: row.label,
+      at: new Date(row.at).toISOString(),
+      roles: row.snap.roles.length,
+      channels: row.snap.channels.length,
+      size: Math.round(Buffer.byteLength(JSON.stringify(row.snap)) / 1024),
+    }));
+    res.render('backup', { title: 'Backup', active: 'backup', stats, guild: cfg, rows });
+  });
+
   app.get('/app/:guildId/counters', requireAuth, loadGuild, (req: GuildRequest, res) => {
     const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     // the counters section is read straight from the store: sysView carries the
@@ -812,6 +826,7 @@ export function createServer(deps: ServerDeps): express.Express {
       stats,
       sys,
       commandList,
+      channels: channelList(cfg.id, ['text']),
     });
   });
 
@@ -1440,6 +1455,47 @@ export function createServer(deps: ServerDeps): express.Express {
     const action = String(body.action ?? '');
     const guild = bot?.client.guilds.cache.get(guildId);
     const cfg = systems.getGuild(guildId);
+
+    if (section === 'backup') {
+      const { backups, createBackup, previewRestore, restoreBackup } = await import('../systems/backup.js');
+      if (!guild) {
+        res.status(409).json({ error: 'The bot is offline, so the backup was not touched.' });
+        return;
+      }
+      if (action === 'create') {
+        const made = await createBackup(guild, String(body.label ?? ''));
+        res.json({ ok: true, id: made.id });
+        return;
+      }
+      const row = backups.get(guildId, String(body.id ?? ''));
+      if (!row) {
+        res.status(404).json({ error: 'That backup no longer exists.' });
+        return;
+      }
+      if (action === 'preview') {
+        res.json({ ok: true, preview: previewRestore(guild, row) });
+        return;
+      }
+      if (action === 'restore') {
+        const made = await restoreBackup(guild, row);
+        store.addEvent({
+          guildId,
+          level: 'warn',
+          module: 'backup',
+          message: `Restore ${row.id}: +${made.roles.length} roles, +${made.channels.length} channels`,
+          meta: { by: req.session.user?.username ?? 'operator' },
+        });
+        res.json({ ok: true, made });
+        return;
+      }
+      if (action === 'delete') {
+        backups.remove(guildId, row.id);
+        res.json({ ok: true });
+        return;
+      }
+      res.status(400).json({ error: 'Unknown backup action.' });
+      return;
+    }
 
     if (section === 'counters' && action === 'refresh') {
       if (!guild) {

@@ -750,3 +750,43 @@ $$<HTMLButtonElement>('[data-emoji-clear]').forEach((cell) => {
     if (grid) grid.hidden = true;
   });
 });
+
+/* ---------------------------------------------------------------- backups */
+
+$$('[data-backup]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    if (!guildId) return;
+    const el = btn as HTMLButtonElement;
+    const action = el.dataset.backup as string;
+    const id = el.dataset.id ?? '';
+    const label = ($('#backupLabel') as HTMLInputElement | null)?.value ?? '';
+    el.disabled = true;
+    try {
+      if (action === 'preview') {
+        const res = await api<{ preview: { roles: string[]; categories: string[]; channels: string[] } }>(
+          `/api/guilds/${guildId}/systems/action`,
+          { method: 'POST', body: { section: 'backup', action: 'preview', id } },
+        );
+        const panel = $(`[data-preview-for="${id}"]`) as HTMLElement | null;
+        if (panel) {
+          const p = res.preview;
+          const total = p.roles.length + p.categories.length + p.channels.length;
+          panel.style.display = 'block';
+          panel.textContent = total
+            ? `${cs('client.backup-would')} ${p.roles.length} ${cs('client.roles')}, ${p.categories.length} ${cs('client.categories')}, ${p.channels.length} ${cs('client.channels')}`
+            : cs('client.backup-nothing');
+        }
+        return;
+      }
+      if (action === 'restore' && !window.confirm(cs('client.backup-confirm'))) return;
+      if (action === 'delete' && !window.confirm(cs('client.backup-delete'))) return;
+      await api(`/api/guilds/${guildId}/systems/action`, { method: 'POST', body: { section: 'backup', action, id, label } });
+      toast(cs('client.saved'));
+      window.setTimeout(() => location.reload(), 500);
+    } catch (err) {
+      toast((err as Error).message, true);
+    } finally {
+      el.disabled = false;
+    }
+  });
+});

@@ -45,7 +45,9 @@
           <% } else { %>
             <div class="field">
               <label><%- t('welcome.channel-id') %></label>
-              <input class="input" id="obChannel" value="<%= cfg.logChannelId || '' %>" placeholder="<%= t('welcome.right-click-the-channel-copy-id') %>">
+              <select class="input" id="obChannel" disabled>
+                <option value=""><%- t('pb.none') %></option>
+              </select>
             </div>
           <% } %>
           <button class="btn" id="obSaveChannel"><%- icon('check', 13) %> <%- t('automod.save') %></button>

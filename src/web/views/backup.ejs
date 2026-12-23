@@ -1,0 +1,54 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<div class="pb-wrap">
+  <div class="pb-crumb">
+    <a href="/app/<%= guild.id %>/modules"><%- t('nav.modules') %></a>
+    <span class="sep">/</span>
+    <h1><%- t('backup.title') %></h1>
+    <span class="spacer"></span>
+    <span class="pb-label" style="margin:0"><%= rows.length %> <%- t('backup.saved') %></span>
+  </div>
+
+  <div class="pb-card">
+    <h3 class="pb-h3"><%- t('backup.create') %></h3>
+    <div class="pb-row">
+      <div class="pb-row-main">
+        <div class="pb-label"><%- t('backup.name') %></div>
+        <div class="pb-hint"><%- t('backup.name-hint') %></div>
+      </div>
+      <div class="pb-row-ctl" style="gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        <input class="pb-input" id="backupLabel" placeholder="<%- t('backup.name-ph') %>" maxlength="40" style="min-width:200px">
+        <button class="pb-btn primary" data-backup="create"><%- icon('check', 16) %> <%- t('backup.create-btn') %></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pb-card" style="margin-top:16px">
+    <h3 class="pb-h3"><%- t('backup.list') %></h3>
+    <% if (!rows.length) { %>
+      <p class="pb-hint" style="margin:0"><%- t('backup.empty') %></p>
+    <% } else { %>
+      <div class="pb-table" style="display:flex;flex-direction:column;gap:10px">
+        <% rows.forEach(function (row) { %>
+          <div class="pb-row" style="border:1px solid rgba(148,163,184,.14);border-radius:14px;padding:12px 14px">
+            <div class="pb-row-main">
+              <div class="pb-label"><%= row.label %></div>
+              <div class="pb-hint"><%= row.at.replace('T', ' ').slice(0, 16) %> · <%= row.roles %> <%- t('backup.roles') %> · <%= row.channels %> <%- t('backup.channels') %> · <%= row.size %> KB</div>
+            </div>
+            <div class="pb-row-ctl" style="gap:8px;flex-wrap:wrap;justify-content:flex-end">
+              <button class="sys-btn ghost" data-backup="preview" data-id="<%= row.id %>"><%- icon('bolt', 14) %> <%- t('backup.preview') %></button>
+              <button class="pb-btn primary" data-backup="restore" data-id="<%= row.id %>"><%- icon('check', 16) %> <%- t('backup.restore') %></button>
+              <button class="sys-btn ghost" data-backup="delete" data-id="<%= row.id %>"><%- t('backup.delete') %></button>
+            </div>
+          </div>
+          <div class="pb-hint" data-preview-for="<%= row.id %>" style="display:none;margin:0 0 4px"></div>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="pb-card" style="margin-top:16px">
+    <h3 class="pb-h3"><%- t('backup.how') %></h3>
+    <p class="pb-hint" style="margin:0"><%- t('backup.how-body') %></p>
+  </div>
+</div>
+<%- include('partials/foot') %>

@@ -26,7 +26,10 @@
       </label>
       <label class="sc-field">
         <span><%- t('sc.channel') %></span>
-        <input class="pb-input" id="scChannel" placeholder="1180000000000000123">
+        <select class="pb-input" id="scChannel">
+          <option value="">—</option>
+          <% (channels || []).forEach(function (c) { %><option value="<%= c.id %>">#<%= c.name %></option><% }); %>
+        </select>
       </label>
     </div>
     <div id="scOpts" class="sc-opts"></div>
@@ -63,6 +66,7 @@
 @media (max-width: 760px) { .sc-opts, .sc-form { grid-template-columns: minmax(0,1fr); } }
 </style>
 
+<script>window.ONYX_SC_CHANNELS=<%- JSON.stringify(channels || []) %>;</script>
 <script>
 (function () {
   var guildId = <%- JSON.stringify(guild.id) %>;
@@ -146,13 +150,13 @@
       var head = document.createElement('div');
       head.className = 'sc-row-head';
       head.innerHTML = '<span class="sc-trig"></span><span class="sc-cmd"></span><span class="sp"></span>' +
-        '<label class="sc-field" style="max-width:220px"><span><%- t('sc.channel') %></span><input class="pb-input" data-k="channelId" placeholder="all rooms"></label>' +
+        '<label class="sc-field" style="max-width:220px"><span><%- t('sc.channel') %></span><select class="pb-input" data-k="channelId"><option value="">—</option>' + (window.ONYX_SC_CHANNELS || []).map(function (c) { return '<option value="' + c.id + '">#' + c.name.replace(/</g, '&lt;') + '</option>'; }).join('') + '</select></label>' +
         '<button class="sc-del" type="button">×</button>';
       head.querySelector('.sc-trig').textContent = entry.trigger;
       head.querySelector('.sc-cmd').textContent = '/' + entry.command + (entry.sub ? ' ' + entry.sub : '');
       var channelInput = head.querySelector('[data-k=channelId]');
       channelInput.value = entry.channelId || '';
-      channelInput.addEventListener('input', function () { entry.channelId = channelInput.value.trim() || null; });
+      channelInput.addEventListener('change', function () { entry.channelId = channelInput.value || null; });
       head.querySelector('.sc-del').addEventListener('click', function () { list.splice(index, 1); renderRows(); });
       var optBox = document.createElement('div');
       optBox.className = 'sc-opts';
@@ -187,7 +191,7 @@
       command: commandSelect.value,
       options: picked.options,
       sub: picked.sub,
-      channelId: document.getElementById('scChannel').value.trim() || null,
+      channelId: document.getElementById('scChannel').value || null,
       enabled: true,
     });
     document.getElementById('scTrigger').value = '';

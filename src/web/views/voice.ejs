@@ -33,7 +33,12 @@
           <div class="pb-hint"><%- t('voice.hub-hint') %></div>
         </div>
         <div class="pb-row-ctl">
-          <input class="pb-input" data-skey="hubChannelId" data-type="null-empty" value="<%= vc.hubChannelId || '' %>">
+          <select class="pb-select" data-skey="hubChannelId" data-type="null-empty" style="min-width:200px">
+            <option value="">—</option>
+            <% channels.filter(function (c) { return c.type === 2 || c.type === 13; }).forEach(function (c) { %>
+              <option value="<%= c.id %>" <%= vc.hubChannelId === c.id ? 'selected' : '' %>>🔊 <%= c.name %></option>
+            <% }); %>
+          </select>
           <button class="pb-help" type="button" title="<%- t('voice.hub-hint') %>">?</button>
         </div>
       </div>
@@ -43,7 +48,12 @@
           <div class="pb-hint"><%- t('voice.category-hint') %></div>
         </div>
         <div class="pb-row-ctl">
-          <input class="pb-input" data-skey="categoryId" data-type="null-empty" value="<%= vc.categoryId || '' %>">
+          <select class="pb-select" data-skey="categoryId" data-type="null-empty" style="min-width:200px">
+            <option value="">—</option>
+            <% channels.filter(function (c) { return c.type === 4; }).forEach(function (c) { %>
+              <option value="<%= c.id %>" <%= vc.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option>
+            <% }); %>
+          </select>
           <button class="pb-help" type="button" title="<%- t('voice.category-hint') %>">?</button>
         </div>
       </div>
@@ -53,7 +63,12 @@
           <div class="pb-hint"><%- t('voice.panel-channel-hint') %></div>
         </div>
         <div class="pb-row-ctl">
-          <input class="pb-input" data-skey="panelChannelId" data-type="null-empty" value="<%= vc.panelChannelId || '' %>">
+          <select class="pb-select" data-skey="panelChannelId" data-type="null-empty" style="min-width:200px">
+            <option value="">—</option>
+            <% channels.filter(function (c) { return c.type === 0 || c.type === 5; }).forEach(function (c) { %>
+              <option value="<%= c.id %>" <%= vc.panelChannelId === c.id ? 'selected' : '' %>>#<%= c.name %></option>
+            <% }); %>
+          </select>
           <button class="pb-help" type="button" title="<%- t('voice.panel-channel-hint') %>">?</button>
         </div>
       </div>

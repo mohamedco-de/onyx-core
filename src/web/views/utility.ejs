@@ -32,7 +32,12 @@
           <div class="pb-hint"><%- t('util.channel-hint') %></div>
         </div>
         <div class="pb-row-ctl">
-          <input class="pb-input" data-skey="channelId" data-type="null-empty" value="<%= al.channelId || '' %>">
+          <select class="pb-select" data-skey="channelId" data-type="null-empty" style="min-width:200px">
+            <option value="">—</option>
+            <% (channels || []).forEach(function (c) { %>
+              <option value="<%= c.id %>" <%= al.channelId === c.id ? 'selected' : '' %>>#<%= c.name %></option>
+            <% }); %>
+          </select>
           <button class="pb-help" type="button" title="<%- t('util.channel-hint') %>">?</button>
         </div>
       </div>

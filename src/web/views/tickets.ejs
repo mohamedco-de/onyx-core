@@ -34,7 +34,12 @@
           <div class="pb-hint"><%- t('tickets.panel-channel-hint') %></div>
         </div>
         <div class="pb-row-ctl">
-          <input class="pb-input" data-skey="panelChannelId" data-type="null-empty" value="<%= tk.panelChannelId || '' %>" placeholder="1180000000000000123">
+          <select class="pb-select" data-skey="panelChannelId" data-type="null-empty" style="min-width:200px">
+            <option value="">—</option>
+            <% channels.filter(function (c) { return c.type === 0 || c.type === 5; }).forEach(function (c) { %>
+              <option value="<%= c.id %>" <%= tk.panelChannelId === c.id ? 'selected' : '' %>>#<%= c.name %></option>
+            <% }); %>
+          </select>
           <button class="pb-help" type="button" title="<%- t('tickets.panel-channel-hint') %>">?</button>
         </div>
       </div>
@@ -44,7 +49,12 @@
           <div class="pb-hint"><%- t('tickets.category-hint') %></div>
         </div>
         <div class="pb-row-ctl">
-          <input class="pb-input" data-skey="categoryId" data-type="null-empty" value="<%= tk.categoryId || '' %>">
+          <select class="pb-select" data-skey="categoryId" data-type="null-empty" style="min-width:200px">
+            <option value="">—</option>
+            <% channels.filter(function (c) { return c.type === 4; }).forEach(function (c) { %>
+              <option value="<%= c.id %>" <%= tk.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option>
+            <% }); %>
+          </select>
           <button class="pb-help" type="button" title="<%- t('tickets.category-hint') %>">?</button>
         </div>
       </div>
@@ -54,7 +64,12 @@
           <div class="pb-hint"><%- t('tickets.support-role-hint') %></div>
         </div>
         <div class="pb-row-ctl">
-          <input class="pb-input" data-skey="supportRoleId" data-type="null-empty" value="<%= tk.supportRoleId || '' %>">
+          <select class="pb-select" data-skey="supportRoleId" data-type="null-empty" style="min-width:200px">
+            <option value="">—</option>
+            <% (roles || []).forEach(function (r) { %>
+              <option value="<%= r.id %>" <%= tk.supportRoleId === r.id ? 'selected' : '' %>><%= r.name %></option>
+            <% }); %>
+          </select>
           <button class="pb-help" type="button" title="<%- t('tickets.support-role-hint') %>">?</button>
         </div>
       </div>
@@ -64,7 +79,12 @@
           <div class="pb-hint"><%- t('tickets.log-hint') %></div>
         </div>
         <div class="pb-row-ctl">
-          <input class="pb-input" data-skey="logChannelId" data-type="null-empty" value="<%= tk.logChannelId || '' %>">
+          <select class="pb-select" data-skey="logChannelId" data-type="null-empty" style="min-width:200px">
+            <option value="">—</option>
+            <% channels.filter(function (c) { return c.type === 0 || c.type === 5; }).forEach(function (c) { %>
+              <option value="<%= c.id %>" <%= tk.logChannelId === c.id ? 'selected' : '' %>>#<%= c.name %></option>
+            <% }); %>
+          </select>
           <button class="pb-help" type="button" title="<%- t('tickets.log-hint') %>">?</button>
         </div>
       </div>
