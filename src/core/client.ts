@@ -28,6 +28,7 @@ import { startGiveawayLoop, finishGiveaway } from '../systems/giveaways';
 import { onAfkMessage } from '../systems/afk';
 import { onAutoLine } from '../systems/autoline';
 import { onProfileRoomMessage, trackVoiceTime } from '../systems/profile-room';
+import { flushPresence, trackPresence } from '../systems/badge-stats';
 import { handlePrefixMessage } from '../systems/extra';
 import { sendWelcome } from '../systems/welcome';
 
@@ -63,6 +64,7 @@ export function createClient(): Client {
       GatewayIntentBits.GuildMessages,
       GatewayIntentBits.MessageContent,
       GatewayIntentBits.GuildExpressions,
+      GatewayIntentBits.GuildPresences,
     ],
     partials: [Partials.GuildMember, Partials.Message, Partials.Channel, Partials.User],
     allowedMentions: { parse: [], repliedUser: false },
@@ -180,6 +182,25 @@ function wire(input: {
       /* voice hours are best effort */
     }
   });
+
+  client.on(Events.PresenceUpdate, (_old, next) => {
+    try {
+      if (!next.guild || !next.member) return;
+      trackPresence(sctx, next.guild.id, next.userId, next.activities ?? []);
+    } catch (err) {
+      log.warn('presence tracking failed', { error: (err as Error).message });
+    }
+  });
+
+  // fold running sessions in, so a long stream still counts without an update
+  const presenceTimer = setInterval(() => {
+    try {
+      flushPresence(sctx);
+    } catch {
+      /* best effort */
+    }
+  }, 60_000);
+  presenceTimer.unref?.();
 
   client.on(Events.MessageCreate, async (message: Message) => {
     if (!message.inGuild() || message.author.bot || !client.user) return;

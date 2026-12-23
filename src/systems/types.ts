@@ -71,6 +71,11 @@ export interface MemberProfile {
   verified: boolean;
   /** seconds spent in voice channels, accumulated on leave */
   voiceSeconds: number;
+  /** seconds seen streaming, and seconds seen playing, from presence updates */
+  streamSeconds?: number;
+  gameSeconds?: number;
+  /** the games we have seen them play, for the variety badge */
+  games?: string[];
   /** wrong verification codes so far, and when the last one happened */
   verifyFails?: number;
   verifyFailAt?: string | null;

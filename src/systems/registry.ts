@@ -221,6 +221,16 @@ export const COMMANDS: CommandEntry[] = [
     live: true,
   },
   {
+    name: 'badge',
+    category: 'tools',
+    permission: bi('none', 'بدون'),
+    description: bi(
+      'Your progress on a Discord badge as a card: account age, boost, streaming, play time, game variety.',
+      'تقدمك في شارة ديسكورد على كارت: عمر الحساب، البوست، البث، وقت اللعب، تنوع الألعاب.',
+    ),
+    live: true,
+  },
+  {
     name: 'banner',
     category: 'tools',
     permission: bi('Read Message History', 'قراءة سجل الرسائل'),

@@ -16,6 +16,8 @@ import type { Lang } from '../i18n';
 import type { SystemsContext } from './context';
 import { panelEmbed } from './cards';
 import { TRIGGER_LIST } from './profile-room';
+import { BADGE_KINDS, badgeState, renderBadgeCard, type BadgeKind } from './badge-cards';
+import { badgeStats } from './badge-stats';
 import type { ModuleKey } from '../types';
 
 /* The wide surface: one command per job, so a member types /ban instead of
@@ -31,6 +33,10 @@ const ok = (lang: Lang, title: string, description: string): EmbedBuilder =>
   panelEmbed({ lang, title, description });
 
 const stamp = (ms: number): string => `<t:${Math.floor(ms / 1000)}:F> · <t:${Math.floor(ms / 1000)}:R>`;
+
+/** one card per member every 20 seconds, the same pace the reference uses */
+const BADGE_COOLDOWN = 20_000;
+const badgeUsed = new Map<string, number>();
 
 const hex = (value: string | null | undefined): string | null => {
   if (!value) return null;
@@ -77,6 +83,7 @@ function record(
 
 export const SURFACE_COMMANDS = new Set([
   'profile-room',
+  'badge',
   'ban',
   'unban',
   'kick',
@@ -405,6 +412,23 @@ export function buildSurfaceCommands(lang: Lang): RESTPostAPIChatInputApplicatio
       )
       .addSubcommand((sub) => sub.setName('off').setDescription(t(lang, 'Turn it off.', 'اطفيه.')))
       .addSubcommand((sub) => sub.setName('status').setDescription(t(lang, 'Show the current setup.', 'اعرض الإعداد الحالي.'))),
+    new SlashCommandBuilder()
+      .setName('badge')
+      .setDescription(t(lang, 'Your progress on one Discord badge, as a card.', 'تقدمك في شارة من شارات ديسكورد، على كارت.'))
+      .addStringOption((o) =>
+        o
+          .setName('type')
+          .setDescription(t(lang, 'Which badge.', 'أي شارة.'))
+          .setRequired(true)
+          .addChoices(
+            { name: t(lang, 'Account age', 'عمر الحساب'), value: 'age' },
+            { name: t(lang, 'Boost', 'البوست'), value: 'boost' },
+            { name: t(lang, 'Streaming', 'البث'), value: 'stream' },
+            { name: t(lang, 'Game time', 'وقت اللعب'), value: 'time' },
+            { name: t(lang, 'Game variety', 'تنوع الألعاب'), value: 'variety' },
+            { name: t(lang, 'Nitro', 'النيترو'), value: 'nitro' },
+          ),
+      ),
   ];
 
   // keep the tiny helper referenced so the shape stays obvious for the next edit
@@ -472,6 +496,38 @@ export async function handleSurface(interaction: ChatInputCommandInteraction, ct
           ].join('\n'),
         ),
       );
+      return;
+    }
+    case 'badge': {
+      const kind = interaction.options.getString('type', true) as BadgeKind;
+      if (!BADGE_KINDS.includes(kind)) return void (await deny(interaction, lang, 'Unknown badge.', 'شارة غير معروفة.'));
+      const wait = BADGE_COOLDOWN - (Date.now() - (badgeUsed.get(interaction.user.id) ?? 0));
+      if (wait > 0) {
+        await deny(interaction, lang, `Wait ${Math.ceil(wait / 1000)}s and try again.`, `استنى ${Math.ceil(wait / 1000)} ثانية وجرّب.`);
+        return;
+      }
+      badgeUsed.set(interaction.user.id, Date.now());
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      const member = await guild.members.fetch(interaction.user.id).catch(() => null);
+      if (!member) return void (await deny(interaction, lang, 'I could not read your member record.', 'ما قدرت أقرأ بيانات عضويتك.'));
+      if (kind === 'nitro') {
+        await say(
+          interaction,
+          ok(
+            lang,
+            t(lang, 'Nitro badge', 'شارة النيترو'),
+            t(
+              lang,
+              'Discord does not give Nitro status to bots, so this one cannot be tracked without a user token — and the owner removed that.',
+              'ديسكورد ما يعطي حالة النيترو للبوتات، فالشارة ما تنقرأ بدون توكن مستخدم — والمالك شاله.',
+            ),
+          ),
+        );
+        return;
+      }
+      const state = badgeState(kind, member, badgeStats(ctx, guild.id, member.id), lang);
+      const png = await renderBadgeCard(member, state, lang);
+      await interaction.editReply({ files: [{ attachment: png, name: `${kind}-badge.png` }] });
       return;
     }
     case 'ban': {
