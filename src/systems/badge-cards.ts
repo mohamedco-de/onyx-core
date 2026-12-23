@@ -270,7 +270,14 @@ function stateForDate(kind: BadgeKind, tiers: Tier[], since: Date | null, now: D
     progress = Math.min(1, Math.max(0, (now.getTime() - from.getTime()) / (to.getTime() - from.getTime())));
   }
   const headerTier = tiers[Math.max(cur, 0)];
-  const headerBig = kind === 'age' ? String(Math.round(headerTier.min / 12)) : String(headerTier.min);
+  const headerBig =
+    cur >= 0
+      ? kind === 'age'
+        ? String(Math.round(headerTier.min / 12))
+        : String(headerTier.min)
+      : kind === 'age'
+        ? String(Math.floor(months / 12))
+        : String(months);
   const remain = next ? diffMonthsDays(now, addMonths(since, next.min)) : null;
   let bottom = t(lang, 'you reached the top level of this badge', 'وصلت لأعلى مستوى للشارة');
   if (next && remain) {
@@ -322,7 +329,7 @@ function stateForCount(kind: BadgeKind, tiers: Tier[], value: number, lang: Lang
     cur,
     progress,
     locked: t(lang, 'nothing tracked yet', 'ما فيه شي متسجل بعد'),
-    headerBig: `${fmt(headerTier.min)}+`,
+    headerBig: cur >= 0 ? `${fmt(headerTier.min)}+` : fmt(value),
     headerUnit: unit,
     headerLabel: ar ? spec.labelAr : spec.labelEn,
     nextNote: next ? t(lang, `at ${fmt(next.min)} ${unit.toLowerCase()}`, `عند ${fmt(next.min)} ${unit}`) : t(lang, 'all levels complete', 'اكتملت كل المستويات'),
@@ -512,8 +519,8 @@ export async function renderBadgeCard(member: GuildMember, state: BadgeState, la
   // the big figure
   const maxed = state.cur >= 0 && state.cur === state.tiers.length - 1;
   if (state.cur < 0) {
-    const dash = text(ctx, '—', 709, 306, `600 150px "${FAMILY}"`, '#ffffff', 'left');
-    text(ctx, '%', 709 + dash + 6, 300, `600 60px "${FAMILY}"`, accent, 'left');
+    const zero = text(ctx, '0', 709, 306, `600 150px "${FAMILY}"`, '#ffffff', 'left');
+    text(ctx, '%', 709 + zero + 6, 300, `600 60px "${FAMILY}"`, accent, 'left');
   } else if (maxed) {
     text(ctx, 'MAX', 709, 306, `600 150px "${FAMILY}"`, '#ffffff', 'left');
   } else {
