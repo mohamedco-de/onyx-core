@@ -529,6 +529,18 @@ export const COMMANDS: CommandEntry[] = [
     live: true,
   },
   {
+    name: 'welcome',
+    category: 'settings',
+    permission: bi('Manage Server', 'إدارة السيرفر'),
+    description: bi('The welcome card: background, avatar, name and the line under it.', 'كارت الترحيب: الخلفية، الأفاتار، الاسم والسطر اللي تحته.'),
+    subcommands: [
+      { name: 'preview', description: bi('Render the card now.', 'ارسم الكارت الآن.') },
+      { name: 'test', description: bi('Post a real welcome message here.', 'انشر رسالة ترحيب حقيقية هنا.') },
+    ],
+    needs: bi('A welcome channel', 'روم ترحيب'),
+    live: true,
+  },
+  {
     name: 'help',
     category: 'tools',
     permission: bi('none', 'بدون'),
