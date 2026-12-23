@@ -25,13 +25,12 @@
         </select>
       </label>
       <label class="sc-field">
-        <span><%- t('sc.options') %></span>
-        <input class="pb-input" id="scOptions" placeholder="sub=balance">
-      </label>
-      <label class="sc-field">
         <span><%- t('sc.channel') %></span>
         <input class="pb-input" id="scChannel" placeholder="1180000000000000123">
       </label>
+    </div>
+    <div id="scOpts" class="sc-opts"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px">
       <button class="pb-btn primary" id="scAdd" type="button"><%- icon('plus', 14) %> <%- t('sc.add') %></button>
     </div>
     <div class="pb-hint" style="margin-top:8px"><%- t('sc.hint') %></div>
@@ -47,25 +46,92 @@
 </div>
 
 <style>
-.sc-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+.sc-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
 .sc-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.sc-field > span { font-size: 11.5px; color: var(--tx3); }
-.sc-row { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,1.4fr) minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(120,150,235,.10); }
-.sc-row .pb-input { width: 100%; }
-.sc-empty { color: var(--tx3); font-size: 12.5px; padding: 12px 0; }
-.sc-del { width: 32px; height: 32px; border-radius: 9px; display: inline-grid; place-items: center; color: var(--tx3); background: rgba(120,150,235,.06); border: 1px solid rgba(120,150,235,.12); }
+.sc-field > span, .sc-opt > span { font-size: 11.5px; color: var(--tx3); }
+.sc-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+.sc-opt { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.sc-opt select, .sc-opt input { width: 100%; }
+.sc-row { padding: 10px 0; border-bottom: 1px solid rgba(120,150,235,.10); }
+.sc-row-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sc-row-head .sc-trig { font-weight: 650; color: #eaf1ff; }
+.sc-row-head .sc-cmd { font-family: var(--fm); font-size: 11.5px; color: #9ec1ff; }
+.sc-row-head .sp { flex: 1 1 auto; }
+.sc-del { width: 30px; height: 30px; border-radius: 9px; display: inline-grid; place-items: center; color: var(--tx3); background: rgba(120,150,235,.06); border: 1px solid rgba(120,150,235,.12); }
 .sc-del:hover { color: #ff8f8f; border-color: rgba(255,90,90,.24); background: rgba(255,90,90,.10); }
-@media (max-width: 760px) { .sc-row { grid-template-columns: minmax(0,1fr); } }
+.sc-empty { color: var(--tx3); font-size: 12.5px; padding: 12px 0; }
+@media (max-width: 760px) { .sc-opts, .sc-form { grid-template-columns: minmax(0,1fr); } }
 </style>
 
 <script>
 (function () {
   var guildId = <%- JSON.stringify(guild.id) %>;
-  var initial = <%- JSON.stringify(sc.entries || []) %>;
+  var list = <%- JSON.stringify(sc.entries || []) %>;
   var rows = document.getElementById('scRows');
-  var list = initial.slice();
+  var optWrap = document.getElementById('scOpts');
+  var commandSelect = document.getElementById('scCommand');
+  var schema = { commands: [], channels: [], roles: [], members: [] };
 
-  function render() {
+  var TYPES = { STRING: 3, INTEGER: 4, BOOLEAN: 5, USER: 6, CHANNEL: 7, ROLE: 8, NUMBER: 10, SUB: 1 };
+
+  function optionsFor(name) {
+    var command = schema.commands.filter(function (c) { return c.name === name; })[0];
+    return command ? command.options || [] : [];
+  }
+
+  function buildInput(opt, value, prefix) {
+    var id = prefix + ':' + opt.name;
+    var html = '<label class="sc-opt" data-name="' + opt.name + '" data-type="' + opt.type + '"><span>' + opt.name + (opt.required ? ' *' : '') + '</span>';
+    var choices = opt.choices || [];
+    if (opt.type === TYPES.SUB) {
+      html += '<select class="pb-input" data-opt="' + opt.name + '"><option value="">—</option>' +
+        (opt.options || []).map(function (sub) { return '<option value="' + sub.name + '">' + sub.name + '</option>'; }).join('') + '</select>';
+    } else if (choices.length) {
+      html += '<select class="pb-input" data-opt="' + opt.name + '"><option value="">—</option>' +
+        choices.map(function (choice) { return '<option value="' + choice.value + '">' + (choice.name || choice.value) + '</option>'; }).join('') + '</select>';
+    } else if (opt.type === TYPES.BOOLEAN) {
+      html += '<select class="pb-input" data-opt="' + opt.name + '"><option value="">—</option><option value="true">true</option><option value="false">false</option></select>';
+    } else if (opt.type === TYPES.INTEGER || opt.type === TYPES.NUMBER) {
+      html += '<input class="pb-input" type="number" data-opt="' + opt.name + '" value="">';
+    } else if (opt.type === TYPES.USER) {
+      html += '<select class="pb-input" data-opt="' + opt.name + '"><option value="">—</option>' +
+        schema.members.map(function (m) { return '<option value="' + m.id + '">' + m.name + '</option>'; }).join('') + '</select>';
+    } else if (opt.type === TYPES.CHANNEL) {
+      html += '<select class="pb-input" data-opt="' + opt.name + '"><option value="">—</option>' +
+        schema.channels.map(function (c) { return '<option value="' + c.id + '">#' + c.name + '</option>'; }).join('') + '</select>';
+    } else if (opt.type === TYPES.ROLE) {
+      html += '<select class="pb-input" data-opt="' + opt.name + '"><option value="">—</option>' +
+        schema.roles.map(function (r) { return '<option value="' + r.id + '">' + r.name + '</option>'; }).join('') + '</select>';
+    } else {
+      html += '<input class="pb-input" data-opt="' + opt.name + '" value="">';
+    }
+    return html + '</label>';
+  }
+
+  function renderOptions(container, commandName, values, sub) {
+    var opts = optionsFor(commandName);
+    container.innerHTML = opts.map(function (opt) { return buildInput(opt, values[opt.name], 'x'); }).join('');
+    container.querySelectorAll('[data-opt]').forEach(function (input) {
+      var key = input.getAttribute('data-opt');
+      if (values[key] !== undefined) input.value = values[key];
+    });
+    var subSelect = container.querySelector('[data-type="1"] [data-opt]');
+    if (subSelect && sub) subSelect.value = sub;
+  }
+
+  function collect(container) {
+    var out = { options: {}, sub: null };
+    container.querySelectorAll('[data-opt]').forEach(function (input) {
+      var key = input.getAttribute('data-opt');
+      var wrap = input.closest('[data-type]');
+      var type = wrap ? Number(wrap.getAttribute('data-type')) : 3;
+      if (type === TYPES.SUB) { out.sub = input.value || null; return; }
+      if (input.value !== '') out.options[key] = input.value;
+    });
+    return out;
+  }
+
+  function renderRows() {
     rows.innerHTML = '';
     if (!list.length) {
       var empty = document.createElement('div');
@@ -77,58 +143,56 @@
     list.forEach(function (entry, index) {
       var row = document.createElement('div');
       row.className = 'sc-row';
-      row.innerHTML =
-        '<input class="pb-input" data-k="trigger" value="">' +
-        '<input class="pb-input" data-k="command" value="">' +
-        '<input class="pb-input" data-k="options" value="">' +
-        '<input class="pb-input" data-k="channelId" value="">' +
-        '<button class="sc-del" type="button" title="delete">×</button>';
-      row.querySelector('[data-k=trigger]').value = entry.trigger || '';
-      row.querySelector('[data-k=command]').value = entry.command || '';
-      row.querySelector('[data-k=options]').value = Object.keys(entry.options || {}).map(function (k) { return k + '=' + entry.options[k]; }).join(' ');
-      row.querySelector('[data-k=channelId]').value = entry.channelId || '';
-      row.querySelector('.sc-del').addEventListener('click', function () { list.splice(index, 1); render(); });
-      row.querySelectorAll('input').forEach(function (input) {
-        input.addEventListener('input', function () {
-          var key = input.getAttribute('data-k');
-          if (key === 'options') {
-            var map = {};
-            input.value.split(/\s+/).filter(Boolean).forEach(function (pair) {
-              var bits = pair.split('=');
-              if (bits[0]) map[bits[0]] = bits.slice(1).join('=');
-            });
-            list[index].options = map;
-          } else if (key === 'channelId') {
-            list[index].channelId = input.value.trim() || null;
-          } else {
-            list[index][key] = input.value;
-          }
-        });
+      var head = document.createElement('div');
+      head.className = 'sc-row-head';
+      head.innerHTML = '<span class="sc-trig"></span><span class="sc-cmd"></span><span class="sp"></span>' +
+        '<label class="sc-field" style="max-width:220px"><span><%- t('sc.channel') %></span><input class="pb-input" data-k="channelId" placeholder="all rooms"></label>' +
+        '<button class="sc-del" type="button">×</button>';
+      head.querySelector('.sc-trig').textContent = entry.trigger;
+      head.querySelector('.sc-cmd').textContent = '/' + entry.command + (entry.sub ? ' ' + entry.sub : '');
+      var channelInput = head.querySelector('[data-k=channelId]');
+      channelInput.value = entry.channelId || '';
+      channelInput.addEventListener('input', function () { entry.channelId = channelInput.value.trim() || null; });
+      head.querySelector('.sc-del').addEventListener('click', function () { list.splice(index, 1); renderRows(); });
+      var optBox = document.createElement('div');
+      optBox.className = 'sc-opts';
+      row.appendChild(head);
+      row.appendChild(optBox);
+      renderOptions(optBox, entry.command, entry.options || {}, entry.sub);
+      optBox.addEventListener('input', function () {
+        var picked = collect(optBox);
+        entry.options = picked.options;
+        entry.sub = picked.sub;
+      });
+      optBox.addEventListener('change', function () {
+        var picked = collect(optBox);
+        entry.options = picked.options;
+        entry.sub = picked.sub;
       });
       rows.appendChild(row);
     });
   }
 
+  commandSelect.addEventListener('change', function () {
+    renderOptions(optWrap, commandSelect.value, {}, null);
+  });
+
   document.getElementById('scAdd').addEventListener('click', function () {
     var trigger = document.getElementById('scTrigger').value.trim();
     if (!trigger) return;
-    var options = {};
-    document.getElementById('scOptions').value.split(/\s+/).filter(Boolean).forEach(function (pair) {
-      var bits = pair.split('=');
-      if (bits[0]) options[bits[0]] = bits.slice(1).join('=');
-    });
+    var picked = collect(optWrap);
     list.push({
       id: 'sc-' + Date.now().toString(36),
       trigger: trigger,
-      command: document.getElementById('scCommand').value,
-      options: options,
+      command: commandSelect.value,
+      options: picked.options,
+      sub: picked.sub,
       channelId: document.getElementById('scChannel').value.trim() || null,
       enabled: true,
     });
     document.getElementById('scTrigger').value = '';
-    document.getElementById('scOptions').value = '';
     document.getElementById('scChannel').value = '';
-    render();
+    renderRows();
   });
 
   document.getElementById('scSave').addEventListener('click', async function (event) {
@@ -148,7 +212,14 @@
     }
   });
 
-  render();
+  fetch('/api/guilds/' + guildId + '/shortcuts/schema', { headers: { Accept: 'application/json' } })
+    .then(function (res) { return res.json(); })
+    .then(function (data) {
+      schema = data;
+      renderOptions(optWrap, commandSelect.value, {}, null);
+      renderRows();
+    })
+    .catch(function () { renderRows(); });
 })();
 </script>
 <%- include('partials/foot') %>

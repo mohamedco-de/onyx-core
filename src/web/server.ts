@@ -21,6 +21,7 @@ import { MODULE_KEYS, MODULE_META, moduleList, moduleMeta, postureKey, protectio
 import { GUILD_TABS, MODULE_TABS } from './config-schema';
 import { SCENARIOS, runScenario } from '../core/protection/scenarios';
 import { groupedCommands, totalCommands } from '../systems/registry';
+import { buildCommands } from '../core/commands/index';
 import { panelEmbed } from '../systems/cards';
 import { st } from '../systems/lang';
 import { WELCOME_VARS, renderWelcome, welcomeDir } from '../systems/welcome';
@@ -998,6 +999,54 @@ export function createServer(deps: ServerDeps): express.Express {
     req.guildCfg = cfg;
     next();
   };
+
+  api.get('/guilds/:guildId/shortcuts/schema', apiGuild, async (req: GuildRequest, res) => {
+    const lang = normalizeLang(req.session.lang ?? config.defaultLang);
+    const guild = bot?.client.guilds.cache.get(req.params.guildId as string);
+    if (guild) {
+      if (guild.roles.cache.size <= 1) await guild.roles.fetch().catch(() => undefined);
+      if (guild.members.cache.size <= 2) await guild.members.fetch({ limit: 200 }).catch(() => undefined);
+    }
+    type LooseOption = { name?: string; description?: string; type?: number; required?: boolean; choices?: unknown; options?: LooseOption[] };
+    const defs = buildCommands(lang) as unknown as Array<{ name: string; description: string; options?: LooseOption[] }>;
+    const commands = defs.map((command) => ({
+      name: command.name,
+      description: command.description,
+      options: (command.options ?? []).map((option) => ({
+        name: option.name ?? '',
+        description: option.description ?? '',
+        type: option.type ?? 3,
+        required: Boolean(option.required),
+        choices: option.choices ?? null,
+        options: (option.options ?? []).map((sub) => ({
+          name: sub.name ?? '',
+          description: sub.description ?? '',
+          type: sub.type ?? 3,
+          required: Boolean(sub.required),
+          choices: sub.choices ?? null,
+        })),
+      })),
+    }));
+    const channels = guild
+      ? guild.channels.cache
+          .filter((channel) => channel.isTextBased() || channel.isVoiceBased())
+          .map((channel) => ({ id: channel.id, name: channel.name }))
+          .slice(0, 300)
+      : [];
+    const roles = guild
+      ? guild.roles.cache
+          .filter((role) => role.id !== guild.id && !role.managed)
+          .map((role) => ({ id: role.id, name: role.name }))
+          .slice(0, 300)
+      : [];
+    const members = guild
+      ? guild.members.cache
+          .filter((member) => !member.user.bot)
+          .map((member) => ({ id: member.id, name: member.user.username }))
+          .slice(0, 300)
+      : [];
+    res.json({ commands, channels, roles, members });
+  });
 
   api.post('/guilds/:guildId/modules', apiGuild, (req: GuildRequest, res) => {
     const { key, enabled, patch } = (req.body ?? {}) as {

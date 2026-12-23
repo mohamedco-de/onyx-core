@@ -10,19 +10,27 @@ import type { ShortcutEntry } from './types';
  * channel. The bot answers in the channel the trigger was typed in.
  */
 
-function optionBag(values: Record<string, string>) {
-  const pick = (key: string): string | null => (values[key] === undefined ? null : String(values[key]));
+function optionBag(values: Record<string, string>, guild: Message['guild'], sub?: string | null) {
+  const pick = (key: string): string | null => (values[key] === undefined || values[key] === '' ? null : String(values[key]));
+  const resolveChannel = (id: string | null) => (id ? guild?.channels.cache.get(id) ?? null : null);
+  const resolveRole = (id: string | null) => (id ? guild?.roles.cache.get(id) ?? null : null);
+  const resolveMember = (id: string | null) => (id ? guild?.members.cache.get(id) ?? null : null);
+  const resolveUser = (id: string | null) => {
+    const member = resolveMember(id);
+    if (member) return member.user;
+    return id ? guild?.client.users.cache.get(id) ?? null : null;
+  };
   return {
-    getSubcommand: (required?: boolean) => (required ? '' : null),
+    getSubcommand: (required?: boolean) => sub ?? (required ? '' : null),
     getSubcommandGroup: () => null,
     getString: (key: string) => pick(key),
     getInteger: (key: string) => (pick(key) === null ? null : Number(pick(key))),
     getNumber: (key: string) => (pick(key) === null ? null : Number(pick(key))),
     getBoolean: (key: string) => (pick(key) === 'true' ? true : pick(key) === 'false' ? false : null),
-    getUser: () => null,
-    getMember: () => null,
-    getChannel: () => null,
-    getRole: () => null,
+    getUser: (key: string) => resolveUser(pick(key)),
+    getMember: (key: string) => resolveMember(pick(key)),
+    getChannel: (key: string) => resolveChannel(pick(key)),
+    getRole: (key: string) => resolveRole(pick(key)),
     getAttachment: () => null,
     getFocused: () => '',
     data: { name: '', options: [] },
@@ -75,7 +83,7 @@ function messageInteraction(message: Message, member: GuildMember, hit: Shortcut
       const last = sent.pop();
       if (last) await last.delete().catch(() => undefined);
     },
-    options: optionBag(hit.options ?? {}),
+    options: optionBag(hit.options ?? {}, message.guild, hit.sub ?? null),
   };
   return base;
 }

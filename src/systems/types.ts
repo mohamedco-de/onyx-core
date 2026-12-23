@@ -89,8 +89,10 @@ export interface ShortcutEntry {
   trigger: string;
   /** slash command name it runs, e.g. "profile" */
   command: string;
-  /** fixed options handed to that command */
+  /** fixed options handed to that command (ids for user/channel/role, text for the rest) */
   options: Record<string, string>;
+  /** subcommand name, when the command has subcommands */
+  sub?: string | null;
   /** only answer in this channel; null = any channel */
   channelId: string | null;
   enabled: boolean;
