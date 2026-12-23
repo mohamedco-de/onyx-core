@@ -210,6 +210,14 @@ export const COMMANDS: CommandEntry[] = [
     live: true,
   },
   {
+    name: 'account',
+    category: 'tools',
+    permission: bi('Manage Server', 'إدارة السيرفر'),
+    description: bi('Account age, Nitro and boost status of a member.', 'عمر الحساب والنيترو وحالة البوست لعضو.'),
+    needs: bi('The self-bot token on the host', 'توكن السيلف بوت على السيرفر'),
+    live: true,
+  },
+  {
     name: 'banner',
     category: 'tools',
     permission: bi('Read Message History', 'قراءة سجل الرسائل'),
