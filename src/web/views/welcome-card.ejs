@@ -116,7 +116,9 @@
     </section>
 
     <div class="wc-actions">
-      <button class="pb-btn primary" type="button" id="wcSave"><%- t('pb.update') %></button>
+      <span class="wc-save-state" id="wcState"><%- t('wc.autosaved') %></span>
+      <button class="pb-btn ghost" type="button" id="wcUndo"><%- t('wc.undo') %></button>
+      <button class="pb-btn ghost" type="button" id="wcReset"><%- t('wc.reset') %></button>
     </div>
   </div>
 </div>
@@ -149,8 +151,14 @@
       inFlight = true;
       const img = document.getElementById('wcPreview');
       const next = new Image();
-      next.onload = () => {
-        img.src = next.src;
+      next.onload = async () => {
+        // swap in the already-decoded element itself: assigning .src would make
+        // the browser download and paint the frame again, half-drawn
+        await next.decode().catch(() => undefined);
+        next.id = 'wcPreview';
+        next.className = img.className;
+        next.alt = img.alt;
+        img.replaceWith(next);
         inFlight = false;
         if (queued) {
           queued = false;
@@ -181,19 +189,85 @@
     });
     if (!res.ok) throw new Error('save failed');
   };
-  document.getElementById('wcSave').addEventListener('click', async (event) => {
-    const button = event.currentTarget;
-    button.disabled = true;
-    try {
-      await save(collect());
-      refresh();
-      toast(<%- JSON.stringify(t('pb.saved')) %>);
-    } catch {
-      toast(<%- JSON.stringify(t('pb.save-failed')) %>, true);
-    } finally {
-      button.disabled = false;
-    }
-  });
+  /* Every change lands on the server by itself: a drag saves the moment the
+     hand comes off, and undo puts the previous state back in one click. */
+  const state = document.getElementById('wcState');
+  const setState = (text, bad) => {
+    if (!state) return;
+    state.textContent = text;
+    state.classList.toggle('bad', Boolean(bad));
+  };
+  const initial = JSON.stringify(collect());
+  let saved = initial;
+  const undoStack = [];
+  let saveTimer = 0;
+  const autoSave = (delay = 600) => {
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(async () => {
+      const now = JSON.stringify(collect());
+      if (now === saved) return;
+      const before = saved;
+      setState(<%- JSON.stringify(t('wc.saving')) %>);
+      try {
+        await save(JSON.parse(now));
+        undoStack.push(before);
+        if (undoStack.length > 30) undoStack.shift();
+        saved = now;
+        refresh(30);
+        setState(<%- JSON.stringify(t('wc.autosaved')) %>);
+        syncButtons();
+      } catch {
+        setState(<%- JSON.stringify(t('pb.save-failed')) %>, true);
+        toast(<%- JSON.stringify(t('pb.save-failed')) %>, true);
+      }
+    }, delay);
+  };
+  const applySnapshot = (snapshot) => {
+    const set = (id, value) => {
+      const el = document.getElementById(id);
+      if (el && value !== undefined && value !== null) el.value = String(value);
+    };
+    set('wcEnabled', String(snapshot.enabled));
+    set('wcChannel', snapshot.channelId ?? '');
+    set('wcW', snapshot.width);
+    set('wcH', snapshot.height);
+    set('wcAx', snapshot.avatar.x); set('wcAy', snapshot.avatar.y);
+    set('wcAs', snapshot.avatar.size); set('wcAr', snapshot.avatar.ring);
+    set('wcNx', snapshot.name.x); set('wcNy', snapshot.name.y);
+    set('wcNs', snapshot.name.size); set('wcNc', snapshot.name.color); set('wcNa', snapshot.name.align);
+    set('wcMx', snapshot.message.x); set('wcMy', snapshot.message.y);
+    set('wcMs', snapshot.message.size); set('wcMc', snapshot.message.color); set('wcMt', snapshot.message.text);
+    set('wcCaption', snapshot.caption);
+    place();
+    refresh(30);
+  };
+  const undo = async () => {
+    const previous = undoStack.pop();
+    if (!previous) return;
+    applySnapshot(JSON.parse(previous));
+    saved = previous;
+    await save(JSON.parse(previous)).catch(() => undefined);
+    setState(<%- JSON.stringify(t('wc.autosaved')) %>);
+    syncButtons();
+  };
+  const reset = async () => {
+    undoStack.push(saved);
+    applySnapshot(JSON.parse(initial));
+    saved = initial;
+    await save(JSON.parse(initial)).catch(() => undefined);
+    setState(<%- JSON.stringify(t('wc.autosaved')) %>);
+    syncButtons();
+  };
+  /* the two buttons say whether there is anything to go back to */
+  const syncButtons = () => {
+    const undoBtn = document.getElementById('wcUndo');
+    const resetBtn = document.getElementById('wcReset');
+    if (undoBtn) undoBtn.disabled = undoStack.length === 0;
+    if (resetBtn) resetBtn.disabled = saved === initial;
+  };
+  document.getElementById('wcUndo').addEventListener('click', undo);
+  document.getElementById('wcReset').addEventListener('click', reset);
+  syncButtons();
   document.getElementById('wcFile').addEventListener('change', async (event) => {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
@@ -216,7 +290,7 @@
   });
   ['wcW','wcH','wcAx','wcAy','wcAs','wcNx','wcNy','wcNs','wcMx','wcMy','wcMs','wcMt','wcNc','wcMc','wcAr','wcNa'].forEach((id) => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener('change', () => { place(); refresh(); });
+    if (el) el.addEventListener('change', () => { place(); refresh(30); autoSave(400); });
   });
 
   /* Drag the pieces on the preview instead of typing coordinates: the handle
@@ -264,6 +338,7 @@
         el.removeEventListener('pointerup', up);
         el.removeEventListener('pointercancel', up);
         refresh(40);
+        autoSave(250);
       };
       el.addEventListener('pointermove', move);
       el.addEventListener('pointerup', up);
@@ -284,6 +359,7 @@
       yi.value = String(Math.min(canvasH(), Math.max(0, Number(yi.value) + delta[1])));
       place();
       refresh(220);
+      autoSave(700);
     });
   });
 
@@ -308,6 +384,7 @@
         resize.removeEventListener('pointerup', up);
         resize.removeEventListener('pointercancel', up);
         refresh(40);
+        autoSave(250);
       };
       resize.addEventListener('pointermove', move);
       resize.addEventListener('pointerup', up);

@@ -1314,5 +1314,9 @@
   "activation.dm-waiting": "Waiting for verification",
   "client.dm-sent": "Code sent in a DM — send it back to the bot there",
   "client.dm-verified": "Verified ✓ the dashboard is open",
-  "wc.drag-hint": "Drag the avatar, name or text on the picture itself — the numbers below follow, then press update to save."
+  "wc.drag-hint": "Drag the avatar, name or text on the picture itself — the numbers below follow, then press update to save.",
+  "wc.autosaved": "Saved automatically",
+  "wc.saving": "Saving…",
+  "wc.undo": "Undo",
+  "wc.reset": "Reset"
 }

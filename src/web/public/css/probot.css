@@ -655,3 +655,7 @@ select.input { height: 47px !important; -webkit-appearance: none; appearance: no
   cursor: nwse-resize; touch-action: none;
 }
 .wc-handle:focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; }
+
+.wc-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.wc-save-state { margin-inline-end: auto; font-size: 11.5px; color: #6ee7b7; transition: color .2s ease; }
+.wc-save-state.bad { color: #fca5a5; }
