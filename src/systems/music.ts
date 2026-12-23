@@ -162,44 +162,66 @@ export class MusicService {
     await queue.player.playTrack({ track: { encoded: track.encoded } }).catch(() => undefined);
   }
 
-  // nodes differ in what they return and which sources actually work: try in order,
-  // with a short deadline each, and only give up when all of them come back empty
-  private async resolveQuery(node: { rest: { resolve: (id: string) => Promise<unknown> } }, query: string): Promise<TrackInfo[]> {
-    const normalize = (result: unknown): TrackInfo[] => {
-      const raw = (result ?? {}) as { loadType?: string; tracks?: TrackInfo[]; data?: TrackInfo[] | { tracks?: TrackInfo[] }; track?: TrackInfo };
-      if (!raw.loadType || raw.loadType === 'empty' || raw.loadType === 'error') return [];
-      const flat: TrackInfo[] = Array.isArray(raw.tracks)
-        ? raw.tracks
-        : Array.isArray(raw.data)
-          ? raw.data
-          : Array.isArray(raw.data?.tracks)
-            ? raw.data.tracks
-            : raw.track
-              ? [raw.track]
-              : [];
-      return raw.loadType === 'search' ? flat.slice(0, 1) : flat;
-    };
-    const attempt = async (identifier: string): Promise<TrackInfo[]> => {
-      const deadline = new Promise<unknown>((resolve) => setTimeout(() => resolve(undefined), 7000));
+  // resolution is the slow half of /music play. the public nodes lose youtube
+  // search long before they lose playback, so the search runs on our side and
+  // the node is only asked to load a URL it can actually fetch. both searches
+  // run at once and the first usable answer wins.
+  private resolveCache = new Map<string, TrackInfo>();
+
+  private normalize(result: unknown): TrackInfo[] {
+    const raw = (result ?? {}) as { loadType?: string; tracks?: TrackInfo[]; data?: TrackInfo[] | { tracks?: TrackInfo[] }; track?: TrackInfo };
+    if (!raw.loadType || raw.loadType === 'empty' || raw.loadType === 'error') return [];
+    const flat: TrackInfo[] = Array.isArray(raw.tracks)
+      ? raw.tracks
+      : Array.isArray(raw.data)
+        ? raw.data
+        : Array.isArray(raw.data?.tracks)
+          ? raw.data.tracks
+          : raw.track
+            ? [raw.track]
+            : [];
+    return raw.loadType === 'search' ? flat.slice(0, 1) : flat;
+  }
+
+  private async resolveQuery(
+    node: { rest: { resolve: (id: string) => Promise<unknown> } },
+    query: string,
+  ): Promise<TrackInfo[]> {
+    const key = query.trim().toLowerCase();
+    const cached = this.resolveCache.get(key);
+    if (cached) {
+      log.info(`resolve cache hit "${query.slice(0, 40)}"`);
+      return [cached];
+    }
+    const started = Date.now();
+    const attempt = async (identifier: string, timeoutMs = 2500): Promise<TrackInfo[]> => {
+      const deadline = new Promise<unknown>((resolve) => setTimeout(() => resolve(undefined), timeoutMs));
       try {
-        return normalize(await Promise.race([node.rest.resolve(identifier), deadline]));
+        return this.normalize(await Promise.race([node.rest.resolve(identifier), deadline]));
       } catch {
         return [];
       }
     };
-    if (/^https?:\/\//.test(query)) return attempt(query);
-    for (const prefix of ['ytsearch', 'dzsearch', 'scsearch']) {
-      const found = await attempt(`${prefix}:${query}`);
-      if (found.length) return found;
+    const remember = (tracks: TrackInfo[]): TrackInfo[] => {
+      if (tracks[0]) {
+        if (this.resolveCache.size > 200) this.resolveCache.clear();
+        this.resolveCache.set(key, tracks[0]);
+      }
+      log.info(`resolved "${query.slice(0, 40)}" in ${Date.now() - started}ms (${tracks.length})`);
+      return tracks;
+    };
+    if (/^https?:\/\//.test(query)) return remember(await attempt(query, 6000));
+    const [own, nodeSearch] = await Promise.all([youtubeFirstVideoUrl(query), attempt(`ytsearch:${query}`, 2500)]);
+    if (own) {
+      const found = await attempt(own, 4000);
+      if (found.length) return remember(found);
     }
-    // search is the part these nodes lose first, a direct video URL still plays:
-    // find the video ourselves and let the node load it by URL
-    const direct = await youtubeFirstVideoUrl(query);
-    if (direct) {
-      const found = await attempt(direct);
-      if (found.length) return found;
+    if (nodeSearch.length) return remember(nodeSearch);
+    for (const prefix of ['dzsearch', 'scsearch']) {
+      const found = await attempt(`${prefix}:${query}`, 2000);
+      if (found.length) return remember(found);
     }
-    return [];
+    return remember([]);
   }
 
   async play(interaction: ChatInputCommandInteraction, ctx: SystemsContext, query: string): Promise<void> {
@@ -220,6 +242,7 @@ export class MusicService {
       return;
     }
     await interaction.deferReply();
+    const playStarted = Date.now();
     const queue = await this.join(guild.id, voiceChannel, interaction.channelId, lang);
     if (!queue) {
       await interaction.editReply({ content: st(lang, 'music.offline') });
@@ -235,6 +258,7 @@ export class MusicService {
     queue.tracks.push(...accepted);
     if (accepted.length > 1) queue.volume = queue.volume || cfg.music.defaultVolume;
     if (!queue.current) await this.next(guild.id);
+    log.info(`play ready in ${Date.now() - playStarted}ms`);
     const first = accepted[0];
     queue.requestedBy = interaction.user.tag;
     const playing = queue.current === first;
@@ -265,7 +289,7 @@ export class MusicService {
       queueLength: queue.tracks.length,
       requester: queue.requestedBy,
     });
-    return { files: [{ attachment: png, name: 'now-playing.png' }], components: nowPlayingRows({ paused: queue.paused, loop: queue.loop }) };
+    return { files: [{ attachment: png, name: 'now-playing.png' }], components: nowPlayingRows({ paused: queue.paused, loop: queue.loop, lang: queue.lang }) };
   }
 
   /** keep the posted card in step with the player, without hammering the channel */
