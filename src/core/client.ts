@@ -105,6 +105,8 @@ function wire(input: {
     // pickers list them: fetch once at boot so the cache is warm
     startCounters(client, systems);
     startSnapshots(client, store);
+    const { startBackups } = await import('../systems/backup.js');
+    startBackups(client, systems);
     void client.application?.emojis
       .fetch()
       .then((emojis) => log.info(`app emojis: ${emojis.size}`))

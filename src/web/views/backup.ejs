@@ -1,4 +1,12 @@
 <%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<style>
+  .bk-actions { display: flex; gap: 8px; justify-content: flex-end; flex: 0 0 auto; }
+  .bk-actions > * { flex: 0 0 auto; white-space: nowrap; }
+  @media (max-width: 700px) {
+    .bk-actions { width: 100%; }
+    .bk-actions > * { flex: 1 1 0; justify-content: center; min-width: 0; padding-inline: 6px; font-size: 12.5px; }
+  }
+</style>
 <div class="pb-wrap">
   <div class="pb-crumb">
     <a href="/app/<%= guild.id %>/modules"><%- t('nav.modules') %></a>
@@ -6,6 +14,44 @@
     <h1><%- t('backup.title') %></h1>
     <span class="spacer"></span>
     <span class="pb-label" style="margin:0"><%= rows.length %> <%- t('backup.saved') %></span>
+  </div>
+
+  <div class="pb-card" data-sys-card="backup">
+    <h3 class="pb-h3"><%- t('backup.auto') %></h3>
+    <div class="pb-row">
+      <div class="pb-row-main">
+        <div class="pb-label"><%- t('backup.auto-state') %></div>
+        <div class="pb-hint"><%- t('backup.auto-hint') %></div>
+      </div>
+      <div class="pb-row-ctl">
+        <input type="checkbox" class="pb-switch" data-skey="enabled" data-type="bool" <%= backupCfg.enabled ? 'checked' : '' %>>
+      </div>
+    </div>
+    <div class="pb-row">
+      <div class="pb-row-main">
+        <div class="pb-label"><%- t('backup.every') %></div>
+        <div class="pb-hint"><%- t('backup.every-hint') %></div>
+      </div>
+      <div class="pb-row-ctl">
+        <select class="pb-select" data-skey="intervalHours" data-type="number" style="min-width:170px">
+          <% [6, 12, 24, 48].forEach(function (h) { %>
+            <option value="<%= h %>" <%= Number(backupCfg.intervalHours) === h ? 'selected' : '' %>><%= h %> <%- t('backup.hours') %></option>
+          <% }); %>
+        </select>
+      </div>
+    </div>
+    <div class="pb-row">
+      <div class="pb-row-main">
+        <div class="pb-label"><%- t('backup.last') %></div>
+        <div class="pb-hint"><%= backupCfg.lastAt ? backupCfg.lastAt.replace('T', ' ').slice(0, 16) : '—' %></div>
+      </div>
+      <div class="pb-row-ctl">
+        <span class="pb-hint" style="margin:0"><%- t('backup.keep-note') %></span>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
+      <button class="pb-btn primary" data-sys-save="backup"><%- icon('check', 16) %> <%- t('backup.save') %></button>
+    </div>
   </div>
 
   <div class="pb-card">
@@ -34,7 +80,7 @@
               <div class="pb-label"><%= row.label %></div>
               <div class="pb-hint"><%= row.roles %> <%- t('backup.roles') %> · <%= row.channels %> <%- t('backup.channels') %> · <%= row.size %> KB</div>
             </div>
-            <div class="pb-row-ctl" style="gap:8px;flex-wrap:wrap;justify-content:flex-end">
+            <div class="bk-actions">
               <button class="sys-btn ghost" data-backup="preview" data-id="<%= row.id %>"><%- icon('bolt', 14) %> <%- t('backup.preview') %></button>
               <button class="pb-btn primary" data-backup="restore" data-id="<%= row.id %>"><%- icon('check', 16) %> <%- t('backup.restore') %></button>
               <button class="sys-btn ghost" data-backup="delete" data-id="<%= row.id %>"><%- t('backup.delete') %></button>

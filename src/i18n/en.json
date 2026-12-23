@@ -1366,5 +1366,14 @@
   "client.backup-delete": "Delete this backup permanently?",
   "client.roles": "roles",
   "client.channels": "channels",
-  "util.search-member": "Search by name"
+  "util.search-member": "Search by name",
+  "backup.auto": "Automatic backups",
+  "backup.auto-state": "Scheduled backup",
+  "backup.auto-hint": "The bot takes a backup on its own, even when nobody opens the dashboard.",
+  "backup.every": "How often",
+  "backup.every-hint": "Time between backups.",
+  "backup.hours": "hours",
+  "backup.last": "Last automatic backup",
+  "backup.keep-note": "The last 15 backups are kept; the oldest is removed automatically.",
+  "backup.save": "Save"
 }

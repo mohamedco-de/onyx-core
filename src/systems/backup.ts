@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ChannelType, type Guild } from 'discord.js';
+import { ChannelType, type Client, type Guild } from 'discord.js';
 import config from '../config';
 import { scoped } from '../logger';
+import type { SystemsStore } from '../db/systems';
 import { restoreChannel, restoreRole, takeSnapshot, type ChannelSnap, type GuildSnap } from './snapshot';
 
 /* Full server backups: a named copy of every role, category and channel with
@@ -155,4 +156,31 @@ export async function restoreBackup(guild: Guild, backup: Backup): Promise<Resto
   }
   log.info(`restore ${backup.id} for ${guild.id}: +${made.roles.length} roles, +${made.channels.length} channels`);
   return made;
+}
+
+/* Automatic backups: a timer checks every five minutes and takes one when the
+   chosen interval has passed, so a server that nobody opens still gets covered. */
+
+const CHECK_MS = 5 * 60 * 1000;
+
+export function startBackups(client: Client, systems: SystemsStore): void {
+  const run = async (): Promise<void> => {
+    for (const guild of client.guilds.cache.values()) {
+      const cfg = systems.getGuild(guild.id).backup;
+      if (!cfg?.enabled) continue;
+      const hours = Math.max(1, Number(cfg.intervalHours) || 24);
+      const last = cfg.lastAt ? new Date(cfg.lastAt).getTime() : 0;
+      if (Date.now() - last < hours * 60 * 60 * 1000) continue;
+      try {
+        await createBackup(guild, `تلقائي · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`);
+        systems.patchGuild(guild.id, { backup: { lastAt: new Date().toISOString() } } as never);
+      } catch (error) {
+        log.warn(`automatic backup failed for ${guild.id}: ${String((error as Error)?.message ?? error)}`);
+      }
+    }
+  };
+  const first = setTimeout(() => void run(), 90_000);
+  first.unref?.();
+  const timer = setInterval(() => void run(), CHECK_MS);
+  timer.unref?.();
 }

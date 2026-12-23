@@ -803,7 +803,8 @@ export function createServer(deps: ServerDeps): express.Express {
       channels: row.snap.channels.length,
       size: Math.round(Buffer.byteLength(JSON.stringify(row.snap)) / 1024),
     }));
-    res.render('backup', { title: 'Backup', active: 'backup', stats, guild: cfg, rows });
+    const backupCfg = systems.getGuild(cfg.id).backup;
+    res.render('backup', { title: 'Backup', active: 'backup', stats, guild: cfg, rows, backupCfg });
   });
 
   app.get('/app/:guildId/counters', requireAuth, loadGuild, (req: GuildRequest, res) => {

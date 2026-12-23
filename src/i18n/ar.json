@@ -1366,5 +1366,14 @@
   "client.backup-delete": "أحذف النسخة دي نهائيًا؟",
   "client.roles": "رتبة",
   "client.channels": "قناة",
-  "util.search-member": "ابحث بالاسم"
+  "util.search-member": "ابحث بالاسم",
+  "backup.auto": "النسخ التلقائي",
+  "backup.auto-state": "نسخ تلقائي مجدول",
+  "backup.auto-hint": "البوت بياخد نسخة لوحده في الميعاد ده، حتى لو محدش فتح الداشبورد.",
+  "backup.every": "كل قد إيه",
+  "backup.every-hint": "المدة بين كل نسخة والتانية.",
+  "backup.hours": "ساعة",
+  "backup.last": "آخر نسخة تلقائية",
+  "backup.keep-note": "بيتحفظ آخر ١٥ نسخة، والأقدم بيتشال لوحده.",
+  "backup.save": "احفظ"
 }

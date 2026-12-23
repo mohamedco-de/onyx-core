@@ -375,6 +375,16 @@ export interface SystemsConfig {
   welcome: WelcomeConfig;
   profileRoom: ProfileRoomConfig;
   shortcuts: ShortcutsConfig;
+  backup: BackupConfig;
+}
+
+export interface BackupConfig {
+  /** take a backup on its own schedule */
+  enabled: boolean;
+  /** hours between automatic backups */
+  intervalHours: number;
+  /** ISO time of the last automatic backup */
+  lastAt: string | null;
 }
 
 export type SystemKey = keyof SystemsConfig;

@@ -106,6 +106,7 @@ export function defaultSystems(): SystemsConfig {
       maxRoomsPerUser: 1,
     },
     music: { enabled: true, djRoleId: null, defaultVolume: 60, maxQueue: 100 },
+    backup: { enabled: true, intervalHours: 24, lastAt: null },
     ai: {
       enabled: false,
       keyCipher: null,
