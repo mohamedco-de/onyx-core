@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createCanvas, GlobalFonts, loadImage, type Image } from '@napi-rs/canvas';
 import type { GuildMember } from 'discord.js';
 import type { Lang } from '../i18n';
+import { drawWavePlate } from './card-plate';
 
 /* The badge tracker card, 1800x750: one image per badge, the same shape the
    Control panel posts from its badges menu — the wave plate on the left with
@@ -432,23 +433,14 @@ export async function renderBadgeCard(member: GuildMember, state: BadgeState, la
   ctx.restore();
 
   // left plate: wave art in Onyx blue, the mark, the level emblem, the level pill
-  const wave = await art('bg-wave-mono.png');
   ctx.save();
   roundRect(ctx, 25, 25, 609, 642, 30);
   ctx.clip();
-  if (wave) cover(ctx, wave, 25, 25, 609, 642);
-  else {
-    ctx.fillStyle = '#20252e';
-    ctx.fillRect(25, 25, 609, 642);
-  }
-  ctx.globalCompositeOperation = 'color';
-  ctx.fillStyle = '#2f5ea8';
-  ctx.fillRect(25, 25, 609, 642);
-  ctx.globalCompositeOperation = 'source-over';
+  drawWavePlate(ctx, 25, 25, 609, 642);
   const shade = ctx.createLinearGradient(0, 25, 0, 667);
-  shade.addColorStop(0, 'rgba(6,8,12,0.35)');
-  shade.addColorStop(0.55, 'rgba(6,8,12,0.15)');
-  shade.addColorStop(1, 'rgba(6,8,12,0.72)');
+  shade.addColorStop(0, 'rgba(6,8,12,0.18)');
+  shade.addColorStop(0.55, 'rgba(6,8,12,0.12)');
+  shade.addColorStop(1, 'rgba(6,8,12,0.6)');
   ctx.fillStyle = shade;
   ctx.fillRect(25, 25, 609, 642);
   ctx.restore();

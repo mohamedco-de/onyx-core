@@ -23,6 +23,7 @@ import type { SystemsContext } from './context';
 import { panelEmbed } from './cards';
 import { scoped } from '../logger';
 import { groupedCommands, PREFIX_COMMANDS, totalCommands } from './registry';
+import { renderHelpCard, type HelpGroup } from './help-card';
 import { expandVars, renderWelcome } from './welcome';
 
 /* Commands added after the systems layer shipped: the moderation follow-ups
@@ -575,27 +576,57 @@ async function handleWelcome(interaction: ChatInputCommandInteraction, ctx: Syst
 
 /* ------------------------------------------------------------------- help */
 
+const CATEGORY_EMOJI: Record<string, string> = {
+  protection: '🛡️',
+  moderation: '🔨',
+  tools: '🧰',
+  community: '👥',
+  settings: '⚙️',
+  cases: '📁',
+};
+
+export const helpGroups = (lang: Lang): HelpGroup[] =>
+  groupedCommands(lang).map((group) => ({
+    key: group.key,
+    label: group.label,
+    rows: group.rows.map((row) => ({ name: row.name, description: row.description, subcommands: row.subcommands.map((entry) => entry.name) })),
+  }));
+
+/** The app emoji the owner's server uses, uploaded as an application emoji. */
+const HELP_MARK = '1585233054367096973';
+
+export function helpMenu(groups: HelpGroup[], activeKey: string, lang: Lang): ActionRowBuilder<StringSelectMenuBuilder> {
+  return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+    new StringSelectMenuBuilder()
+      .setCustomId('onyx:help')
+      .setPlaceholder(t(lang, 'Pick a category', 'اختر قسم'))
+      .addOptions(
+        groups.slice(0, 25).map((group) => ({
+          label: group.label.slice(0, 100),
+          value: group.key,
+          description: `${group.rows.length} ${t(lang, 'commands', 'أمر')}`,
+          emoji: CATEGORY_EMOJI[group.key] ?? '▫️',
+          default: group.key === activeKey,
+        })),
+      ),
+  );
+}
+
+export async function renderHelp(groups: HelpGroup[], activeKey: string, lang: Lang): Promise<Buffer> {
+  return renderHelpCard(groups, activeKey, lang, HELP_MARK);
+}
+
 async function handleHelp(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
   const guild = interaction.guild;
   const lang = guild ? langOf(ctx, guild.id) : 'en';
-  const counts = totalCommands();
-  const groups = groupedCommands(lang);
-  const embeds = groups.slice(0, 6).map((group, index) => {
-    const body = group.rows
-      .map((row) => {
-        const sub = row.subcommands.length ? ` · ${row.subcommands.map((entry) => entry.name).join(' / ')}` : '';
-        return `\`/${row.name}\`${sub}\n${row.description}`;
-      })
-      .join('\n\n');
-    const embed = panelEmbed({
-      lang,
-      title: `${group.label}`,
-      description: body.slice(0, 4000),
-      footer: index === 0 ? t(lang, `${counts.commands} commands · ${counts.subcommands} subcommands`, `${counts.commands} أمر · ${counts.subcommands} أمر فرعي`) : undefined,
-    });
-    return embed;
+  const groups = helpGroups(lang);
+  if (!groups.length) return void (await interaction.reply({ content: t(lang, 'No commands yet.', 'ما فيه أوامر بعد.'), flags: MessageFlags.Ephemeral }));
+  await interaction.deferReply();
+  const png = await renderHelp(groups, groups[0].key, lang);
+  await interaction.editReply({
+    files: [{ attachment: png, name: 'help.png' }],
+    components: [helpMenu(groups, groups[0].key, lang)],
   });
-  await interaction.reply({ embeds });
 }
 
 /* ------------------------------------------------------------- builders */

@@ -25,7 +25,7 @@ import { handleVoice, handleVoiceButton, handleVoiceModal } from './voice';
 import { handleMusic } from './music';
 import { handleAfk } from './afk';
 import { handleSummon } from './summon';
-import { buildExtraCommands, EXTRA_COMMANDS, handleExtraCommand, handleRolesSelect } from './extra';
+import { buildExtraCommands, EXTRA_COMMANDS, handleExtraCommand, handleRolesSelect, helpGroups, helpMenu, renderHelp } from './extra';
 import { buildSurfaceCommands, SURFACE_COMMANDS, handleSurface } from './surface';
 
 const d = (lang: Lang, en: string, ar: string): string => (lang === 'ar' ? ar : en);
@@ -612,6 +612,16 @@ export async function handleSystemComponent(
   const id = interaction.customId;
   if (id === 'onyx:roles:pick' && interaction.isStringSelectMenu()) {
     await handleRolesSelect(interaction, ctx);
+    return true;
+  }
+  if (id === 'onyx:help' && interaction.isStringSelectMenu()) {
+    const guildId = interaction.guildId ?? '';
+    const lang: Lang = ctx.store.getGuild(guildId)?.locale ?? 'en';
+    const groups = helpGroups(lang);
+    const key = interaction.values[0] ?? groups[0]?.key;
+    await interaction.deferUpdate();
+    const png = await renderHelp(groups, key, lang);
+    await interaction.editReply({ files: [{ attachment: png, name: 'help.png' }], components: [helpMenu(groups, key, lang)] });
     return true;
   }
   if (!interaction.isButton()) return false;
