@@ -186,3 +186,41 @@ body:has(> .shell) {
 
 .pb-sub.on { color: #fff; }
 .pb-sub.on::before { content: ''; }
+
+/* ------------------------------------------------- mobile corrections */
+
+@media (max-width: 640px) {
+  .pb-crumb {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .pb-crumb h1, .pb-crumb a { font-size: 20px !important; letter-spacing: -0.2px; }
+  .pb-crumb .sep { font-size: 20px; }
+  .pb-crumb .spacer { display: none; }
+
+  .pb-row { align-items: stretch; }
+
+  .pb-row .pb-row-ctl {
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+  }
+
+  .pb-row .pb-row-ctl .pb-input,
+  .pb-row .pb-row-ctl .pb-select,
+  .pb-row .pb-row-ctl .pb-field-input {
+    width: auto !important;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .pb-card { padding: 18px 16px; }
+  .pb-body > .pb-card { margin-bottom: 12px; }
+  .pb-table th, .pb-table td { padding: 10px 10px; }
+}
