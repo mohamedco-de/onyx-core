@@ -73,7 +73,8 @@ export class MusicService {
       for (const node of nodes) manager.addNode(node);
       this.shoukaku.on('ready', (name) => {
         this.ready = true;
-        log.info(`lavalink node ready: ${name}`);
+        const session = this.shoukaku?.nodes.get(name)?.sessionId ?? null;
+        log.info(`lavalink node ready: ${name} (session ${session})`);
       });
       this.shoukaku.on('error', (name, error) => log.error(`lavalink node ${name} error`, { error: String(error) }));
       this.shoukaku.on('reconnecting', (name, left) => log.warn(`lavalink node ${name} reconnecting, ${left} left`));
@@ -100,6 +101,19 @@ export class MusicService {
       const queue: Queue = { player, tracks: [], textChannelId, loop: 'off', volume: 60, current: null };
       player.on('end', () => void this.next(guildId));
       player.on('exception', () => void this.next(guildId));
+      player.on('start', (data: unknown) => {
+        const info = (data as { info?: { title?: string; length?: number } })?.info ?? {};
+        log.info(`track start: ${info.title ?? 'unknown'} (${Math.round((info.length ?? 0) / 1000)}s)`);
+      });
+      // a heartbeat driven by the node's own player updates, so "playing" is
+      // checked against a moving position and not against a node status tick
+      let lastBeat = 0;
+      player.on('update', () => {
+        const now = Date.now();
+        if (now - lastBeat < 10000) return;
+        lastBeat = now;
+        log.info(`position ${Math.round((player.position ?? 0) / 1000)}s on ${player.node?.name ?? '?'}`);
+      });
       this.queues.set(guildId, queue);
       return queue;
     } catch (error) {
