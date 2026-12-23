@@ -4,6 +4,7 @@ import { ChannelType, type Client, type Guild } from 'discord.js';
 import config from '../config';
 import { scoped } from '../logger';
 import type { Store } from '../db/store';
+import type { SystemsStore } from '../db/systems';
 
 /* Watchdog: remembers which servers the bot is in and when it was last alive.
    When it comes back it can tell that it was down (a gap in the heartbeat) or
@@ -75,7 +76,12 @@ export function diffSince(client: Client): DownReport {
 }
 
 /** Announces downtime and removals, then records a fresh heartbeat. */
-export async function checkWatchdog(client: Client, store: Store, dryRun = false): Promise<DownReport> {
+export async function checkWatchdog(
+  client: Client,
+  store: Store,
+  systems: SystemsStore | null = null,
+  dryRun = false,
+): Promise<DownReport> {
   const report = diffSince(client);
   const down = report.minutes >= DOWN_GAP_MS / 60000;
   const lines: string[] = [];
@@ -87,7 +93,10 @@ export async function checkWatchdog(client: Client, store: Store, dryRun = false
   }
   const text = `**Onyx Core**\n${lines.join('\n')}`;
   log.warn(`watchdog: ${lines.join(' | ')}`);
-  if (dryRun) {
+  const allowed = systems
+    ? Object.keys(watch.data.guilds).some((id) => systems.getGuild(id).watchdog?.enabled !== false)
+    : true;
+  if (dryRun || !allowed) {
     watch.heartbeat(client);
     return report;
   }
@@ -112,8 +121,8 @@ export async function checkWatchdog(client: Client, store: Store, dryRun = false
   return report;
 }
 
-export function startWatchdog(client: Client, store: Store): NodeJS.Timeout {
-  void checkWatchdog(client, store).catch(() => undefined);
+export function startWatchdog(client: Client, store: Store, systems: SystemsStore): NodeJS.Timeout {
+  void checkWatchdog(client, store, systems).catch(() => undefined);
   const timer = setInterval(() => watch.heartbeat(client), 60_000);
   timer.unref?.();
   return timer;

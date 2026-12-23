@@ -10,6 +10,46 @@
   </div>
 
   <div class="botp-grid">
+  <section class="pb-card botp-card" data-sys-card="watchdog" style="grid-column:1/-1">
+    <div class="fx-head">
+      <h3><%- t('health.title') %></h3>
+      <span class="sp"></span>
+      <span class="botp-live <%= health.online ? 'on' : '' %>"><i></i><%- health.online ? t('bot.live') : t('bot.offline') %></span>
+    </div>
+    <div class="pb-row">
+      <div class="pb-row-main">
+        <div class="pb-label"><%- t('health.connection') %></div>
+        <div class="pb-hint"><%- health.online ? t('health.connected') : t('health.disconnected') %></div>
+      </div>
+      <div class="pb-row-ctl"><span class="pb-label" style="margin:0"><%= health.ping !== null && health.ping >= 0 ? health.ping + ' ms' : '—' %></span></div>
+    </div>
+    <div class="pb-row">
+      <div class="pb-row-main">
+        <div class="pb-label"><%- t('health.uptime') %></div>
+        <div class="pb-hint"><%- t('health.uptime-hint') %></div>
+      </div>
+      <div class="pb-row-ctl"><span class="pb-label" style="margin:0"><%= health.uptimeSec >= 3600 ? Math.floor(health.uptimeSec / 3600) + ' ' + t('health.h') + ' ' : '' %><%= Math.floor((health.uptimeSec % 3600) / 60) %> <%- t('health.m') %></span></div>
+    </div>
+    <div class="pb-row">
+      <div class="pb-row-main">
+        <div class="pb-label"><%- t('health.last-beat') %></div>
+        <div class="pb-hint"><%- t('health.last-beat-hint') %></div>
+      </div>
+      <div class="pb-row-ctl"><span class="pb-label" style="margin:0"><%= health.lastBeat ? health.lastBeat.replace('T', ' ').slice(0, 16) : '—' %></span></div>
+    </div>
+    <div class="pb-row">
+      <div class="pb-row-main">
+        <div class="pb-label"><%- t('health.alerts') %></div>
+        <div class="pb-hint"><%- t('health.alerts-hint') %></div>
+      </div>
+      <div class="pb-row-ctl"><input type="checkbox" class="pb-switch" data-skey="enabled" data-type="bool" <%= health.enabled ? 'checked' : '' %>></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px">
+      <button class="pb-btn primary" data-sys-save="watchdog"><%- icon('check', 16) %> <%- t('health.save') %></button>
+    </div>
+  </section>
+
+
     <section class="pb-card botp-card">
       <div class="fx-head">
         <h3><%- t('bot.preview') %></h3>

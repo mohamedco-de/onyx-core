@@ -108,7 +108,7 @@ function wire(input: {
     const { startBackups } = await import('../systems/backup.js');
     startBackups(client, systems);
     const { startWatchdog } = await import('../systems/watchdog.js');
-    startWatchdog(client, store);
+    startWatchdog(client, store, systems);
     void client.application?.emojis
       .fetch()
       .then((emojis) => log.info(`app emojis: ${emojis.size}`))

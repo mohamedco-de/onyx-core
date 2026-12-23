@@ -1375,5 +1375,18 @@
   "backup.hours": "hours",
   "backup.last": "Last automatic backup",
   "backup.keep-note": "The last 15 backups are kept; the oldest is removed automatically.",
-  "backup.save": "Save"
+  "backup.save": "Save",
+  "health.title": "Bot health",
+  "health.connection": "Connection",
+  "health.connected": "Connected to Discord",
+  "health.disconnected": "Not connected",
+  "health.uptime": "Uptime",
+  "health.uptime-hint": "Since the bot last started.",
+  "health.h": "h",
+  "health.m": "m",
+  "health.last-beat": "Last heartbeat",
+  "health.last-beat-hint": "The last time the bot recorded itself alive (every minute).",
+  "health.alerts": "Health alerts",
+  "health.alerts-hint": "If the bot goes down or is removed from a server, the owner is told.",
+  "health.save": "Save"
 }

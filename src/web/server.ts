@@ -1342,7 +1342,7 @@ export function createServer(deps: ServerDeps): express.Express {
     return buf;
   };
 
-  app.get('/app/:guildId/bot', requireAuth, loadGuild, (req: GuildRequest, res) => {
+  app.get('/app/:guildId/bot', requireAuth, loadGuild, async (req: GuildRequest, res) => {
     if (!req.session.user?.isAdmin) {
       res.status(403).render('error', {
         title: 'Owner only',
@@ -1353,12 +1353,21 @@ export function createServer(deps: ServerDeps): express.Express {
     }
     const lang = normalizeLang(req.session.lang ?? config.defaultLang);
     const { cfg, stats } = guildView(req.params.guildId as string, lang);
+    const { watch } = await import('../systems/watchdog.js');
     res.render('bot', {
       title: res.locals.t('bot.title'),
       active: 'bot',
       cfg,
       stats,
       info: botInfo(),
+      health: {
+        online: Boolean(bot?.client.isReady()),
+        ping: bot?.client.ws.ping ?? null,
+        uptimeSec: Math.round(process.uptime()),
+        lastBeat: watch.data.lastSeen,
+        enabled: systems.getGuild(cfg.id).watchdog?.enabled !== false,
+        guilds: bot?.client.guilds.cache.size ?? 0,
+      },
     });
   });
 

@@ -1375,5 +1375,18 @@
   "backup.hours": "ساعة",
   "backup.last": "آخر نسخة تلقائية",
   "backup.keep-note": "بيتحفظ آخر ١٥ نسخة، والأقدم بيتشال لوحده.",
-  "backup.save": "احفظ"
+  "backup.save": "احفظ",
+  "health.title": "صحة البوت",
+  "health.connection": "حالة الاتصال",
+  "health.connected": "متصل بديسكورد",
+  "health.disconnected": "مش متصل",
+  "health.uptime": "مدة التشغيل",
+  "health.uptime-hint": "من آخر مرة البوت قام فيها.",
+  "health.h": "ساعة",
+  "health.m": "دقيقة",
+  "health.last-beat": "آخر نبضة",
+  "health.last-beat-hint": "آخر مرة البوت سجّل إنه حي (كل دقيقة).",
+  "health.alerts": "تنبيهات صحة البوت",
+  "health.alerts-hint": "لو البوت وقع أو اتشال من سيرفر، صاحب السيرفر يوصله تنبيه.",
+  "health.save": "احفظ"
 }

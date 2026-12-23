@@ -376,6 +376,12 @@ export interface SystemsConfig {
   profileRoom: ProfileRoomConfig;
   shortcuts: ShortcutsConfig;
   backup: BackupConfig;
+  watchdog: WatchdogConfig;
+}
+
+export interface WatchdogConfig {
+  /** tell the owner when the bot was down or removed from a server */
+  enabled: boolean;
 }
 
 export interface BackupConfig {

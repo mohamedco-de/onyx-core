@@ -107,6 +107,7 @@ export function defaultSystems(): SystemsConfig {
     },
     music: { enabled: true, djRoleId: null, defaultVolume: 60, maxQueue: 100 },
     backup: { enabled: true, intervalHours: 24, lastAt: null },
+    watchdog: { enabled: true },
     ai: {
       enabled: false,
       keyCipher: null,
