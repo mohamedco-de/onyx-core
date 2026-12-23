@@ -30,9 +30,12 @@ export const TICKET_CLAIM = 'onyx:ticket:claim';
 
 const langOf = (ctx: SystemsContext, guildId: string): Lang => ctx.store.getGuild(guildId)?.locale ?? 'en';
 
-function panelRow(lang: Lang): ActionRowBuilder<ButtonBuilder> {
+function panelRow(lang: Lang, labelText?: string): ActionRowBuilder<ButtonBuilder> {
   return new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder().setCustomId(TICKET_OPEN).setLabel(st(lang, 'tick.panel-button')).setStyle(ButtonStyle.Primary),
+    new ButtonBuilder()
+      .setCustomId(TICKET_OPEN)
+      .setLabel((labelText ?? '').trim().slice(0, 80) || st(lang, 'tick.panel-button'))
+      .setStyle(ButtonStyle.Primary),
   );
 }
 
@@ -47,20 +50,44 @@ function ticketRow(lang: Lang, claimed: boolean): ActionRowBuilder<ButtonBuilder
   );
 }
 
+function slug(value: string, fallback: string): string {
+  const clean = (value ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0600-\u06ff-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24);
+  return clean || fallback;
+}
+
+/** Channel name from the owner's pattern: {number}, {user}, {subject}. */
+export function ticketChannelName(pattern: string, number: number, username: string, subject: string): string {
+  const source = (pattern ?? '').trim() || 'ticket-{number}';
+  const name = source
+    .replace(/\{number\}/g, String(number).padStart(4, '0'))
+    .replace(/\{user\}/g, slug(username, 'member'))
+    .replace(/\{subject\}/g, slug(subject, 'ticket'))
+    .replace(/[^\w\u0600-\u06ff-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 100);
+  return name || `ticket-${String(number).padStart(4, '0')}`;
+}
+
 export async function postTicketPanel(channel: TextChannel, ctx: SystemsContext, lang: Lang): Promise<void> {
   const guild = channel.guild;
   const cfg = ctx.systems.getGuild(guild.id);
+  const panelTitle = (cfg.tickets.panelTitle ?? '').trim() || st(lang, 'tick.panel-title');
+  const panelBody = (cfg.tickets.panelBody ?? '').trim() || st(lang, 'tick.panel-body');
   await channel.send({
     embeds: [
       panelEmbed({
         lang,
-        title: st(lang, 'tick.panel-title'),
-        description: st(lang, 'tick.panel-body'),
+        title: panelTitle,
+        description: panelBody,
         thumbnail: guild.iconURL({ size: 128 }) ?? null,
-        footer: `${guild.name} · ${st(lang, 'tick.panel-title')}`,
+        footer: `${guild.name} · ${panelTitle}`,
       }),
     ],
-    components: [panelRow(lang)],
+    components: [panelRow(lang, cfg.tickets.buttonLabel)],
   });
   cfg.tickets.panelChannelId = channel.id;
   cfg.tickets.enabled = true;
@@ -274,7 +301,7 @@ export async function createTicket(
   }
   const channel = await guild.channels
     .create({
-      name: `ticket-${String(number).padStart(4, '0')}`,
+      name: ticketChannelName(cfg.tickets.nameFormat, number, userTag.split('#')[0] ?? 'member', subject),
       type: ChannelType.GuildText,
       parent: cfg.tickets.categoryId,
       topic: `${id} · ${userTag} · ${subject}`,
@@ -304,7 +331,9 @@ export async function createTicket(
       panelEmbed({
         lang,
         title: `${id} · ${subject}`,
-        description: st(lang, 'tick.intro', [`<@${userId}>`, subject]),
+        description: (cfg.tickets.openMessage ?? '').trim()
+          ? cfg.tickets.openMessage.replace(/\{user\}/g, `<@${userId}>`).replace(/\{subject\}/g, subject).slice(0, 2000)
+          : st(lang, 'tick.intro', [`<@${userId}>`, subject]),
         footer: `${guild.name} · ${id}`,
       }),
     ],

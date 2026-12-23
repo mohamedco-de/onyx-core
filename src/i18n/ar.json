@@ -1283,5 +1283,15 @@
   "nav.group-owner": "المالك",
   "bot.cmd.whitelist-action": "شنو تسوي: إضافة أو إزالة أو عرض.",
   "bot.brand": "أونكس كور",
-  "bot.saving": "جاري الحفظ…"
+  "bot.saving": "جاري الحفظ…",
+  "tickets.panel-title": "عنوان البانل",
+  "tickets.panel-title-hint": "العنوان اللي يطلع فوق في كارت البانل.",
+  "tickets.panel-body": "نص البانل",
+  "tickets.panel-body-hint": "السطر اللي يطلع تحت العنوان في كارت البانل.",
+  "tickets.button-label": "نص زر الفتح",
+  "tickets.button-label-hint": "النص اللي على الزر اللي يفتح التذكرة.",
+  "tickets.name-format": "شكل اسم الروم",
+  "tickets.name-format-hint": "شكل اسم روم التذكرة. استخدم {number} و {user} و {subject}.",
+  "tickets.open-message": "رسالة الفتح",
+  "tickets.open-message-hint": "أول رسالة جوه التذكرة. {user} و {subject} بيتستبدلوا."
 }

@@ -1283,5 +1283,15 @@
   "nav.group-owner": "Owner",
   "bot.cmd.whitelist-action": "Which action: add, remove or list.",
   "bot.brand": "ONYX CORE",
-  "bot.saving": "Saving…"
+  "bot.saving": "Saving…",
+  "tickets.panel-title": "Panel title",
+  "tickets.panel-title-hint": "The heading on the panel card.",
+  "tickets.panel-body": "Panel text",
+  "tickets.panel-body-hint": "The line under the heading on the panel card.",
+  "tickets.button-label": "Button label",
+  "tickets.button-label-hint": "The text on the button that opens a ticket.",
+  "tickets.name-format": "Channel name format",
+  "tickets.name-format-hint": "How the ticket channel is named. Use {number}, {user} and {subject}.",
+  "tickets.open-message": "Opening message",
+  "tickets.open-message-hint": "The first message inside the ticket. {user} and {subject} are replaced."
 }

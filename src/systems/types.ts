@@ -92,6 +92,14 @@ export interface TicketConfig {
   /** max open tickets per member, 0 = unlimited */
   maxPerMember: number;
   counter: number;
+  /** panel wording; empty falls back to the built-in text */
+  panelTitle: string;
+  panelBody: string;
+  buttonLabel: string;
+  /** channel name pattern: {number} {user} {subject} */
+  nameFormat: string;
+  /** first message inside a new ticket: {user} {subject} */
+  openMessage: string;
 }
 
 export interface TicketRecord {

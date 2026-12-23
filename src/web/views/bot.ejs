@@ -202,12 +202,42 @@
 
   let pending = { avatar: null, banner: null };
 
-  const readFile = (file) =>
+  /**
+   * Read an image and fit it to what Discord accepts before it is sent:
+   * avatar 512x512, banner 1200x480, centre-cropped, PNG. A phone photo is
+   * several MB as a data URL and used to be rejected by the request size
+   * limit; after the canvas pass it is a few hundred KB and always square
+   * (avatar) or 5:2 (banner), which is what the API wants.
+   */
+  const prepareImage = (file, kind) =>
     new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(new Error('read failed'));
-      reader.readAsDataURL(file);
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      const target = kind === 'avatar' ? { w: 512, h: 512 } : { w: 1200, h: 480 };
+      img.onload = () => {
+        try {
+          const scale = Math.max(target.w / img.naturalWidth, target.h / img.naturalHeight);
+          const w = Math.round(img.naturalWidth * scale);
+          const h = Math.round(img.naturalHeight * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = target.w;
+          canvas.height = target.h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('canvas');
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, Math.round((target.w - w) / 2), Math.round((target.h - h) / 2), w, h);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL('image/png'));
+        } catch (error) {
+          URL.revokeObjectURL(url);
+          reject(error);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('read failed'));
+      };
+      img.src = url;
     });
 
   const paint = () => {
@@ -326,7 +356,8 @@
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'failed');
+      if (res.status === 413) throw new Error(<%- JSON.stringify(t('bot.too-big')) %>);
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
       const failed = Object.keys(data.errors || {});
       if (failed.length) {
         const first = data.errors[failed[0]];
@@ -362,7 +393,14 @@
         event.target.value = '';
         return;
       }
-      const dataUrl = await readFile(file);
+      let dataUrl;
+      try {
+        dataUrl = await prepareImage(file, id === 'botAvatarFile' ? 'avatar' : 'banner');
+      } catch (error) {
+        toast(<%- JSON.stringify(t('bot.too-big')) %>, true);
+        event.target.value = '';
+        return;
+      }
       if (id === 'botAvatarFile') pending.avatar = dataUrl;
       else pending.banner = dataUrl;
       paint();

@@ -78,7 +78,58 @@
           <button class="pb-help" type="button" title="<%- t('tickets.max-hint') %>">?</button>
         </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;margin-top:18px">
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('tickets.panel-title') %></div>
+          <div class="pb-hint"><%- t('tickets.panel-title-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" data-skey="panelTitle" value="<%= tk.panelTitle || '' %>" placeholder="">
+          <button class="pb-help" type="button" title="<%- t('tickets.panel-title-hint') %>">?</button>
+        </div>
+      </div>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('tickets.panel-body') %></div>
+          <div class="pb-hint"><%- t('tickets.panel-body-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" data-skey="panelBody" value="<%= tk.panelBody || '' %>" placeholder="">
+          <button class="pb-help" type="button" title="<%- t('tickets.panel-body-hint') %>">?</button>
+        </div>
+      </div>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('tickets.button-label') %></div>
+          <div class="pb-hint"><%- t('tickets.button-label-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" data-skey="buttonLabel" value="<%= tk.buttonLabel || '' %>" placeholder="">
+          <button class="pb-help" type="button" title="<%- t('tickets.button-label-hint') %>">?</button>
+        </div>
+      </div>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('tickets.name-format') %></div>
+          <div class="pb-hint"><%- t('tickets.name-format-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" data-skey="nameFormat" value="<%= tk.nameFormat || '' %>" placeholder="ticket-{number}">
+          <button class="pb-help" type="button" title="<%- t('tickets.name-format-hint') %>">?</button>
+        </div>
+      </div>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t('tickets.open-message') %></div>
+          <div class="pb-hint"><%- t('tickets.open-message-hint') %></div>
+        </div>
+        <div class="pb-row-ctl">
+          <input class="pb-input" data-skey="openMessage" value="<%= tk.openMessage || '' %>" placeholder="">
+          <button class="pb-help" type="button" title="<%- t('tickets.open-message-hint') %>">?</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px">
+        <button class="pb-btn" data-sys-action="tickets" data-action="panel"><%- icon('send', 16) %> <%- t('tickets.post-panel') %></button>
         <button class="pb-btn primary" data-sys-save="tickets"><%- icon('check', 16) %> <%- t('tickets.save') %></button>
       </div>
     </div>

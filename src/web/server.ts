@@ -130,7 +130,7 @@ export function createServer(deps: ServerDeps): express.Express {
   // background uploads arrive as data URLs, so this route gets its own larger parser
   app.use('/api/guilds/:guildId/welcome/background', express.json({ limit: '12mb' }));
   // bot avatar and banner uploads arrive the same way
-  app.use('/api/guilds/:guildId/bot', express.json({ limit: '12mb' }));
+  app.use('/api/guilds/:guildId/bot', express.json({ limit: '25mb' }));
   app.use(express.json({ limit: '128kb' }));
   app.use(express.urlencoded({ extended: false }));
   app.use(
@@ -1298,6 +1298,27 @@ export function createServer(deps: ServerDeps): express.Express {
       }
       const { postPanel } = await import('../systems/activation.js');
       await postPanel(channel as never, { client: bot!.client, store, systems, executor: bot!.executor }, store.getGuild(guildId)?.locale ?? 'en');
+      res.json({ ok: true });
+      return;
+    }
+
+    if (section === 'tickets' && action === 'panel') {
+      if (!guild) {
+        res.status(409).json({ error: 'The bot is offline, so nothing was posted.' });
+        return;
+      }
+      const channelId = String(body.panelChannelId ?? cfg.tickets.panelChannelId ?? '');
+      const channel = guild.channels.cache.get(channelId);
+      if (!channel || !channel.isTextBased()) {
+        res.status(400).json({ error: 'Pick a text channel first.' });
+        return;
+      }
+      const { postTicketPanel } = await import('../systems/tickets.js');
+      await postTicketPanel(
+        channel as never,
+        { client: bot!.client, store, systems, executor: bot!.executor },
+        store.getGuild(guildId)?.locale ?? 'en',
+      );
       res.json({ ok: true });
       return;
     }
