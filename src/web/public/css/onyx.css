@@ -1809,3 +1809,75 @@ div.pick:hover { transform: none; box-shadow: none; }
   .mod-cmd-grid { grid-template-columns: minmax(0, 1fr); }
   .mod-cmd-row code { min-width: 0; }
 }
+
+
+/* ------------------------------------------------------------ top bar v2 */
+header.topbar.pb-top {
+  display: flex; align-items: center; gap: 14px;
+  min-height: 58px !important; height: 58px !important; padding: 0 16px !important;
+  border: 0 !important; border-bottom: 1px solid rgba(120,150,235,.10) !important;
+  background: linear-gradient(180deg, rgba(8,13,30,.92), rgba(4,8,20,.78)) !important;
+  backdrop-filter: blur(10px) !important; box-shadow: none !important;
+}
+.pb-top .tb-lead { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+.pb-top .menu-btn {
+  width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px;
+  display: inline-grid; place-items: center; color: var(--tx2);
+  background: rgba(120,150,235,.07); border: 1px solid rgba(120,150,235,.12);
+  transition: background .16s ease, color .16s ease;
+}
+.pb-top .menu-btn:hover { background: rgba(120,150,235,.14); color: #e8efff; }
+.pb-top .gicon { width: 32px !important; height: 32px !important; flex: 0 0 32px !important; border-radius: 9px !important; overflow: hidden; }
+.pb-top .gicon img { width: 100%; height: 100%; object-fit: cover; }
+.pb-top .tb-title { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pb-top .tb-title h1 {
+  font-size: 15px !important; font-weight: 650 !important; line-height: 1.2 !important; letter-spacing: -.1px !important; font-family: inherit !important;
+  margin: 0; color: #eef4ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pb-top .tb-title .crumb { font-size: 11px; color: var(--tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-top .pb-top-word { flex: 0 0 auto; opacity: .5; }
+.pb-top .tb-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; margin-inline-start: auto; }
+.pb-top .lang-seg {
+  display: inline-flex; align-items: center; padding: 3px; gap: 2px;
+  border-radius: 11px; background: rgba(120,150,235,.07); border: 1px solid rgba(120,150,235,.13);
+}
+.pb-top .lang-seg .seg {
+  display: inline-grid; place-items: center; height: 26px; min-width: 34px; padding: 0 8px;
+  border-radius: 8px; font-size: 11px; font-weight: 700; letter-spacing: .3px;
+  color: var(--tx3); text-decoration: none; transition: background .16s ease, color .16s ease;
+}
+.pb-top .lang-seg .seg:hover { color: #cfe0ff; }
+.pb-top .lang-seg .seg.on {
+  color: #fff; background: linear-gradient(180deg, #2f6bf0, #2456cf);
+  box-shadow: 0 2px 8px -2px rgba(37,99,235,.7);
+}
+.pb-top .tb-sep { width: 1px; height: 22px; background: rgba(120,150,235,.14); margin: 0 2px; }
+.pb-top .avatar-btn { width: 30px; height: 30px; flex: 0 0 30px; }
+.pb-top .out {
+  width: 32px; height: 32px; border-radius: 9px; display: inline-grid; place-items: center;
+  color: var(--tx3); background: rgba(120,150,235,.06); border: 1px solid rgba(120,150,235,.11);
+  transition: color .16s ease, background .16s ease, border-color .16s ease;
+}
+.pb-top .out:hover { color: #ff8f8f; background: rgba(255,90,90,.10); border-color: rgba(255,90,90,.24); }
+
+@media (max-width: 700px) {
+  header.topbar.pb-top { height: 54px !important; min-height: 54px !important; gap: 8px; padding: 0 10px !important; }
+  .pb-top .pb-top-word { display: none; }
+  .pb-top .tb-title .crumb { display: none; }
+  .pb-top .tb-title h1 { font-size: 14px !important; }
+  .pb-top .gicon { width: 28px !important; height: 28px !important; flex-basis: 28px !important; border-radius: 8px !important; }
+  .pb-top .menu-btn { width: 34px; height: 34px; flex-basis: 34px; }
+  .pb-top .tb-actions { gap: 6px; }
+  .pb-top .lang-seg .seg { min-width: 30px; height: 24px; padding: 0 6px; font-size: 10.5px; }
+  .pb-top .avatar-btn { width: 28px; height: 28px; flex-basis: 28px; }
+  .pb-top .out { width: 30px; height: 30px; }
+}
+@media (max-width: 380px) {
+  .pb-top .tb-sep { display: none; }
+  .pb-top .tb-actions { gap: 5px; }
+}
+
+header.topbar.pb-top .gicon .avatar,
+header.topbar.pb-top .gicon .avatar.lg { width: 100% !important; height: 100% !important; font-size: 12px !important; border-radius: 9px !important; }
+header.topbar.pb-top .gicon:empty { display: none !important; }
+header.topbar.pb-top .tb-title h1 { font-size: 15px !important; }

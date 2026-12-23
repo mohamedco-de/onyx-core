@@ -1,29 +1,36 @@
 <header class="topbar pb-top">
-  <button class="menu-btn" id="menuBtn" aria-label="<%= t('p.topbar.menu') %>"><%- icon('menu') %></button>
-  <% if (typeof guild !== 'undefined' && guild) { %>
-    <%
-      const iconRaw = guild.icon || '';
-      const iconSrc = /^https?:/i.test(iconRaw)
-        ? iconRaw
-        : (iconRaw && !iconRaw.startsWith('/') ? `https://cdn.discordapp.com/icons/${guild.id}/${iconRaw}.png?size=64` : (iconRaw || ''));
-    %>
-    <span class="gicon"><span class="avatar lg"><%= initials(guild.name) %></span><% if (iconSrc) { %><img src="<%= iconSrc %>" alt="" onerror="this.remove()"><% } %></span>
-  <% } %>
-  <h1><%= typeof guild !== 'undefined' && guild ? guild.name : t('p.sidebar.overview') %></h1>
+  <div class="tb-lead">
+    <button class="menu-btn" id="menuBtn" aria-label="<%= t('p.topbar.menu') %>"><%- icon('menu') %></button>
+    <% if (typeof guild !== 'undefined' && guild) { %>
+      <%
+        const iconRaw = guild.icon || '';
+        const iconSrc = /^https?:/i.test(iconRaw)
+          ? iconRaw
+          : (iconRaw && !iconRaw.startsWith('/') ? `https://cdn.discordapp.com/icons/${guild.id}/${iconRaw}.png?size=64` : (iconRaw || ''));
+      %>
+      <span class="gicon"><span class="avatar lg"><%= initials(guild.name) %></span><% if (iconSrc) { %><img src="<%= iconSrc %>" alt="" onerror="this.remove()"><% } %></span>
+    <% } %>
+    <div class="tb-title">
+      <h1><%= typeof guild !== 'undefined' && guild ? guild.name : t('p.sidebar.overview') %></h1>
+      <% if (typeof crumb !== 'undefined' && crumb) { %><span class="crumb"><%= crumb %></span><% } %>
+    </div>
+  </div>
+
   <span class="pb-top-word"><b>ONYX<span>CORE</span></b></span>
-  <span class="spacer"></span>
-  <div class="cluster">
+
+  <div class="tb-actions">
     <%
       const langNext = encodeURIComponent(path) + (typeof guild !== 'undefined' && guild ? '&guild=' + guild.id : '');
+      const other = lang === 'ar' ? 'en' : 'ar';
     %>
-    <a class="langpick" href="/language/<%= lang === 'ar' ? 'en' : 'ar' %>?next=<%= langNext %>">
-      <span class="<%= lang === 'ar' ? 'on' : 'off' %>">AR</span>
-      <span class="<%= lang === 'en' ? 'on' : 'off' %>">EN</span>
-      <%- icon('chevron', 14) %>
-    </a>
+    <div class="lang-seg" role="group" aria-label="language">
+      <a class="seg <%= lang === 'ar' ? 'on' : '' %>" href="/language/ar?next=<%= langNext %>">AR</a>
+      <a class="seg <%= lang === 'en' ? 'on' : '' %>" href="/language/en?next=<%= langNext %>">EN</a>
+    </div>
     <% if (user) { %>
+      <span class="tb-sep"></span>
       <span class="avatar-btn"><span class="avatar"><%= initials(user.username) %></span><% if (user.avatar && /^https?:/i.test(user.avatar)) { %><img src="<%= user.avatar %>" alt="" onerror="this.remove()"><% } %></span>
-      <form method="post" action="/auth/logout"><button class="out" type="submit" title="<%= t('p.sidebar.sign-out') %>"><%- icon('logout', 20) %></button></form>
+      <form method="post" action="/auth/logout"><button class="out" type="submit" title="<%= t('p.sidebar.sign-out') %>"><%- icon('logout', 18) %></button></form>
     <% } %>
   </div>
 </header>

@@ -155,7 +155,7 @@ export function createServer(deps: ServerDeps): express.Express {
   app.use('/api', rateLimit({ windowMs: 60_000, max: 120 }));
 
   // changes on every restart, so a deploy busts the browser's 7-day css cache
-  app.locals.assetVersion = Date.now().toString(36);
+  app.locals.assetVersion = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   app.locals.icon = icon;
   app.locals.brand = config.brand;
   app.locals.ago = ago;
