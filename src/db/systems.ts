@@ -45,6 +45,13 @@ const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 export function defaultSystems(): SystemsConfig {
   return {
+    counters: {
+      enabled: false,
+      members: { channelId: null, template: 'الأعضاء: {count}' },
+      online: { channelId: null, template: 'الأونلاين: {count}' },
+      humans: { channelId: null, template: 'الأعضاء الحقيقيين: {count}' },
+      bots: { channelId: null, template: 'البوتات: {count}' },
+    },
     activation: {
       enabled: false,
       channelId: null,
@@ -225,6 +232,14 @@ export class SystemsStore {
           ...(defaults[key] as unknown as Record<string, unknown>),
           ...((existing[key] as unknown as Record<string, unknown>) ?? {}),
         };
+      }
+      // a blank counter template would name the channel with a bare number, so
+      // an empty one always falls back to the shipped default
+      const counters = existing.counters as unknown as Record<string, { channelId: string | null; template: string }>;
+      for (const key of ['members', 'online', 'humans', 'bots'] as const) {
+        if (counters[key] && !String(counters[key].template ?? '').trim()) {
+          counters[key].template = defaults.counters[key].template;
+        }
       }
       return existing;
     }

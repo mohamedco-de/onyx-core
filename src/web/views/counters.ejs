@@ -1,0 +1,55 @@
+<%- include('partials/shell-start', { title: title, active: active, guild: guild, stats: stats }) %>
+<% const ct = counters; %>
+<div class="pb-wrap">
+  <div class="pb-crumb">
+    <a href="/app/<%= guild.id %>/modules"><%- t('nav.modules') %></a>
+    <span class="sep">/</span>
+    <h1><%- t('counters.title') %></h1>
+    <span class="spacer"></span>
+    <span class="pb-label" style="margin:0"><%= ct.enabled ? t('counters.on') : t('counters.off') %></span>
+  </div>
+
+  <div class="pb-card" data-sys-card="counters">
+    <h3 class="pb-h3"><%- t('counters.settings') %></h3>
+    <div class="pb-row">
+      <div class="pb-row-main">
+        <div class="pb-label"><%- t('counters.state') %></div>
+        <div class="pb-hint"><%- t('counters.state-hint') %></div>
+      </div>
+      <div class="pb-row-ctl">
+        <input type="checkbox" class="pb-switch" data-skey="enabled" data-type="bool" <%= ct.enabled ? 'checked' : '' %>>
+        <button class="pb-help" type="button" title="<%- t('counters.state-hint') %>">?</button>
+      </div>
+    </div>
+
+    <% [['members', 'counters.members', 'counters.members-hint'], ['online', 'counters.online', 'counters.online-hint'], ['humans', 'counters.humans', 'counters.humans-hint'], ['bots', 'counters.bots', 'counters.bots-hint']].forEach(function (row) { const slot = ct[row[0]] || {}; %>
+      <div class="pb-row">
+        <div class="pb-row-main">
+          <div class="pb-label"><%- t(row[1]) %></div>
+          <div class="pb-hint"><%- t(row[2]) %></div>
+        </div>
+        <div class="pb-row-ctl" style="flex-wrap:wrap;justify-content:flex-end;gap:8px">
+          <select class="pb-select" data-skey="<%= row[0] %>.channelId" data-type="null-empty" style="min-width:180px">
+            <option value="">—</option>
+            <% channels.filter(function (c) { return c.type === 2 || c.type === 13; }).forEach(function (c) { %>
+              <option value="<%= c.id %>" <%= slot.channelId === c.id ? 'selected' : '' %>><%= c.name %></option>
+            <% }); %>
+          </select>
+          <input class="pb-input" data-skey="<%= row[0] %>.template" data-type="string" value="<%= slot.template || '' %>" placeholder="{count}" style="min-width:190px">
+          <button class="pb-help" type="button" title="<%- t(row[2]) %>">?</button>
+        </div>
+      </div>
+    <% }); %>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">
+      <button class="sys-btn ghost" data-sys-action="counters" data-action="refresh"><%- icon('bolt', 14) %> <%- t('counters.refresh') %></button>
+      <button class="pb-btn primary" data-sys-save="counters"><%- icon('check', 16) %> <%- t('counters.save') %></button>
+    </div>
+  </div>
+
+  <div class="pb-card" style="margin-top:16px">
+    <h3 class="pb-h3"><%- t('counters.how') %></h3>
+    <p class="pb-hint" style="margin:0"><%- t('counters.how-body') %></p>
+  </div>
+</div>
+<%- include('partials/foot') %>

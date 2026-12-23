@@ -19,6 +19,7 @@ import { Executor } from './executor';
 import { clearGlobalCommands, handleCommand, handleComponent, syncAllGuildCommands, syncGuildCommands } from './commands';
 import type { SystemsStore } from '../db/systems';
 import { handleDmMessage as onDmMessage } from '../systems/activation';
+import { noteCounterEvent, startCounters } from '../systems/counters';
 import type { SystemsContext } from '../systems/context';
 import { handleSystemCommand, handleSystemComponent, handleSystemModal, SYSTEM_COMMANDS } from '../systems/commands';
 import { MusicService } from '../systems/music';
@@ -101,6 +102,7 @@ function wire(input: {
     });
     // application emojis are not cached until asked for, and the dashboard
     // pickers list them: fetch once at boot so the cache is warm
+    startCounters(client, systems);
     void client.application?.emojis
       .fetch()
       .then((emojis) => log.info(`app emojis: ${emojis.size}`))
@@ -161,6 +163,7 @@ function wire(input: {
 
   client.on(Events.GuildMemberAdd, async (member: GuildMember) => {
     if (!client.user) return;
+    noteCounterEvent(client, systems, member.guild.id);
     if (!member.user.bot) {
       await onMemberJoin(member, sctx).catch(() => undefined);
       await sendWelcome(member, sctx).catch(() => undefined);
@@ -207,6 +210,7 @@ function wire(input: {
   client.on(Events.PresenceUpdate, (_old, next) => {
     try {
       if (!next.guild || !next.member) return;
+      noteCounterEvent(client, systems, next.guild.id);
       trackPresence(sctx, next.guild.id, next.userId, next.activities ?? []);
     } catch (err) {
       log.warn('presence tracking failed', { error: (err as Error).message });

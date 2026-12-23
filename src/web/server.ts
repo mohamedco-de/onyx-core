@@ -782,6 +782,21 @@ export function createServer(deps: ServerDeps): express.Express {
     });
   });
 
+  app.get('/app/:guildId/counters', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
+    // the counters section is read straight from the store: sysView carries the
+    // other systems, and an empty view here would wipe the templates on save
+    const counters = systems.getGuild(cfg.id).counters;
+    res.render('counters', {
+      title: 'Counters',
+      active: 'counters',
+      stats,
+      guild: cfg,
+      counters,
+      channels: channelList(cfg.id, ['text', 'voice', 'category']),
+    });
+  });
+
   app.get('/app/:guildId/shortcuts', requireAuth, loadGuild, (req: GuildRequest, res) => {
     const lang = normalizeLang(req.session.lang ?? config.defaultLang);
     const { cfg, stats } = guildView(req.params.guildId as string, lang);
@@ -1425,6 +1440,17 @@ export function createServer(deps: ServerDeps): express.Express {
     const action = String(body.action ?? '');
     const guild = bot?.client.guilds.cache.get(guildId);
     const cfg = systems.getGuild(guildId);
+
+    if (section === 'counters' && action === 'refresh') {
+      if (!guild) {
+        res.status(409).json({ error: 'The bot is offline, so the counters were not touched.' });
+        return;
+      }
+      const { updateGuildCounters } = await import('../systems/counters.js');
+      const changed = await updateGuildCounters(bot!.client, systems, guildId, true);
+      res.json({ ok: true, changed });
+      return;
+    }
 
     if (section === 'activation' && action === 'dm-code') {
       const userId = req.session.user?.id ?? '';

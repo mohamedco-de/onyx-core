@@ -329,7 +329,27 @@ export interface ProfileRoomConfig {
   cooldownSeconds: number;
 }
 
+export interface CounterSlot {
+  /** the voice channel whose name is kept in sync */
+  channelId: string | null;
+  /** name template; {count} is replaced with the number */
+  template: string;
+}
+
+export interface CounterConfig {
+  enabled: boolean;
+  /** every member in the server */
+  members: CounterSlot;
+  /** members whose status is not offline */
+  online: CounterSlot;
+  /** human members only */
+  humans: CounterSlot;
+  /** bot accounts only */
+  bots: CounterSlot;
+}
+
 export interface SystemsConfig {
+  counters: CounterConfig;
   activation: ActivationConfig;
   economy: EconomyConfig;
   tickets: TicketConfig;
