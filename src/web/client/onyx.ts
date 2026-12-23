@@ -265,12 +265,22 @@ $('[data-lockdown]')?.addEventListener('click', async (event) => {
   }
 });
 
-// settings tabs: one panel at a time, hash-addressable
+// settings tabs: one panel at a time, hash-addressable.
+// The display is set inline as well as by class: on a phone some stylesheet
+// rules (or an older cached one) can keep .pb-panel hidden even when it is the
+// active tab, which shows up as a tab bar with an empty page under it.
+const showPanel = (name: string): void => {
+  document.querySelectorAll<HTMLElement>('[data-pb-tab]').forEach((b) => b.classList.toggle('on', b.dataset.pbTab === name));
+  document.querySelectorAll<HTMLElement>('[data-pb-panel]').forEach((panel) => {
+    const active = panel.dataset.pbPanel === name;
+    panel.classList.toggle('on', active);
+    panel.style.display = active ? 'block' : 'none';
+  });
+};
 document.querySelectorAll<HTMLElement>('[data-pb-tab]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const name = btn.dataset.pbTab as string;
-    document.querySelectorAll<HTMLElement>('[data-pb-tab]').forEach((b) => b.classList.toggle('on', b === btn));
-    document.querySelectorAll<HTMLElement>('[data-pb-panel]').forEach((panel) => panel.classList.toggle('on', panel.dataset.pbPanel === name));
+    showPanel(name);
     history.replaceState(null, '', '#' + name);
   });
 });

@@ -3,6 +3,7 @@ import type { SystemsContext } from './context';
 import { handleSystemCommand } from './commands';
 import type { MusicService } from './music';
 import type { ShortcutEntry } from './types';
+import { scoped } from '../logger';
 
 /**
  * Custom shortcuts: a bare word the owner defines per server (like the profile
@@ -88,6 +89,29 @@ function messageInteraction(message: Message, member: GuildMember, hit: Shortcut
   return base;
 }
 
+/**
+ * Two people type the same Arabic word with different letters: alef with a
+ * hamza vs bare alef, ta marbuta vs ha, alef maqsura vs ya, with or without
+ * tashkeel or a trailing zero-width space, or with a stray leading slash.
+ * Normalise both sides before comparing so a saved trigger matches however
+ * it was typed.
+ */
+const log = scoped('shortcuts');
+
+export function normalizeTrigger(value: string): string {
+  return (value ?? '')
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+    .replace(/\u0640/g, '')
+    .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
+    .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/^[/\\!.]+\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
 export async function onShortcutMessage(
   message: Message,
   ctx: SystemsContext,
@@ -96,15 +120,23 @@ export async function onShortcutMessage(
   if (!message.inGuild() || message.author.bot) return false;
   const cfg = ctx.systems.getGuild(message.guild.id).shortcuts;
   if (!cfg?.enabled || !cfg.entries?.length) return false;
-  const text = message.content.trim().toLowerCase();
+  const text = normalizeTrigger(message.content);
   if (!text) return false;
-  const hit = cfg.entries.find(
-    (entry) =>
-      entry.enabled &&
-      entry.trigger.trim().toLowerCase() === text &&
-      (!entry.channelId || entry.channelId === message.channelId),
+  const byWord = cfg.entries.find(
+    (entry) => entry.enabled && normalizeTrigger(entry.trigger) === text,
   );
-  if (!hit) return false;
+  if (!byWord) return false;
+  const hit =
+    !byWord.channelId || byWord.channelId === message.channelId ? byWord : null;
+  if (!hit) {
+    log.info('shortcut matched but its channel is scoped elsewhere', {
+      guild: message.guild.id,
+      channel: message.channelId,
+      scoped: byWord.channelId,
+      trigger: byWord.trigger,
+    });
+    return false;
+  }
   const member =
     message.member ?? (await message.guild.members.fetch(message.author.id).catch(() => null));
   if (!member) return false;
