@@ -29,6 +29,22 @@ export interface TranscriptMeta {
   closedByTag?: string | null;
 }
 
+interface EmbedField {
+  name: string;
+  value: string;
+  inline: boolean;
+}
+
+interface EmbedView {
+  title: string;
+  description: string;
+  color: string;
+  fields: EmbedField[];
+  footer: string;
+  thumbnail: string | null;
+  image: string | null;
+}
+
 interface Line {
   author: string;
   avatar: string | null;
@@ -36,6 +52,8 @@ interface Line {
   at: string;
   text: string;
   files: Array<{ url: string; name: string; image: boolean }>;
+  embeds: EmbedView[];
+  components: string[];
 }
 
 export function transcriptFileName(meta: TranscriptMeta): string {
@@ -57,6 +75,20 @@ export function renderTranscript(meta: TranscriptMeta, lines: Line[]): string {
         <div class="bubble">
           <header><b>${esc(line.author)}</b>${line.bot ? '<span class="tag">بوت</span>' : ''}<time dir="ltr">${esc(stamp(line.at))}</time></header>
           ${line.text ? `<p>${esc(line.text).replace(/\n/g, '<br>')}</p>` : ''}
+          ${(line.embeds ?? [])
+            .map(
+              (embed) => `
+          <div class="embed" style="border-inline-start-color:${esc(embed.color || '#3b82f6')}">
+            ${embed.title ? `<h3>${esc(embed.title)}</h3>` : ''}
+            ${embed.description ? `<p>${esc(embed.description).replace(/\n/g, '<br>')}</p>` : ''}
+            ${embed.thumbnail ? `<img class="thumb" src="${esc(embed.thumbnail)}" alt="">` : ''}
+            ${embed.fields.length ? `<div class="fields">${embed.fields.map((f) => `<div class="field"><b>${esc(f.name)}</b><span>${esc(f.value).replace(/\n/g, '<br>')}</span></div>`).join('')}</div>` : ''}
+            ${embed.image ? `<img class="embimg" src="${esc(embed.image)}" alt="">` : ''}
+            ${embed.footer ? `<footer>${esc(embed.footer)}</footer>` : ''}
+          </div>`,
+            )
+            .join('')}
+          ${line.components && line.components.length ? `<div class="comps">${line.components.map((c) => `<span class="comp">${esc(c)}</span>`).join('')}</div>` : ''}
           ${line.files
             .map((file) =>
               file.image
@@ -97,6 +129,17 @@ export function renderTranscript(meta: TranscriptMeta, lines: Line[]): string {
   .bubble time { color:var(--muted); font-size:11px; margin-inline-start:auto; }
   .tag { font-size:10px; padding:1px 6px; border-radius:6px; background:rgba(59,130,246,.2); color:#93c5fd; }
   .bubble p { margin:6px 0 0; font-size:14px; line-height:1.7; word-wrap:break-word; }
+  .embed { border:1px solid var(--line); border-inline-start:3px solid #3b82f6; border-radius:10px; padding:10px 12px; margin-top:8px; background:rgba(148,163,184,.05); }
+  .embed h3 { margin:0 0 4px; font-size:14px; }
+  .embed p { margin:4px 0; font-size:13.5px; }
+  .embed .fields { display:flex; flex-wrap:wrap; gap:10px; margin-top:6px; }
+  .embed .field { min-width:140px; flex:1 1 40%; font-size:12.5px; }
+  .embed .field b { display:block; color:#cbd5e1; margin-bottom:2px; font-size:12px; }
+  .embed footer { margin-top:6px; color:var(--muted); font-size:11px; }
+  .embed .thumb { max-width:72px; border-radius:8px; float:inline-start; margin-inline-end:10px; }
+  .embed .embimg { max-width:280px; border-radius:10px; margin-top:8px; display:block; }
+  .comps { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .comp { font-size:11.5px; padding:4px 9px; border-radius:8px; border:1px solid var(--line); background:rgba(148,163,184,.08); color:#cbd5e1; }
   .img img { max-width:260px; border-radius:10px; margin-top:8px; display:block; }
   .file { display:inline-block; margin-top:8px; font-size:12px; color:#93c5fd; }
   .foot { margin-top:26px; text-align:center; color:var(--muted); font-size:11.5px; }
@@ -147,6 +190,24 @@ export async function collectLines(channel: TextChannel): Promise<Line[]> {
           name: file.name,
           image: Boolean(file.contentType?.startsWith('image/')),
         })),
+        embeds: message.embeds.map((embed) => ({
+          title: embed.title ?? '',
+          description: embed.description ?? '',
+          color: embed.color ? `#${embed.color.toString(16).padStart(6, '0')}` : '#3b82f6',
+          fields: (embed.fields ?? []).map((field) => ({ name: field.name, value: field.value, inline: Boolean(field.inline) })),
+          footer: embed.footer?.text ?? '',
+          thumbnail: embed.thumbnail?.url ?? null,
+          image: embed.image?.url ?? null,
+        })),
+        components: message.components
+          .map((row) => {
+            const anyRow = row as unknown as { components?: Array<{ label?: string; placeholder?: string; options?: Array<{ label: string }> }> };
+            return (anyRow.components ?? [])
+              .map((part) => part.label ?? part.placeholder ?? (part.options ?? []).map((option) => option.label).join(' / '))
+              .filter(Boolean)
+              .join(' · ');
+          })
+          .filter(Boolean),
       });
     }
     before = sorted[0]?.id;
