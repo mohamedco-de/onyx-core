@@ -1,4 +1,7 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type { Client, Guild, GuildMember, User } from 'discord.js';
+import config from '../config';
 
 /* What a bot can actually see about a member's Nitro and boost status.
    Discord never sends a premium_type field to bots, so "has Nitro" is read from
@@ -16,6 +19,73 @@ export interface NitroPerk {
   present: boolean;
 }
 
+/** The optional user-account token, read from the environment or a file in the data
+    directory. Without it the Nitro read falls back to what a bot token can see. */
+export function userToken(): string | null {
+  if (String(process.env.NITRO_USER_TOKEN ?? 'true').toLowerCase() === 'false') return null;
+  const fromEnv = String(process.env.USER_TOKEN ?? '').trim();
+  if (fromEnv.length > 20) return fromEnv.replace(/^Bot\s+/i, '').replace(/^["']|["']$/g, '');
+  try {
+    const file = path.join(config.dataDir, 'user-token');
+    const raw = fs.readFileSync(file, 'utf8').trim().replace(/^Bot\s+/i, '').replace(/^["']|["']$/g, '');
+    return raw.length > 20 ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface UserProfile {
+  premiumSince: number | null;
+  premiumGuildSince: number | null;
+  /** months from the premium_tenure_N_month badge, when Discord exposes one */
+  tenureMonths: number | null;
+  badgeIds: string[];
+}
+
+const profileCache = new Map<string, { at: number; data: UserProfile | null }>();
+const PROFILE_TTL = 30 * 60 * 1000;
+let lastCall = 0;
+
+/** GET /users/{id}/profile with the user token — the only place premium_since and the
+    tenure badge are exposed. One call every 2.5s at most, cached for half an hour. */
+export async function fetchUserProfile(userId: string): Promise<UserProfile | null> {
+  const token = userToken();
+  if (!token) return null;
+  const hit = profileCache.get(userId);
+  if (hit && Date.now() - hit.at < PROFILE_TTL) return hit.data;
+  const wait = 2500 - (Date.now() - lastCall);
+  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+  lastCall = Date.now();
+  try {
+    const response = await fetch(
+      `https://discord.com/api/v9/users/${userId}/profile?with_mutual_guilds=false&with_mutual_friends=false`,
+      { headers: { Authorization: token, 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(10000) },
+    );
+    if (!response.ok) {
+      profileCache.set(userId, { at: Date.now(), data: null });
+      return null;
+    }
+    const body = (await response.json()) as {
+      premium_since?: string | null;
+      premium_guild_since?: string | null;
+      badges?: Array<{ id?: string }>;
+    };
+    const badgeIds = (body.badges ?? []).map((badge) => String(badge.id ?? ''));
+    const tenure = badgeIds.map((id) => id.match(/^premium_tenure_(\d+)_month/)).find(Boolean);
+    const data: UserProfile = {
+      premiumSince: body.premium_since ? Date.parse(body.premium_since) : null,
+      premiumGuildSince: body.premium_guild_since ? Date.parse(body.premium_guild_since) : null,
+      tenureMonths: tenure ? Number(tenure[1]) : null,
+      badgeIds,
+    };
+    profileCache.set(userId, { at: Date.now(), data });
+    return data;
+  } catch {
+    profileCache.set(userId, { at: Date.now(), data: null });
+    return null;
+  }
+}
+
 export interface NitroInfo {
   id: string;
   username: string;
@@ -26,6 +96,10 @@ export interface NitroInfo {
   premiumSince: number | null;
   guildBoosts: number;
   guildTier: number;
+  /** nitro read through the user token, when one is configured */
+  nitroSince: number | null;
+  nitroTenureMonths: number | null;
+  nitroSource: 'user' | 'bot';
 }
 
 interface RawUser {
@@ -114,6 +188,10 @@ export async function readNitro(
     },
   ];
 
+  const profile = await fetchUserProfile(userId).catch(() => null);
+  const nitroSince = profile?.premiumSince ?? null;
+  const tenure = profile?.tenureMonths ?? null;
+
   return {
     id: raw.id,
     username: raw.username,
@@ -121,8 +199,11 @@ export async function readNitro(
     inGuild: Boolean(member),
     perks,
     detected: perks.filter((perk) => perk.present).length,
-    premiumSince: member?.premiumSince?.getTime() ?? null,
+    premiumSince: member?.premiumSince?.getTime() ?? profile?.premiumGuildSince ?? null,
     guildBoosts: guild?.premiumSubscriptionCount ?? 0,
     guildTier: Number(guild?.premiumTier ?? 0),
+    nitroSince,
+    nitroTenureMonths: tenure,
+    nitroSource: profile ? 'user' : 'bot',
   };
 }

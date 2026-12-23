@@ -658,7 +658,11 @@ export async function renderNitroCard(info: NitroInfo, lang: Lang): Promise<Buff
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = 'rgba(255,255,255,0.09)';
   ctx.stroke();
-  const status = info.detected > 0 ? t(lang, 'NITRO PERKS', 'مستلزمات نيترو') : t(lang, 'NO PERKS', 'بدون مستلزمات');
+  const status = info.nitroSince
+    ? t(lang, 'NITRO ACTIVE', 'نيترو مفعّل')
+    : info.detected > 0
+      ? t(lang, 'NITRO PERKS', 'مستلزمات نيترو')
+      : t(lang, 'NO PERKS', 'بدون مستلزمات');
   text(ctx, status, 329, 557, `600 30px "${FAMILY}"`, '#ffffff', 'center');
   text(ctx, t(lang, 'what the bot can see', 'اللي البوت يشوفه'), 329, 598, `400 20px "${FAMILY}"`, '#8b93a1', 'center');
 
@@ -687,9 +691,15 @@ export async function renderNitroCard(info: NitroInfo, lang: Lang): Promise<Buff
 
   // boost strip
   const strip = 528;
+  const nitroValue = info.nitroSince
+    ? `${new Date(info.nitroSince).toISOString().slice(0, 10)}${info.nitroTenureMonths != null ? ` · ${t(lang, `${info.nitroTenureMonths} mo`, `${info.nitroTenureMonths} شهر`)}` : ''}`
+    : info.nitroTenureMonths != null
+      ? t(lang, `${info.nitroTenureMonths} months by badge`, `${info.nitroTenureMonths} شهر من الشارة`)
+      : t(lang, 'not readable', 'غير مقروء');
   const cells: Array<{ label: string; value: string }> = [
+    { label: t(lang, 'nitro since', 'النيترو من'), value: nitroValue },
     {
-      label: t(lang, 'boost', 'البوست'),
+      label: t(lang, 'boost since', 'البوست من'),
       value: info.premiumSince
         ? new Date(info.premiumSince).toISOString().slice(0, 10)
         : t(lang, 'none', 'لا يوجد'),
@@ -697,10 +707,6 @@ export async function renderNitroCard(info: NitroInfo, lang: Lang): Promise<Buff
     {
       label: t(lang, 'server boosts', 'بوستات السيرفر'),
       value: info.inGuild ? `${info.guildBoosts} · ${t(lang, `tier ${info.guildTier}`, `مستوى ${info.guildTier}`)}` : t(lang, 'not in this server', 'مو بالسيرفر'),
-    },
-    {
-      label: t(lang, 'in this server', 'بالسيرفر'),
-      value: info.inGuild ? t(lang, 'yes', 'نعم') : t(lang, 'no', 'لا'),
     },
   ];
   cells.forEach((cell, index) => {
@@ -720,7 +726,9 @@ export async function renderNitroCard(info: NitroInfo, lang: Lang): Promise<Buff
   if (ar) ctx.direction = 'rtl';
   text(
     ctx,
-    t(lang, 'read from the user endpoint — Discord sends no premium_type to bots', 'مقروء من user endpoint — ديسكورد ما يرسل premium_type للبوتات'),
+    info.nitroSource === 'user'
+      ? t(lang, 'nitro read from the profile endpoint', 'النيترو مقروء من profile endpoint')
+      : t(lang, 'nitro read from public cosmetics — no user token set', 'النيترو مقروء من الـcosmetics العامة — ما فيه توكن مستخدم'),
     1592,
     654,
     `400 18px "${FAMILY}"`,
