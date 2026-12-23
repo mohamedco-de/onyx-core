@@ -66,6 +66,9 @@ export function createClient(): Client {
       GatewayIntentBits.MessageContent,
       GatewayIntentBits.GuildExpressions,
       GatewayIntentBits.GuildPresences,
+      // without this the gateway never sends voice states, so every member's
+      // voice.channel is null and the music commands think nobody is connected
+      GatewayIntentBits.GuildVoiceStates,
     ],
     partials: [Partials.GuildMember, Partials.Message, Partials.Channel, Partials.User],
     allowedMentions: { parse: [], repliedUser: false },
@@ -85,6 +88,13 @@ function wire(input: {
 
   client.once(Events.ClientReady, async (ready) => {
     log.info(`online as ${ready.user.tag} in ${client.guilds.cache.size} guild(s)`);
+    log.info(`intents in use: ${client.options.intents.toArray().map((i) => GatewayIntentBits[i]).join(', ')}`);
+    // voice states only arrive when the intent is granted, and every music
+    // command depends on them: log the transitions so a missing one is visible
+    client.on(Events.VoiceStateUpdate, (before, after) => {
+      const channel = after.channelId ?? before.channelId ?? 'none';
+      log.info(`voice state: ${after.member?.user.tag ?? after.id} -> ${channel}`);
+    });
     ready.user.setPresence({
       activities: [{ name: 'over every system', type: ActivityType.Watching }],
       status: 'online',

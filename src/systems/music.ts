@@ -165,6 +165,13 @@ export class MusicService {
     const member = interaction.member as GuildMember | null;
     const voiceChannel = member?.voice?.channelId ?? null;
     if (!voiceChannel) {
+      log.warn('music: no voice channel on the member', {
+        guild: guild.id,
+        user: interaction.user.id,
+        voiceChannel: member?.voice?.channelId ?? null,
+        session: member?.voice?.sessionId ?? null,
+        fromCache: Boolean(member),
+      });
       await interaction.reply({ content: st(lang, 'music.no-voice'), flags: MessageFlags.Ephemeral });
       return;
     }

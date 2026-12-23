@@ -38,10 +38,10 @@
   <link rel="stylesheet" href="/static/css/onyx.css?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '3' %>">
   <link rel="stylesheet" href="/static/css/nova.css?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '3' %>">
   <link rel="stylesheet" href="/static/css/probot.css?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '3' %>">
-  <link rel="stylesheet" href="/static/css/identity.css?v=3">
+  <link rel="stylesheet" href="/static/css/identity.css?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '3' %>">
   <link rel="stylesheet" href="/static/css/first.css?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '3' %>">
-  <link rel="stylesheet" href="/static/css/command.css?v=4">
-  <link rel="stylesheet" href="/static/css/deck.css?v=10">
+  <link rel="stylesheet" href="/static/css/command.css?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '3' %>">
+  <link rel="stylesheet" href="/static/css/deck.css?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '3' %>">
   <% if (typeof pageCss !== 'undefined' && pageCss) { %><link rel="stylesheet" href="<%= pageCss %>"><% } %>
   <script>window.ONYX_STR=<%- JSON.stringify(typeof clientStrings !== 'undefined' ? clientStrings : {}) %>;window.ONYX_LANG='<%= typeof lang !== 'undefined' ? lang : 'en' %>';</script>
 </head>
