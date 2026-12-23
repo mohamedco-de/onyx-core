@@ -34,6 +34,18 @@
     </section>
 
     <section class="pb-card">
+      <div class="fx-head"><h3><%- t('cards.verify') %></h3></div>
+      <div class="dc-stage">
+        <div class="dc-stack">
+          <%- include('partials/discord-embed', { embed: embeds.verify }) %>
+          <div class="dc-components">
+            <button type="button" class="dc-btn primary"><%- t('cards.verify-button') %></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pb-card">
       <div class="fx-head"><h3><%- t('cards.welcome') %></h3></div>
       <div class="dc-stage">
         <%- include('partials/discord-embed', { embed: embeds.welcome }) %>

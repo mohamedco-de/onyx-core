@@ -1192,5 +1192,8 @@
   "cards.welcome-body": "Read the rules, pick your roles, and say hello. The staff is one ticket away if anything is unclear.",
   "cards.field-members": "Members",
   "cards.field-owner": "Owner",
-  "activation.max-attempts": "Wrong codes allowed"
+  "activation.max-attempts": "Wrong codes allowed",
+  "cards.verify": "Verification panel",
+  "cards.verify-button": "Verify",
+  "cards.verify-foot": "verification"
 }

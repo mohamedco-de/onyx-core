@@ -21,6 +21,7 @@ import { GUILD_TABS, MODULE_TABS } from './config-schema';
 import { SCENARIOS, runScenario } from '../core/protection/scenarios';
 import { groupedCommands } from '../systems/registry';
 import { panelEmbed } from '../systems/cards';
+import { st } from '../systems/lang';
 import { caseEmbed } from '../core/ui/embeds';
 import { deployNativeRules, rulesFor } from '../core/protection/native-automod';
 import { scoped } from '../logger';
@@ -515,6 +516,12 @@ export function createServer(deps: ServerDeps): express.Express {
         description: t('cards.announce-body'),
         footer: cfg.name,
         color: config.brand.color,
+      }).toJSON(),
+      verify: panelEmbed({
+        lang,
+        title: st(lang, 'act.title'),
+        description: st(lang, 'act.body-norole'),
+        footer: `${cfg.name} · ${t('cards.verify-foot')}`,
       }).toJSON(),
       welcome: panelEmbed({
         lang,

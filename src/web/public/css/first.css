@@ -653,3 +653,28 @@ body.fx-page {
   .dc-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dc-field.inline { grid-column: span 1; }
 }
+
+.dc-stack { width: 100%; max-width: 440px; }
+.dc-components { margin-top: 6px; display: flex; gap: 8px; }
+.dc-btn {
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  background: #2563eb;
+  cursor: pointer;
+}
+.dc-btn:hover { background: #3b82f6; }
+
+.dc-desc code, .dc-field-value code {
+  background: #1e1f22;
+  border-radius: 3px;
+  padding: 1px 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+}
+.dc-mention { background: rgba(88, 101, 242, 0.25); color: #c9cdfb; border-radius: 3px; padding: 0 3px; }

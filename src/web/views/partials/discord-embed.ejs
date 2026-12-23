@@ -1,20 +1,27 @@
-<% const e = embed; %>
+<% const e = embed;
+   const fmt = (text) => String(text ?? '')
+     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+     .replace(/&lt;@&amp;(\d+)&gt;/g, '<span class="dc-mention">@role</span>')
+     .replace(/&lt;#(\d+)&gt;/g, '<span class="dc-mention">#channel</span>')
+     .replace(/&lt;@(\d+)&gt;/g, '<span class="dc-mention">@member</span>')
+     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+     .replace(/`([^`]+)`/g, '<code>$1</code>'); %>
 <article class="dc-embed" style="--dc-accent:#<%= (e.color ?? 0x2563eb).toString(16).padStart(6, '0') %>">
   <div class="dc-body">
     <% if (e.author) { %>
       <div class="dc-author">
         <% if (e.author.icon_url) { %><img src="<%= e.author.icon_url %>" alt=""><% } %>
-        <span><%= e.author.name %></span>
+        <span><%- fmt(e.author.name) %></span>
       </div>
     <% } %>
     <% if (e.title) { %><h4 class="dc-title"><%= e.title %></h4><% } %>
-    <% if (e.description) { %><p class="dc-desc"><%= e.description %></p><% } %>
+    <% if (e.description) { %><p class="dc-desc"><%- fmt(e.description) %></p><% } %>
     <% if (e.fields && e.fields.length) { %>
       <div class="dc-fields">
         <% e.fields.forEach(function (field) { %>
           <div class="dc-field <%= field.inline ? 'inline' : '' %>">
             <span class="dc-field-name"><%= field.name %></span>
-            <span class="dc-field-value"><%= field.value %></span>
+            <span class="dc-field-value"><%- fmt(field.value) %></span>
           </div>
         <% }); %>
       </div>
