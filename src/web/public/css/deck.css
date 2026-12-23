@@ -249,3 +249,7 @@ td{padding:8px 10px !important;border-bottom:1px solid var(--d-line) !important}
 .topbar .avatar-btn>span.avatar{font-size:11px}
 .topbar .avatar-btn>img,.topbar .gicon>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .topbar .gicon{position:relative;overflow:hidden}
+
+/* avatar partial: initials underneath, cdn photo on top only if it loads */
+.avatar{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center}
+.avatar>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}

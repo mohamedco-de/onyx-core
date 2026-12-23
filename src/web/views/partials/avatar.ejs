@@ -1,2 +1,2 @@
 <% const _name = typeof name !== 'undefined' ? name : '?'; const _size = typeof size !== 'undefined' ? size : ''; %>
-<span class="avatar <%= _size %>"><% if (typeof src !== 'undefined' && src) { %><img src="<%= src %>" alt=""><% } else { %><%= initials(_name) %><% } %></span>
+<span class="avatar <%= _size %>"><%= initials(_name) %><% if (typeof src !== 'undefined' && src && /^https?:/i.test(src)) { %><img src="<%= src %>" alt="" onerror="this.remove()"><% } %></span>
