@@ -124,6 +124,30 @@ export class MusicService {
       this.shoukaku.on('reconnecting', (name, left) => log.warn(`lavalink node ${name} reconnecting, ${left} left`));
       this.shoukaku.on('debug', (name, info) => log.info(`[music-debug] ${name}: ${info}`));
       this.shoukaku.on('close', (name, code, reason) => log.warn(`lavalink node ${name} closed`, { code, reason }));
+      // every five minutes each node is asked to resolve a known track: a node
+      // that cannot even resolve is taken out of the rotation before a member
+      // ever hears a failed play
+      const probe = setInterval(() => {
+        for (const node of this.shoukaku?.nodes.values() ?? []) {
+          if (node.state !== 1) continue;
+          void node.rest
+            .resolve('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+            .then((result) => {
+              const load = (result as { loadType?: string })?.loadType;
+              if (load === 'track' || load === 'playlist') {
+                this.nodeHealth.set(node.name, Math.max(0, (this.nodeHealth.get(node.name) ?? 0) - 250));
+              } else {
+                this.nodeHealth.set(node.name, (this.nodeHealth.get(node.name) ?? 0) + 500);
+                log.warn(`node ${node.name} cannot resolve a test track (${load ?? 'error'})`);
+              }
+            })
+            .catch(() => {
+              this.nodeHealth.set(node.name, (this.nodeHealth.get(node.name) ?? 0) + 500);
+              log.warn(`node ${node.name} failed the resolve probe`);
+            });
+        }
+      }, 5 * 60_000);
+      probe.unref?.();
       // nodes connect asynchronously; a failure never blocks the bot
       setTimeout(() => {
         if (!this.ready) log.warn('no lavalink node came up; /music reports the engine as offline');

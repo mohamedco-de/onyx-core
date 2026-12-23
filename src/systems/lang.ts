@@ -227,7 +227,14 @@ export const S: Record<string, Bi> = {
   'voice.hub-panel-body': { en: 'Join **{0}** and you get your own room, with a control panel.', ar: 'ادخل **{0}** ويصير لك روم خاص، مع بانل تحكم.' },
 
   /* music */
-  'music.offline': { en: 'The music engine is not connected right now.', ar: 'محرك الأغاني مو متصل حالياً.' },
+  'music.offline': {
+    en: 'No music node is answering right now. Try again in a minute.',
+    ar: 'ما فيه نود أغاني شغال الآن — جرّب بعد دقيقة.',
+  },
+  'music.node-down': {
+    en: 'All music nodes refused the track. Try another song or try again shortly.',
+    ar: 'كل نودات الأغاني رفضت التشغيل. جرّب أغنية ثانية أو جرّب بعد شوية.',
+  },
   'music.disabled': { en: 'Music is switched off here.', ar: 'الأغاني مطفية هنا.' },
   'music.no-voice': { en: 'Join a voice channel first.', ar: 'ادخل روم صوتي أول.' },
   'music.queued': { en: 'Queued **{0}** ({1}).', ar: 'انضافت **{0}** ({1}).' },
