@@ -308,7 +308,7 @@ function wire(input: {
         return;
       }
       if (interaction.isButton() || interaction.isStringSelectMenu()) {
-        if (await handleSystemComponent(interaction, sctx)) return;
+        if (await handleSystemComponent(interaction, sctx, music)) return;
         if (interaction.isButton()) await handleComponent(interaction, ctx);
         return;
       }

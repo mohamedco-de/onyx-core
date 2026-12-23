@@ -608,8 +608,15 @@ export async function handleSystemCommand(
 export async function handleSystemComponent(
   interaction: ButtonInteraction | StringSelectMenuInteraction,
   ctx: SystemsContext,
+  music?: MusicService,
 ): Promise<boolean> {
   const id = interaction.customId;
+  if (id.startsWith('onyx:mus:')) {
+    if (!music) return false;
+    if (!interaction.isButton()) return false;
+    await music.handleButton(interaction);
+    return true;
+  }
   if (id === 'onyx:roles:pick' && interaction.isStringSelectMenu()) {
     await handleRolesSelect(interaction, ctx);
     return true;

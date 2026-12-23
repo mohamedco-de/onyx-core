@@ -1,5 +1,5 @@
 import { Connectors, Shoukaku, type NodeOption, type Player } from 'shoukaku';
-import { MessageFlags, type ChatInputCommandInteraction, type Client, type GuildMember } from 'discord.js';
+import { MessageFlags, type ButtonInteraction, type ChatInputCommandInteraction, type Client, type GuildMember } from 'discord.js';
 import config from '../config';
 import { scoped } from '../logger';
 import type { Lang } from '../i18n';
@@ -7,6 +7,7 @@ import type { SystemsContext } from './context';
 import { panelEmbed, label } from './cards';
 import { st } from './lang';
 import { youtubeFirstVideoUrl } from './ytsearch';
+import { nowPlayingRows, renderNowPlayingCard } from './music-card';
 
 const log = scoped('music');
 
@@ -22,6 +23,11 @@ interface Queue {
   loop: 'off' | 'track' | 'queue';
   volume: number;
   current: TrackInfo | null;
+  paused: boolean;
+  lang: Lang;
+  requestedBy: string | null;
+  card: { channelId: string; messageId: string } | null;
+  lastCardAt: number;
 }
 
 function nodesFromEnv(): NodeOption[] {
@@ -90,22 +96,36 @@ export class MusicService {
     }
   }
 
-  private async join(guildId: string, channelId: string, textChannelId: string): Promise<Queue | null> {
+  private async join(guildId: string, channelId: string, textChannelId: string, lang: Lang): Promise<Queue | null> {
     if (!this.shoukaku || !this.ready) return null;
     const existing = this.queues.get(guildId);
     if (existing) {
       existing.textChannelId = textChannelId;
+      existing.lang = lang;
       return existing;
     }
     try {
       const player = await this.shoukaku.joinVoiceChannel({ guildId, channelId, shardId: 0, deaf: true });
-      const queue: Queue = { player, tracks: [], textChannelId, loop: 'off', volume: 60, current: null };
+      const queue: Queue = {
+        player,
+        tracks: [],
+        textChannelId,
+        loop: 'off',
+        volume: 60,
+        current: null,
+        paused: false,
+        lang,
+        requestedBy: null,
+        card: null,
+        lastCardAt: 0,
+      };
       player.on('end', () => void this.next(guildId));
       player.on('exception', () => void this.next(guildId));
       player.on('start', (data: unknown) => {
         const payload = data as { track?: { info?: { title?: string; length?: number } }; info?: { title?: string; length?: number } };
         const info = payload?.track?.info ?? payload?.info ?? {};
         log.info(`track start: ${info.title ?? 'unknown'} (${Math.round((info.length ?? 0) / 1000)}s)`);
+        void this.refreshCard(guildId, true);
       });
       // a heartbeat driven by the node's own player updates, so "playing" is
       // checked against a moving position and not against a node status tick
@@ -115,6 +135,7 @@ export class MusicService {
         if (now - lastBeat < 10000) return;
         lastBeat = now;
         log.info(`position ${Math.round((player.position ?? 0) / 1000)}s on ${player.node?.name ?? '?'}`);
+        void this.refreshCard(guildId);
       });
       this.queues.set(guildId, queue);
       return queue;
@@ -199,7 +220,7 @@ export class MusicService {
       return;
     }
     await interaction.deferReply();
-    const queue = await this.join(guild.id, voiceChannel, interaction.channelId);
+    const queue = await this.join(guild.id, voiceChannel, interaction.channelId, lang);
     if (!queue) {
       await interaction.editReply({ content: st(lang, 'music.offline') });
       return;
@@ -215,18 +236,111 @@ export class MusicService {
     if (accepted.length > 1) queue.volume = queue.volume || cfg.music.defaultVolume;
     if (!queue.current) await this.next(guild.id);
     const first = accepted[0];
-    await interaction.editReply({
-      embeds: [
-        panelEmbed({
-          lang,
-          title: st(lang, queue.current === first ? 'music.nowplaying' : 'music.added'),
-          description: `**${first.info.title}**\n${first.info.author}`,
-          thumbnail: first.info.artworkUrl ?? null,
-          fields: accepted.length > 1 ? [{ name: st(lang, 'music.added'), value: `${accepted.length}` , inline: true }] : [],
-          footer: `${label(lang, 'Requested by', 'طلبها')} ${interaction.user.tag}`,
-        }),
-      ],
+    queue.requestedBy = interaction.user.tag;
+    const playing = queue.current === first;
+    const payload = await this.cardPayload(queue, playing ? {} : { track: first, label: st(lang, 'music.added'), position: 0 });
+    const sent = await interaction.editReply(payload);
+    queue.card = { channelId: sent.channelId, messageId: sent.id };
+    queue.lastCardAt = Date.now();
+  }
+
+  /** the image card plus its control row, for whatever the queue is doing now */
+  private async cardPayload(
+    queue: Queue,
+    options: { track?: TrackInfo; label?: string; position?: number } = {},
+  ) {
+    const track = options.track ?? queue.current;
+    if (!track) return { content: st(queue.lang, 'music.nothing'), files: [], components: [] };
+    const png = await renderNowPlayingCard({
+      lang: queue.lang,
+      label: options.label,
+      title: track.info.title,
+      author: track.info.author,
+      artworkUrl: track.info.artworkUrl ?? null,
+      position: options.position ?? queue.player.position ?? 0,
+      length: track.info.length,
+      paused: queue.paused,
+      loop: queue.loop,
+      volume: queue.volume,
+      queueLength: queue.tracks.length,
+      requester: queue.requestedBy,
     });
+    return { files: [{ attachment: png, name: 'now-playing.png' }], components: nowPlayingRows({ paused: queue.paused, loop: queue.loop }) };
+  }
+
+  /** keep the posted card in step with the player, without hammering the channel */
+  private async refreshCard(guildId: string, force = false): Promise<void> {
+    const queue = this.queues.get(guildId);
+    if (!queue || !queue.card || !queue.current) return;
+    const now = Date.now();
+    if (!force && now - queue.lastCardAt < 15000) return;
+    queue.lastCardAt = now;
+    try {
+      const channel = await this.client.channels.fetch(queue.card.channelId);
+      if (!channel || !channel.isTextBased()) return;
+      const message = await channel.messages.fetch(queue.card.messageId);
+      await message.edit(await this.cardPayload(queue));
+    } catch {
+      /* the message was deleted or the channel is gone; the queue keeps playing */
+    }
+  }
+
+  async handleButton(interaction: ButtonInteraction): Promise<void> {
+    const guildId = interaction.guildId;
+    if (!guildId) return;
+    const action = interaction.customId.split(':')[2] ?? '';
+    const queue = this.queues.get(guildId);
+    const lang: Lang = queue?.lang ?? 'en';
+    if (action === 'queue') {
+      const snapshot = this.snapshot(guildId);
+      const lines = snapshot.tracks.slice(0, 15).map((track, index) => `**${index + 1}.** ${track.info.title} · ${track.info.author}`);
+      await interaction.reply({
+        embeds: [
+          panelEmbed({
+            lang,
+            title: st(lang, 'music.queue-title'),
+            description: lines.length ? lines.join('\n') : st(lang, 'music.queue-empty'),
+            fields: snapshot.current ? [{ name: st(lang, 'music.nowplaying'), value: snapshot.current.info.title }] : [],
+          }),
+        ],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    if (!queue) {
+      await interaction.reply({ content: st(lang, 'music.nothing'), flags: MessageFlags.Ephemeral });
+      return;
+    }
+    if (action === 'pause') {
+      queue.paused = !queue.paused;
+      await queue.player.setPaused(queue.paused).catch(() => undefined);
+    } else if (action === 'skip') {
+      await queue.player.stopTrack().catch(() => undefined);
+    } else if (action === 'stop') {
+      this.queues.delete(guildId);
+      await this.shoukaku?.leaveVoiceChannel(guildId).catch(() => undefined);
+      await interaction
+        .update({ content: st(lang, 'music.stopped'), embeds: [], files: [], attachments: [], components: [] })
+        .catch(() => undefined);
+      return;
+    } else if (action === 'loop') {
+      queue.loop = queue.loop === 'off' ? 'track' : queue.loop === 'track' ? 'queue' : 'off';
+    } else if (action === 'shuffle') {
+      for (let i = queue.tracks.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [queue.tracks[i], queue.tracks[j]] = [queue.tracks[j], queue.tracks[i]];
+      }
+    } else if (action === 'vol-') {
+      await this.volume(guildId, queue.volume - 10);
+    } else if (action === 'vol+') {
+      await this.volume(guildId, queue.volume + 10);
+    }
+    queue.card = { channelId: interaction.channelId, messageId: interaction.message.id };
+    await interaction.deferUpdate().catch(() => undefined);
+    const live = this.queues.get(guildId);
+    if (!live) return;
+    await interaction.editReply(await this.cardPayload(live)).catch(() => undefined);
+    live.lastCardAt = Date.now();
   }
 
   queueFor(guildId: string): Queue | null {
@@ -247,7 +361,10 @@ export class MusicService {
   }
 
   async pause(guildId: string, paused: boolean): Promise<void> {
-    await this.queues.get(guildId)?.player.setPaused(paused).catch(() => undefined);
+    const queue = this.queues.get(guildId);
+    if (!queue) return;
+    queue.paused = paused;
+    await queue.player.setPaused(paused).catch(() => undefined);
   }
 
   async volume(guildId: string, volume: number): Promise<void> {
@@ -262,13 +379,14 @@ export class MusicService {
     if (queue) queue.loop = loop;
   }
 
-  snapshot(guildId: string): { current: TrackInfo | null; tracks: TrackInfo[]; loop: string; volume: number } {
+  snapshot(guildId: string): { current: TrackInfo | null; tracks: TrackInfo[]; loop: string; volume: number; paused: boolean } {
     const queue = this.queues.get(guildId);
     return {
       current: queue?.current ?? null,
       tracks: queue?.tracks ?? [],
       loop: queue?.loop ?? 'off',
       volume: queue?.volume ?? 0,
+      paused: queue?.paused ?? false,
     };
   }
 }
