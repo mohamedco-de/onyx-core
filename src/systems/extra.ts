@@ -576,13 +576,14 @@ async function handleWelcome(interaction: ChatInputCommandInteraction, ctx: Syst
 
 /* ------------------------------------------------------------------- help */
 
-const CATEGORY_EMOJI: Record<string, string> = {
-  protection: '🛡️',
-  moderation: '🔨',
-  tools: '🧰',
-  community: '👥',
-  settings: '⚙️',
-  cases: '📁',
+/** Custom app emojis copied from the owner's server (category -> application emoji). */
+const CATEGORY_EMOJI: Record<string, { id: string; name: string }> = {
+  protection: { id: '1585239257600098385', name: 'lock' },
+  moderation: { id: '1585238886874095651', name: 'ban' },
+  tools: { id: '1585239151794458764', name: 'gear' },
+  community: { id: '1585239208312705086', name: 'join' },
+  settings: { id: '1585239024451190938', name: 'edit' },
+  cases: { id: '1585239134409072722', name: 'folder' },
 };
 
 export const helpGroups = (lang: Lang): HelpGroup[] =>
@@ -593,7 +594,7 @@ export const helpGroups = (lang: Lang): HelpGroup[] =>
   }));
 
 /** The app emoji the owner's server uses, uploaded as an application emoji. */
-const HELP_MARK = '1585233054367096973';
+const HELP_MARK = '1585239321303195750';
 
 export function helpMenu(groups: HelpGroup[], activeKey: string, lang: Lang): ActionRowBuilder<StringSelectMenuBuilder> {
   return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
