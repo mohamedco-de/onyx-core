@@ -18,9 +18,15 @@
 
     <section class="pb-card">
       <div class="fx-head"><h3><%- t('wc.preview') %></h3></div>
-      <div class="wc-preview">
+      <div class="wc-stage" id="wcStage" style="aspect-ratio: <%= w.width %> / <%= w.height %>">
         <img id="wcPreview" src="/app/<%= cfg.id %>/welcome-card/preview.png?t=<%= Date.now() %>" alt="preview">
+        <div class="wc-layer" id="wcLayer">
+          <button type="button" class="wc-handle" data-drag="avatar" data-x="wcAx" data-y="wcAy"><i></i><span><%- t('wc.avatar') %></span></button>
+          <button type="button" class="wc-handle" data-drag="name" data-x="wcNx" data-y="wcNy"><i></i><span><%- t('wc.name') %></span></button>
+          <button type="button" class="wc-handle" data-drag="message" data-x="wcMx" data-y="wcMy"><i></i><span><%- t('wc.message') %></span></button>
+        </div>
       </div>
+      <div class="wc-drag-hint"><%- t('wc.drag-hint') %></div>
       <div class="wc-vars">
         <span><%- t('wc.vars') %></span>
         <% vars.forEach(function (v) { %><code><%= v %></code><% }); %>
@@ -185,8 +191,61 @@
   });
   ['wcW','wcH','wcAx','wcAy','wcAs','wcNx','wcNy','wcNs','wcMx','wcMy','wcMs','wcMt','wcNc','wcMc','wcAr','wcNa'].forEach((id) => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener('change', refresh);
+    if (el) el.addEventListener('change', () => { place(); refresh(); });
   });
+
+  /* Drag the pieces on the preview instead of typing coordinates: the handle
+     follows the finger, and the numbers under the page follow the handle. */
+  const stage = document.getElementById('wcStage');
+  const layer = document.getElementById('wcLayer');
+  const handles = Array.from(layer.querySelectorAll('[data-drag]'));
+  const canvasW = () => Math.max(1, num('wcW'));
+  const canvasH = () => Math.max(1, num('wcH'));
+  const place = () => {
+    handles.forEach((el) => {
+      const x = num(el.dataset.x);
+      const y = num(el.dataset.y);
+      el.style.left = `${(x / canvasW()) * 100}%`;
+      el.style.top = `${(y / canvasH()) * 100}%`;
+      if (el.dataset.drag === 'avatar') {
+        const d = Math.max(16, num('wcAs'));
+        const px = (d / canvasW()) * stage.clientWidth;
+        el.style.width = `${Math.max(18, px)}px`;
+        el.style.height = `${Math.max(18, px)}px`;
+      }
+    });
+  };
+  handles.forEach((el) => {
+    el.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      const scale = canvasW() / Math.max(1, stage.clientWidth);
+      const startX = num(el.dataset.x);
+      const startY = num(el.dataset.y);
+      const downX = event.clientX;
+      const downY = event.clientY;
+      el.setPointerCapture(event.pointerId);
+      el.classList.add('dragging');
+      const move = (ev) => {
+        const x = Math.round(Math.min(canvasW(), Math.max(0, startX + (ev.clientX - downX) * scale)));
+        const y = Math.round(Math.min(canvasH(), Math.max(0, startY + (ev.clientY - downY) * scale)));
+        document.getElementById(el.dataset.x).value = String(x);
+        document.getElementById(el.dataset.y).value = String(y);
+        place();
+      };
+      const up = () => {
+        el.classList.remove('dragging');
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        el.removeEventListener('pointercancel', up);
+        refresh();
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+    });
+  });
+  window.addEventListener('resize', place);
+  place();
 })();
 </script>
 

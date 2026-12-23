@@ -594,3 +594,55 @@ select.input { height: 47px !important; -webkit-appearance: none; appearance: no
   background-image: none;
 }
 .pb-select[multiple] option { padding: 4px 6px; border-radius: 6px; }
+
+/* welcome card editor: the picture is the canvas, the handles are the pieces */
+.wc-stage { position: relative; width: 100%; border-radius: 16px; overflow: hidden; background: #0b0f19; }
+.wc-stage img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wc-layer { position: absolute; inset: 0; }
+.wc-handle {
+  position: absolute; transform: translate(-50%, -50%);
+  width: 22px; height: 22px; padding: 0; border-radius: 50%;
+  border: 2px solid rgba(147, 197, 253, .95);
+  background: rgba(37, 99, 235, .35);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .18), 0 6px 18px rgba(0, 0, 0, .45);
+  cursor: grab; touch-action: none; display: grid; place-items: center;
+}
+.wc-handle i { width: 6px; height: 6px; border-radius: 50%; background: #dbeafe; }
+.wc-handle span {
+  position: absolute; bottom: calc(100% + 6px); inset-inline-start: 50%; transform: translateX(-50%);
+  font-family: var(--fd); font-size: 10.5px; line-height: 1; white-space: nowrap;
+  padding: 4px 7px; border-radius: 7px; color: #e6edff;
+  background: rgba(10, 15, 28, .88); border: 1px solid rgba(130, 160, 255, .28);
+  opacity: 0; transition: opacity .16s ease; pointer-events: none;
+}
+.wc-handle:hover span, .wc-handle.dragging span { opacity: 1; }
+.wc-handle.dragging { cursor: grabbing; border-color: #bfdbfe; background: rgba(37, 99, 235, .6); }
+.wc-drag-hint { margin-top: 10px; font-size: 11.5px; color: #8494bd; line-height: 1.6; }
+
+/* the on/off switch on module cards: grey when off, green when armed */
+.switch {
+  position: relative; flex: 0 0 auto;
+  width: 46px; height: 26px; padding: 0; border-radius: 99px; cursor: pointer;
+  background: #232936; border: 1px solid rgba(120, 140, 180, .28);
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #e8eefc; box-shadow: 0 1px 3px rgba(0, 0, 0, .45);
+  transition: transform .2s cubic-bezier(.4, 0, .2, 1), background .2s ease;
+}
+.switch[aria-checked="true"] {
+  background: linear-gradient(180deg, #34d399, #22c55e);
+  border-color: transparent; box-shadow: 0 0 0 3px rgba(34, 197, 94, .16);
+}
+.switch[aria-checked="true"]::after { transform: translateX(20px); background: #fff; }
+.switch:focus-visible { outline: 2px solid var(--pb-accent); outline-offset: 2px; }
+.switch[disabled] { opacity: .55; cursor: progress; }
+@media (max-width: 900px) {
+  /* a finger needs a bigger target than a mouse pointer */
+  .switch { width: 52px; height: 30px; }
+  .switch::after { width: 22px; height: 22px; top: 3px; left: 3px; }
+  .switch[aria-checked="true"]::after { transform: translateX(22px); }
+}

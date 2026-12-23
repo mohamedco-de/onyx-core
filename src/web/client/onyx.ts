@@ -165,6 +165,29 @@ $$('[data-module-save]').forEach((btn) => {
   });
 });
 
+/* A switch on a module card is the setting itself: flipping it saves straight
+   away, and a failed save puts the switch back where it was. */
+$$<HTMLInputElement>('[data-module-card] input.pb-switch').forEach((input) => {
+  input.addEventListener('change', async () => {
+    const card = input.closest('[data-module-card]') as HTMLElement | null;
+    if (!card || !guildId) return;
+    const wanted = input.checked;
+    input.disabled = true;
+    try {
+      await api(`/api/guilds/${guildId}/modules`, {
+        method: 'POST',
+        body: { key: card.dataset.moduleCard, patch: collectPatch(card) },
+      });
+      toast(cs('client.saved'));
+    } catch (err) {
+      input.checked = !wanted;
+      toast((err as Error).message, true);
+    } finally {
+      input.disabled = false;
+    }
+  });
+});
+
 $$('[data-filter-toggle]').forEach((btn) => {
   btn.addEventListener('click', async () => {
     if (!guildId) return;

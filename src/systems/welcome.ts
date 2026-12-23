@@ -71,6 +71,32 @@ function plainVars(text: string, member: GuildMember): string {
   return text.replace(/\{\w+\}/g, (token) => map[token] ?? token);
 }
 
+/* A picture fetched once stays in memory: the preview is redrawn on every
+   tweak, and Discord's CDN can take many seconds from this host. A download
+   that hangs is abandoned after a few seconds so the card still renders. */
+const imageCache = new Map<string, Buffer>();
+
+async function loadImageCached(source: string, timeoutMs = 4000) {
+  const cached = imageCache.get(source);
+  if (cached) return loadImage(cached).catch(() => null);
+  const download = (async () => {
+    if (/^https?:\/\//i.test(source)) {
+      const res = await fetch(source);
+      if (!res.ok) return null;
+      return Buffer.from(await res.arrayBuffer());
+    }
+    return fs.promises.readFile(source);
+  })();
+  const bytes = await Promise.race([
+    download.catch(() => null),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs)),
+  ]);
+  if (!bytes) return null;
+  if (imageCache.size > 40) imageCache.clear();
+  imageCache.set(source, bytes);
+  return loadImage(bytes).catch(() => null);
+}
+
 async function backgroundFor(settings: WelcomeConfig): Promise<string | null> {
   const value = settings.background;
   if (!value) return null;
@@ -93,7 +119,7 @@ export async function renderWelcome(member: GuildMember, settings: WelcomeConfig
   // background: the owner's image, cropped to fill; a deep blue fallback otherwise
   const source = await backgroundFor(settings);
   if (source) {
-    const image = await loadImage(source).catch(() => null);
+    const image = await loadImageCached(source);
     if (image) {
       const scale = Math.max(width / image.width, height / image.height);
       const drawW = image.width * scale;
@@ -122,7 +148,7 @@ export async function renderWelcome(member: GuildMember, settings: WelcomeConfig
   const cx = avatar.x;
   const cy = avatar.y;
   const url = member.displayAvatarURL({ size: 512, extension: 'png' });
-  const picture = await loadImage(url).catch(() => null);
+  const picture = await loadImageCached(url, 2500);
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
