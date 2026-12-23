@@ -33,7 +33,7 @@ async function main(): Promise<void> {
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage', '--force-color-profile=srgb'] });
   const context = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, colorScheme: 'dark', locale: 'en-GB', isMobile: VW < 600, hasTouch: VW < 600 });
   const page = await context.newPage();
-  await page.goto(`http://localhost:${config.port}/language/en?next=${encodeURIComponent(PAGE_PATH)}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`http://localhost:${config.port}/language/${process.env.PB_LANG ?? 'en'}?next=${encodeURIComponent(PAGE_PATH)}`, { waitUntil: 'domcontentloaded' });
   await page.goto(`http://localhost:${config.port}${PAGE_PATH}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(1200);
 

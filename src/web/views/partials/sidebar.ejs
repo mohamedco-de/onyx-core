@@ -8,6 +8,7 @@
   <nav class="pb-nav">
     <% const base = (typeof guild !== 'undefined' && guild) ? '/app/' + guild.id : '/app'; %>
     <a class="pb-item <%= active === 'overview' ? 'on' : '' %>" href="<%= base %>"><%- icon('grid') %><%- t('nav.overview') %></a>
+    <a class="pb-item <%= active === 'commands' ? 'on' : '' %>" href="<%= base %>/commands"><%- icon('bolt') %><%- t('nav.commands') %></a>
     <a class="pb-item <%= active === 'cases' ? 'on' : '' %>" href="<%= base %>/cases"><%- icon('cases') %><%- t('nav.logs') %></a>
     <a class="pb-item <%= active === 'modules' ? 'on' : '' %>" href="<%= base %>/modules"><%- icon('shield') %><%- t('nav.modules') %></a>
     <a class="pb-item <%= active === 'settings' ? 'on' : '' %>" href="<%= base %>/settings"><%- icon('settings') %><%- t('p.sidebar.settings') %></a>

@@ -7,7 +7,7 @@ import express, { type NextFunction, type Request, type Response, type Router } 
 import session from 'express-session';
 
 import config from '../config';
-import { normalizeLang, textDir, translator } from '../i18n';
+import { normalizeLang, textDir, translator, type Lang } from '../i18n';
 import enKeys from '../i18n/en.json';
 import { icon } from './icons';
 import { componentEmbed } from './og';
@@ -19,6 +19,7 @@ import * as auth from './auth';
 import { MODULE_META, moduleList, moduleMeta, postureKey, protectionScore } from '../core/insights';
 import { GUILD_TABS, MODULE_TABS } from './config-schema';
 import { SCENARIOS, runScenario } from '../core/protection/scenarios';
+import { groupedCommands } from '../systems/registry';
 import { deployNativeRules, rulesFor } from '../core/protection/native-automod';
 import { scoped } from '../logger';
 import type { GuildConfig, GuildStats, ModuleKey, SessionUser } from '../types';
@@ -334,12 +335,13 @@ export function createServer(deps: ServerDeps): express.Express {
     next();
   };
 
-  const guildView = (guildId: string): GuildView => {
+  const guildView = (guildId: string, lang?: Lang): GuildView => {
     const cfg = store.getGuild(guildId) as GuildConfig;
     const stats = store.stats(guildId, 24 * 60 * 60 * 1000);
     stats.score = protectionScore(cfg, stats);
     stats.posture = postureKey(stats.score);
-    return { cfg, stats, modules: moduleList(cfg, cfg.locale) };
+    // labels follow the reader's language, not the server's stored locale
+    return { cfg, stats, modules: moduleList(cfg, lang ?? cfg.locale) };
   };
 
   // language switch: /language/ar?next=/app/123&guild=123
@@ -422,7 +424,7 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId/welcome', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const guild = bot?.client.guilds.cache.get(cfg.id);
     const channels = guild
       ? guild.channels.cache
@@ -442,7 +444,7 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats, modules } = guildView(req.params.guildId as string);
+    const { cfg, stats, modules } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const events = store.listEvents({ guildId: cfg.id, limit: 12 });
     const { rows: cases, total } = store.listCases({ guildId: cfg.id, limit: 7 });
     const attack = modules
@@ -483,8 +485,16 @@ export function createServer(deps: ServerDeps): express.Express {
     });
   });
 
+  app.get('/app/:guildId/commands', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const lang = normalizeLang(req.session.lang ?? config.defaultLang);
+    const { cfg, stats } = guildView(req.params.guildId as string, lang);
+    const groups = groupedCommands(lang);
+    const rows = groups.flatMap((group) => group.rows);
+    res.render('commands', { title: res.locals.t('cmd.title'), active: 'commands', cfg, stats, groups, rows });
+  });
+
   app.get('/app/:guildId/modules', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats, modules } = guildView(req.params.guildId as string);
+    const { cfg, stats, modules } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     res.render('modules', { title: 'Protection', active: 'modules', stats, modules, cfg });
   });
 
@@ -495,7 +505,7 @@ export function createServer(deps: ServerDeps): express.Express {
       res.status(404).render('error', { title: 'Not found', active: 'modules', message: 'Unknown module.' });
       return;
     }
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     res.render('module-page', {
       title: MODULE_META[key].label,
       active: key,
@@ -509,18 +519,18 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId/automod', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats, modules } = guildView(req.params.guildId as string);
+    const { cfg, stats, modules } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const nativeRules = rulesFor(cfg, cfg.logChannelId).map((rule) => rule.name);
     res.render('automod', { title: 'AutoMod', active: 'automod', stats, modules, cfg, nativeRules });
   });
 
   app.get('/app/:guildId/whitelist', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     res.render('whitelist', { title: 'Whitelist', active: 'whitelist', stats, cfg });
   });
 
   app.get('/app/:guildId/cases', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const query = req.query as Record<string, string | undefined>;
     const { rows, total } = store.listCases({
       guildId: cfg.id,
@@ -534,7 +544,7 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId/lab', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const results = store
       .listCases({ guildId: cfg.id, limit: 12 })
       .rows.filter((record) => record.dryRun);
@@ -542,7 +552,7 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId/settings', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     res.render('settings', { title: 'Settings', active: 'settings', stats, cfg, tabs: GUILD_TABS, locale: cfg.locale });
   });
 
@@ -616,7 +626,7 @@ export function createServer(deps: ServerDeps): express.Express {
   };
 
   app.get('/app/:guildId/activation', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const { sys } = sysView(cfg.id);
     res.render('activation', {
       title: 'Activation',
@@ -632,7 +642,7 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId/economy', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const { sys, economy } = sysView(cfg.id);
     const profiles = systems
       .listProfiles(cfg.id)
@@ -652,7 +662,7 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId/moderation', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const { rows } = store.listCases({ guildId: cfg.id, limit: 25 });
     const modCases = rows.filter((record) => record.module === 'system');
     res.render('moderation', {
@@ -666,7 +676,7 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId/tickets', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const { sys } = sysView(cfg.id);
     res.render('tickets', {
       title: 'Tickets',
@@ -683,7 +693,7 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId/giveaways', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const { sys } = sysView(cfg.id);
     res.render('giveaways', {
       title: 'Giveaways',
@@ -698,7 +708,7 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId/voice', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const { sys } = sysView(cfg.id);
     res.render('voice', {
       title: 'Voice',
@@ -713,7 +723,7 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId/music', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const { sys } = sysView(cfg.id);
     res.render('music', {
       title: 'Music',
@@ -731,7 +741,7 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId/deck', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats, modules } = guildView(req.params.guildId as string);
+    const { cfg, stats, modules } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const { sys } = sysView(cfg.id);
     const counts = systems.stats(cfg.id);
     res.render('deck', {
@@ -749,7 +759,7 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId/ai', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const { sys } = sysView(cfg.id);
     const today = new Date().toISOString().slice(0, 10);
     res.render('ai', {
@@ -767,7 +777,7 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId/utility', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const { sys } = sysView(cfg.id);
     res.render('utility', {
       title: 'Utility',
@@ -782,7 +792,7 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   app.get('/app/:guildId/broadcast', requireAuth, loadGuild, (req: GuildRequest, res) => {
-    const { cfg, stats } = guildView(req.params.guildId as string);
+    const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const { sys } = sysView(cfg.id);
     res.render('broadcast', {
       title: 'Broadcast',

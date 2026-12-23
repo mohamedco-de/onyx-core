@@ -1,0 +1,57 @@
+<%- include('partials/shell-start', { title: title, active: 'commands', guild: cfg, stats: stats }) %>
+<%
+  const counts = { commands: rows.length, subcommands: rows.reduce((sum, row) => sum + row.subcommands.length, 0) };
+%>
+
+<div class="pb-wrap">
+  <div class="pb-body">
+
+    <section class="pb-card">
+      <div class="fx-head">
+        <h3><%- t('cmd.title') %></h3>
+        <span class="sp"></span>
+        <span class="fx-mod-state"><%- t('cmd.count', [counts.commands, counts.subcommands]) %></span>
+      </div>
+      <p class="fx-sub" style="margin:0 0 4px"><%- t('cmd.intro') %></p>
+    </section>
+
+    <% groups.forEach(function (group) { %>
+      <section class="pb-card">
+        <div class="fx-head">
+          <h3><%- group.label %></h3>
+          <span class="sp"></span>
+          <span class="fx-mod-state"><%= group.rows.length %></span>
+        </div>
+        <div class="fx-cmds">
+          <% group.rows.forEach(function (row) { %>
+            <article class="fx-cmd">
+              <div class="fx-cmd-top">
+                <code class="fx-cmd-name">/<%= row.name %></code>
+                <span class="fx-chip"><%- t('cmd.ready') %></span>
+                <span class="sp"></span>
+                <span class="fx-cmd-perm"><%- t('cmd.perm') %>: <%= row.permission %></span>
+              </div>
+              <p class="fx-cmd-desc"><%= row.description %></p>
+              <% if (row.subcommands.length) { %>
+                <div class="fx-cmd-subs">
+                  <% row.subcommands.forEach(function (sub) { %>
+                    <div class="fx-cmd-sub">
+                      <code><%= sub.name %></code>
+                      <span><%= sub.description %></span>
+                    </div>
+                  <% }); %>
+                </div>
+              <% } %>
+              <% if (row.needs) { %>
+                <div class="fx-cmd-needs"><%- t('cmd.needs') %>: <%= row.needs %></div>
+              <% } %>
+            </article>
+          <% }); %>
+        </div>
+      </section>
+    <% }); %>
+
+  </div>
+</div>
+
+<%- include('partials/foot') %>

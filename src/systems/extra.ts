@@ -1,0 +1,851 @@
+import {
+  ActionRowBuilder,
+  ChannelType,
+  EmbedBuilder,
+  MessageFlags,
+  PermissionFlagsBits,
+  SlashCommandBuilder,
+  StringSelectMenuBuilder,
+  type ChatInputCommandInteraction,
+  type GuildMember,
+  type Message,
+  type StringSelectMenuInteraction,
+  type TextChannel,
+} from 'discord.js';
+import type { RESTPostAPIChatInputApplicationCommandsJSONBody } from 'discord.js';
+import type { Lang } from '../i18n';
+import type { SystemsContext } from './context';
+import { panelEmbed } from './cards';
+import { groupedCommands, PREFIX_COMMANDS, totalCommands } from './registry';
+
+/* Commands added after the systems layer shipped: the moderation follow-ups
+   (whois, history), the tools (banner, poll, embed, help), and the settings the
+   dashboard already owns but Discord could not reach (prefix, logs, roles,
+   protect). Everything here reads or writes the same stores the dashboard uses,
+   so a change made in Discord shows up on the site and the other way round. */
+
+const t = (lang: Lang, en: string, ar: string): string => (lang === 'ar' ? ar : en);
+
+const langOf = (ctx: SystemsContext, guildId: string): Lang => ctx.store.getGuild(guildId)?.locale ?? 'en';
+
+const stamp = (date: Date | null | undefined): string =>
+  date ? `<t:${Math.floor(date.getTime() / 1000)}:F> · <t:${Math.floor(date.getTime() / 1000)}:R>` : '—';
+
+const hex = (value: string | null | undefined): string | null => {
+  if (!value) return null;
+  const clean = value.replace('#', '').trim();
+  return /^[0-9a-fA-F]{6}$/.test(clean) ? `#${clean.toLowerCase()}` : null;
+};
+
+const colorOf = (value: string | null): number => {
+  const clean = hex(value);
+  return clean ? Number.parseInt(clean.slice(1), 16) : 0x2563eb;
+};
+
+async function ephemeral(interaction: ChatInputCommandInteraction, body: string): Promise<void> {
+  await interaction.reply({ content: body, flags: MessageFlags.Ephemeral });
+}
+
+/* ------------------------------------------------------------------ whois */
+
+async function handleWhois(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild!;
+  const lang = langOf(ctx, guild.id);
+  const user = interaction.options.getUser('user') ?? interaction.user;
+  const member = await guild.members.fetch(user.id).catch(() => null);
+  if (!member) {
+    await ephemeral(interaction, t(lang, 'That member is not in this server.', 'هذا العضو مو في السيرفر.'));
+    return;
+  }
+  const profile = ctx.systems.getProfile(guild.id, user.id);
+  const warnings = ctx.systems.listWarnings(guild.id, user.id);
+  const cases = ctx.store.listCases({ guildId: guild.id, q: user.id, limit: 100 }).rows;
+  const open = cases.filter((record) => record.status === 'open').length;
+  const whitelisted = ctx.store.isWhitelisted(guild.id, user.id);
+  const roles = member.roles.cache
+    .filter((role) => role.id !== guild.id)
+    .sort((a, b) => b.position - a.position);
+  const top = roles.first();
+  const embed = panelEmbed({
+    lang,
+    title: member.displayName,
+    description: `<@${user.id}> · \`${user.id}\`${user.bot ? ' · BOT' : ''}`,
+    thumbnail: member.displayAvatarURL({ size: 256 }),
+    color: member.displayColor || undefined,
+    fields: [
+      { name: t(lang, 'Account', 'الحساب'), value: stamp(user.createdAt), inline: true },
+      { name: t(lang, 'Joined', 'دخل'), value: stamp(member.joinedAt), inline: true },
+      { name: t(lang, 'Top role', 'أعلى رتبة'), value: top ? `<@&${top.id}>` : '—', inline: true },
+      {
+        name: t(lang, 'Roles', 'الرتب'),
+        value: roles.size
+          ? `${roles.size} · ${roles.map((role) => `<@&${role.id}>`).slice(0, 10).join(' ')}`
+          : t(lang, 'None', 'لا شي'),
+      },
+      {
+        name: t(lang, 'Moderation', 'الإدارة'),
+        value: [
+          `${t(lang, 'Warnings', 'التحذيرات')}: **${warnings.length}**`,
+          `${t(lang, 'Cases', 'الحالات')}: **${cases.length}** (${open} ${t(lang, 'open', 'مفتوحة')})`,
+          `${t(lang, 'Whitelisted', 'في القائمة البيضاء')}: **${whitelisted ? t(lang, 'yes', 'نعم') : t(lang, 'no', 'لا')}**`,
+        ].join(' · '),
+      },
+      {
+        name: t(lang, 'Activity', 'النشاط'),
+        value: profile
+          ? `${t(lang, 'Level', 'المستوى')} **${profile.level}** · ${t(lang, 'XP', 'الخبرة')} **${profile.xp}** · ${t(lang, 'Balance', 'الرصيد')} **${profile.balance + profile.bank}**`
+          : t(lang, 'No activity recorded yet.', 'ما في نشاط مسجل بعد.'),
+      },
+      {
+        name: t(lang, 'Timed out until', 'التايم أوت لين'),
+        value: member.communicationDisabledUntil ? stamp(member.communicationDisabledUntil) : t(lang, 'Not timed out', 'ما عليه تايم أوت'),
+        inline: true,
+      },
+    ],
+  });
+  if (user.bannerURL()) embed.setImage(user.bannerURL({ size: 1024 })!);
+  await interaction.reply({ embeds: [embed] });
+}
+
+/* ---------------------------------------------------------------- history */
+
+async function handleHistory(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild!;
+  const lang = langOf(ctx, guild.id);
+  const user = interaction.options.getUser('user') ?? interaction.user;
+  const warnings = ctx.systems.listWarnings(guild.id, user.id).slice(-10).reverse();
+  const cases = ctx.store
+    .listCases({ guildId: guild.id, q: user.id, limit: 100 })
+    .rows.filter((record) => record.targetId === user.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 10);
+  const lines: string[] = [];
+  if (warnings.length) {
+    lines.push(`**${t(lang, 'Warnings', 'التحذيرات')}**`);
+    for (const warning of warnings) {
+      lines.push(`<t:${Math.floor(new Date(warning.at).getTime() / 1000)}:d> · ${warning.reason} · <@${warning.byId}>`);
+    }
+  }
+  if (cases.length) {
+    lines.push('', `**${t(lang, 'Cases', 'الحالات')}**`);
+    for (const record of cases) {
+      lines.push(
+        `\`${record.id}\` · <t:${Math.floor(new Date(record.createdAt).getTime() / 1000)}:d> · ${record.action} · ${record.title}`,
+      );
+    }
+  }
+  await interaction.reply({
+    embeds: [
+      panelEmbed({
+        lang,
+        title: t(lang, `History · ${user.tag}`, `السجل · ${user.tag}`),
+        description: lines.length ? lines.join('\n').slice(0, 4000) : t(lang, 'Nothing on record for this member.', 'ما في شي مسجل على هذا العضو.'),
+        thumbnail: user.displayAvatarURL({ size: 256 }),
+      }),
+    ],
+  });
+}
+
+/* ----------------------------------------------------------------- banner */
+
+async function handleBanner(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild!;
+  const lang = langOf(ctx, guild.id);
+  const user = interaction.options.getUser('user') ?? interaction.user;
+  const fresh = await user.fetch(true).catch(() => user);
+  const url = fresh.bannerURL({ size: 1024 });
+  if (!url) {
+    await ephemeral(interaction, t(lang, `${user.tag} has no profile banner.`, `${user.tag} ما عنده بانر في الملف.`));
+    return;
+  }
+  const accent = fresh.hexAccentColor ? Number.parseInt(fresh.hexAccentColor.slice(1), 16) : 0x2563eb;
+  const embed = new EmbedBuilder().setColor(accent).setTitle(fresh.tag).setImage(url);
+  if (fresh.hexAccentColor) embed.setFooter({ text: fresh.hexAccentColor });
+  await interaction.reply({ embeds: [embed] });
+}
+
+/* ------------------------------------------------------------------- poll */
+
+async function handlePoll(interaction: ChatInputCommandInteraction): Promise<void> {
+  const channel = (interaction.options.getChannel('channel') ?? interaction.channel) as TextChannel | null;
+  if (!channel || !('send' in channel)) {
+    await ephemeral(interaction, 'I cannot post a poll in that channel.');
+    return;
+  }
+  const question = interaction.options.getString('question', true);
+  const answers = [1, 2, 3, 4, 5]
+    .map((index) => interaction.options.getString(`answer${index}`))
+    .filter((value): value is string => Boolean(value && value.trim()))
+    .map((text) => ({ text: text.slice(0, 55) }));
+  const duration = interaction.options.getInteger('hours') ?? 24;
+  const multiple = interaction.options.getBoolean('multiple') ?? false;
+  await channel.send({
+    poll: {
+      question: { text: question.slice(0, 300) },
+      answers,
+      duration,
+      allowMultiselect: multiple,
+    },
+  });
+  await ephemeral(interaction, `Poll posted in <#${channel.id}>.`);
+}
+
+/* ------------------------------------------------------------------ embed */
+
+async function handleEmbedCommand(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild!;
+  const lang = langOf(ctx, guild.id);
+  const channel = (interaction.options.getChannel('channel') ?? interaction.channel) as TextChannel | null;
+  if (!channel || !('send' in channel)) {
+    await ephemeral(interaction, t(lang, 'I cannot post in that channel.', 'ما أقدر أنشر في هذا الروم.'));
+    return;
+  }
+  const embed = new EmbedBuilder()
+    .setColor(colorOf(interaction.options.getString('color')))
+    .setDescription(interaction.options.getString('body', true).slice(0, 4000));
+  const title = interaction.options.getString('title');
+  const footer = interaction.options.getString('footer');
+  const image = interaction.options.getString('image');
+  if (title) embed.setTitle(title.slice(0, 256));
+  if (footer) embed.setFooter({ text: footer.slice(0, 2048) });
+  if (image) embed.setImage(image);
+  await channel.send({ embeds: [embed] });
+  await ephemeral(interaction, t(lang, `Card posted in <#${channel.id}>.`, `الكارد اننشر في <#${channel.id}>.`));
+}
+
+/* ----------------------------------------------------------------- prefix */
+
+async function handlePrefix(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild!;
+  const lang = langOf(ctx, guild.id);
+  const value = interaction.options.getString('value');
+  const current = ctx.systems.getGuild(guild.id).prefix.value;
+  if (value === null) {
+    await interaction.reply({
+      embeds: [
+        panelEmbed({
+          lang,
+          title: t(lang, 'Text prefix', 'بادئة الأوامر النصية'),
+          description: current
+            ? [
+                `${t(lang, 'Current prefix', 'البادئة الحالية')}: \`${current}\``,
+                '',
+                `${t(lang, 'These also answer as text', 'هذي تشتغل كنص بعد')}: ${PREFIX_COMMANDS.map((name) => `\`${current}${name}\``).join(' ')}`,
+                '',
+                t(lang, 'Slash commands work regardless of the prefix.', 'أوامر السلاش تشتغل بغض النظر عن البادئة.'),
+              ].join('\n')
+            : t(lang, 'The prefix is off; slash commands only.', 'البادئة مطفية؛ أوامر السلاش فقط.'),
+        }),
+      ],
+    });
+    return;
+  }
+  const next = value.trim();
+  if (next && !/^[!?$%&*+.\-_/]{1,3}$/.test(next)) {
+    await ephemeral(interaction, t(lang, 'Use one to three of these symbols: ! ? $ % & * + . - _ /', 'استخدم من ١ إلى ٣ من هذي الرموز: ! ? $ % & * + . - _ /'));
+    return;
+  }
+  ctx.systems.patchGuild(guild.id, { prefix: { value: next } });
+  await interaction.reply({
+    embeds: [
+      panelEmbed({
+        lang,
+        title: t(lang, 'Text prefix', 'بادئة الأوامر النصية'),
+        description: next
+          ? t(lang, `The prefix is now \`${next}\`. Try \`${next}ping\`.`, `البادئة صارت \`${next}\`. جرب \`${next}ping\`.`)
+          : t(lang, 'The prefix is off; slash commands only.', 'البادئة مطفية؛ أوامر السلاش فقط.'),
+      }),
+    ],
+  });
+}
+
+/* ------------------------------------------------------------------ roles */
+
+async function handleRoles(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild!;
+  const lang = langOf(ctx, guild.id);
+  const sub = interaction.options.getSubcommand(true);
+  const config = ctx.systems.getGuild(guild.id).selfRoles;
+  const items = [...config.items];
+
+  if (sub === 'add') {
+    const role = interaction.options.getRole('role', true);
+    const roleInGuild = guild.roles.cache.get(role.id);
+    if (!roleInGuild) {
+      await ephemeral(interaction, t(lang, 'That role is not in this server.', 'هذي الرتبة مو في السيرفر.'));
+      return;
+    }
+    const me = guild.members.me;
+    if (me && me.roles.highest.position <= roleInGuild.position) {
+      await ephemeral(
+        interaction,
+        t(lang, 'That role sits above mine, so I could never hand it out. Move my role up first.', 'هذي الرتبة فوق رتبتي، فما أقدر أعطيها. ارفع رتبتي أول.'),
+      );
+      return;
+    }
+    if (items.some((item) => item.roleId === role.id)) {
+      await ephemeral(interaction, t(lang, 'That role is already on the menu.', 'هذي الرتبة موجودة في القائمة.'));
+      return;
+    }
+    if (items.length >= 25) {
+      await ephemeral(interaction, t(lang, 'A Discord menu holds 25 roles at most.', 'قائمة ديسكورد تاخذ ٢٥ رتبة كحد أقصى.'));
+      return;
+    }
+    items.push({ roleId: role.id, label: (interaction.options.getString('label') ?? roleInGuild.name).slice(0, 100) });
+    ctx.systems.patchGuild(guild.id, { selfRoles: { items } });
+    await ephemeral(interaction, t(lang, `Added <@&${role.id}> to the menu.`, `أضفت <@&${role.id}> للقائمة.`));
+    return;
+  }
+
+  if (sub === 'remove') {
+    const role = interaction.options.getRole('role', true);
+    const next = items.filter((item) => item.roleId !== role.id);
+    if (next.length === items.length) {
+      await ephemeral(interaction, t(lang, 'That role is not on the menu.', 'هذي الرتبة مو في القائمة.'));
+      return;
+    }
+    ctx.systems.patchGuild(guild.id, { selfRoles: { items: next } });
+    await ephemeral(interaction, t(lang, `Removed <@&${role.id}>.`, `شلت <@&${role.id}>.`));
+    return;
+  }
+
+  if (sub === 'list') {
+    await interaction.reply({
+      embeds: [
+        panelEmbed({
+          lang,
+          title: t(lang, 'Self-assign roles', 'الرتب الذاتية'),
+          description: items.length
+            ? items.map((item) => `<@&${item.roleId}> · ${item.label}`).join('\n')
+            : t(lang, 'The menu is empty. Add a role with `/roles add`.', 'القائمة فاضية. أضف رتبة بـ `/roles add`.'),
+          footer: config.channelId ? t(lang, `Panel lives in #${config.channelId}`, `البانل في #${config.channelId}`) : undefined,
+        }),
+      ],
+    });
+    return;
+  }
+
+  // panel
+  const channel = (interaction.options.getChannel('channel') ?? interaction.channel) as TextChannel | null;
+  if (!channel || !('send' in channel)) {
+    await ephemeral(interaction, t(lang, 'I cannot post in that channel.', 'ما أقدر أنشر في هذا الروم.'));
+    return;
+  }
+  if (!items.length) {
+    await ephemeral(interaction, t(lang, 'Add at least one role first.', 'أضف رتبة وحدة على الأقل أول.'));
+    return;
+  }
+  const menu = new StringSelectMenuBuilder()
+    .setCustomId('onyx:roles:pick')
+    .setPlaceholder(t(lang, 'Pick your roles', 'اختر رتبك'))
+    .setMinValues(0)
+    .setMaxValues(Math.min(items.length, 10))
+    .addOptions(items.slice(0, 25).map((item) => ({ label: item.label, value: item.roleId })));
+  const message = await channel.send({
+    embeds: [
+      panelEmbed({
+        lang,
+        title: t(lang, 'Roles', 'الرتب'),
+        description: t(lang, 'Pick a role to take it, pick it again to drop it.', 'اختر رتبة تاخذها، واخترها مرة ثانية تشيلها.'),
+      }),
+    ],
+    components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu)],
+  });
+  ctx.systems.patchGuild(guild.id, { selfRoles: { enabled: true, channelId: channel.id, messageId: message.id } });
+  await ephemeral(interaction, t(lang, `Menu posted in <#${channel.id}>.`, `القائمة اننشرت في <#${channel.id}>.`));
+}
+
+export async function handleRolesSelect(interaction: StringSelectMenuInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild;
+  if (!guild) return;
+  const lang = langOf(ctx, guild.id);
+  const member = interaction.member as GuildMember | null;
+  if (!member) return;
+  const config = ctx.systems.getGuild(guild.id).selfRoles;
+  const allowed = new Set(config.items.map((item) => item.roleId));
+  const picked: string[] = [];
+  for (const roleId of interaction.values) {
+    if (!allowed.has(roleId)) continue;
+    const role = guild.roles.cache.get(roleId);
+    if (!role) continue;
+    if (member.roles.cache.has(roleId)) {
+      await member.roles.remove(role, 'self-assign menu').catch(() => null);
+      picked.push(`− <@&${roleId}>`);
+    } else {
+      await member.roles.add(role, 'self-assign menu').catch(() => null);
+      picked.push(`+ <@&${roleId}>`);
+    }
+  }
+  await interaction.reply({
+    content: picked.length ? picked.join('\n') : t(lang, 'Nothing changed.', 'ما تغير شي.'),
+    flags: MessageFlags.Ephemeral,
+  });
+}
+
+/* ------------------------------------------------------------------- logs */
+
+const LOG_KINDS = ['moderation', 'members', 'messages', 'welcome'] as const;
+type LogKind = (typeof LOG_KINDS)[number];
+
+async function handleLogs(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild!;
+  const lang = langOf(ctx, guild.id);
+  const sub = interaction.options.getSubcommand(true);
+  const config = ctx.store.getGuild(guild.id);
+  const channels = config?.channels ?? { moderation: null, members: null, messages: null, welcome: null };
+
+  if (sub === 'set') {
+    const kind = interaction.options.getString('kind', true) as LogKind;
+    const channel = interaction.options.getChannel('channel', true);
+    const patch = { channels: { [kind]: channel.id } } as { channels: Record<string, string> };
+    ctx.store.upsertGuild(guild.id, patch);
+    await interaction.reply({
+      embeds: [
+        panelEmbed({
+          lang,
+          title: t(lang, 'Log routing', 'توجيه السجلات'),
+          description: t(lang, `${kind} logs now go to <#${channel.id}>.`, `سجلات ${kind} صارت تروح إلى <#${channel.id}>.`),
+        }),
+      ],
+    });
+    return;
+  }
+
+  const rows = LOG_KINDS.map((kind) => {
+    const id = channels[kind as keyof typeof channels];
+    return `${t(lang, kind, kind)} · ${id ? `<#${id}>` : t(lang, 'off', 'مطفي')}`;
+  });
+  await interaction.reply({
+    embeds: [
+      panelEmbed({
+        lang,
+        title: t(lang, 'Log routing', 'توجيه السجلات'),
+        description: [
+          rows.join('\n'),
+          '',
+          `${t(lang, 'Master channel', 'الروم الرئيسي')}: ${config?.logChannelId ? `<#${config.logChannelId}>` : t(lang, 'not set', 'غير محدد')}`,
+        ].join('\n'),
+      }),
+    ],
+  });
+}
+
+/* ---------------------------------------------------------------- protect */
+
+async function handleProtect(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild!;
+  const lang = langOf(ctx, guild.id);
+  const sub = interaction.options.getSubcommand(true);
+  const config = ctx.store.ensureGuild(guild.id, { name: guild.name });
+  const modules = config.modules;
+
+  if (sub === 'status') {
+    const line = (key: keyof typeof modules, extra: string) => {
+      const module = modules[key] as { enabled: boolean };
+      return `${module.enabled ? '🟢' : '⚪'} **${key}** · ${extra}`;
+    };
+    await interaction.reply({
+      embeds: [
+        panelEmbed({
+          lang,
+          title: t(lang, 'Protection', 'الحماية'),
+          description: [
+            line('antinuke', `${t(lang, 'punishment', 'العقوبة')}: ${modules.antinuke.punishment} · ${t(lang, 'burst', 'الانفجار')}: ${modules.antinuke.burst.count}/${Math.round(modules.antinuke.burst.windowMs / 1000)}s`),
+            line('antiraid', `${t(lang, 'joins', 'الدخول')}: ${modules.antiraid.joinRate.count}/${Math.round(modules.antiraid.joinRate.windowMs / 1000)}s · ${t(lang, 'min age', 'أقل عمر')}: ${modules.antiraid.minAccountAgeDays}d · ${t(lang, 'lockdown', 'قفل')}: ${modules.antiraid.lockdown ? t(lang, 'on', 'مفعّل') : t(lang, 'off', 'مطفي')}`),
+            line('antispam', `${t(lang, 'rate', 'المعدل')}: ${modules.antispam.rate.count}/${Math.round(modules.antispam.rate.windowMs / 1000)}s · ${t(lang, 'mentions', 'المنشن')}: ${modules.antispam.mentionLimit} · ${t(lang, 'punishment', 'العقوبة')}: ${modules.antispam.punishment}`),
+            line('automod', `${t(lang, 'punishment', 'العقوبة')}: ${modules.automod.punishment}`),
+          ].join('\n'),
+        }),
+      ],
+    });
+    return;
+  }
+
+  if (sub === 'antinuke') {
+    const enabled = interaction.options.getBoolean('enabled');
+    const punishment = interaction.options.getString('punishment') as 'ban' | 'kick' | 'timeout' | null;
+    const burst = interaction.options.getInteger('burst');
+    const patch: Record<string, unknown> = {};
+    if (enabled !== null) patch.enabled = enabled;
+    if (punishment) patch.punishment = punishment;
+    if (burst) patch.burst = { count: burst, windowMs: modules.antinuke.burst.windowMs };
+    if (!Object.keys(patch).length) {
+      await ephemeral(interaction, t(lang, 'Give me something to change.', 'أعطني شي أغيّره.'));
+      return;
+    }
+    ctx.store.upsertGuild(guild.id, { modules: { antinuke: patch } });
+    await ephemeral(interaction, t(lang, 'Anti-nuke updated.', 'تم تحديث مكافحة التخريب.'));
+    return;
+  }
+
+  if (sub === 'antiraid') {
+    const enabled = interaction.options.getBoolean('enabled');
+    const punishment = interaction.options.getString('punishment') as 'kick' | 'ban' | 'timeout' | null;
+    const joins = interaction.options.getInteger('joins');
+    const seconds = interaction.options.getInteger('seconds') ?? Math.round(modules.antiraid.joinRate.windowMs / 1000);
+    const minAge = interaction.options.getInteger('min_age');
+    const lockdown = interaction.options.getBoolean('lockdown');
+    const patch: Record<string, unknown> = {};
+    if (enabled !== null) patch.enabled = enabled;
+    if (punishment) patch.punishment = punishment;
+    if (joins) patch.joinRate = { count: joins, windowMs: seconds * 1000 };
+    if (minAge !== null) patch.minAccountAgeDays = minAge;
+    if (lockdown !== null) patch.lockdown = lockdown;
+    if (!Object.keys(patch).length) {
+      await ephemeral(interaction, t(lang, 'Give me something to change.', 'أعطني شي أغيّره.'));
+      return;
+    }
+    ctx.store.upsertGuild(guild.id, { modules: { antiraid: patch } });
+    await ephemeral(interaction, t(lang, 'Anti-raid updated.', 'تم تحديث مكافحة الهجوم.'));
+    return;
+  }
+
+  // antispam
+  const enabled = interaction.options.getBoolean('enabled');
+  const punishment = interaction.options.getString('punishment') as 'timeout' | 'kick' | 'ban' | null;
+  const messages = interaction.options.getInteger('messages');
+  const seconds = interaction.options.getInteger('seconds') ?? Math.round(modules.antispam.rate.windowMs / 1000);
+  const mentions = interaction.options.getInteger('mentions');
+  const timeoutMinutes = interaction.options.getInteger('timeout_minutes');
+  const patch: Record<string, unknown> = {};
+  if (enabled !== null) patch.enabled = enabled;
+  if (punishment) patch.punishment = punishment;
+  if (messages) patch.rate = { count: messages, windowMs: seconds * 1000 };
+  if (mentions !== null) patch.mentionLimit = mentions;
+  if (timeoutMinutes) patch.timeoutMinutes = timeoutMinutes;
+  if (!Object.keys(patch).length) {
+    await ephemeral(interaction, t(lang, 'Give me something to change.', 'أعطني شي أغيّره.'));
+    return;
+  }
+  ctx.store.upsertGuild(guild.id, { modules: { antispam: patch } });
+  await ephemeral(interaction, t(lang, 'Anti-spam updated.', 'تم تحديث مكافحة السبام.'));
+}
+
+/* ------------------------------------------------------------------- help */
+
+async function handleHelp(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild;
+  const lang = guild ? langOf(ctx, guild.id) : 'en';
+  const counts = totalCommands();
+  const groups = groupedCommands(lang);
+  const embeds = groups.slice(0, 6).map((group, index) => {
+    const body = group.rows
+      .map((row) => {
+        const sub = row.subcommands.length ? ` · ${row.subcommands.map((entry) => entry.name).join(' / ')}` : '';
+        return `\`/${row.name}\`${sub}\n${row.description}`;
+      })
+      .join('\n\n');
+    const embed = panelEmbed({
+      lang,
+      title: `${group.label}`,
+      description: body.slice(0, 4000),
+      footer: index === 0 ? t(lang, `${counts.commands} commands · ${counts.subcommands} subcommands`, `${counts.commands} أمر · ${counts.subcommands} أمر فرعي`) : undefined,
+    });
+    return embed;
+  });
+  await interaction.reply({ embeds });
+}
+
+/* ------------------------------------------------------------- builders */
+
+export function buildExtraCommands(lang: Lang): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
+  const commands = [
+    new SlashCommandBuilder()
+      .setName('whois')
+      .setDescription(t(lang, 'One member, everything: dates, roles, warnings, cases.', 'عضو واحد وكل شي: التواريخ، الرتب، التحذيرات، الحالات.'))
+      .addUserOption((opt) => opt.setName('user').setDescription(t(lang, 'Who.', 'من.'))),
+    new SlashCommandBuilder()
+      .setName('history')
+      .setDescription(t(lang, 'Every moderation action on a member.', 'كل إجراء إداري على عضو.'))
+      .addUserOption((opt) => opt.setName('user').setDescription(t(lang, 'Who.', 'من.'))),
+    new SlashCommandBuilder()
+      .setName('banner')
+      .setDescription(t(lang, 'A member profile banner.', 'بانر ملف عضو.'))
+      .addUserOption((opt) => opt.setName('user').setDescription(t(lang, 'Who.', 'من.'))),
+    new SlashCommandBuilder()
+      .setName('poll')
+      .setDescription(t(lang, 'Post a poll with a timer.', 'انشر تصويت مع مؤقت.'))
+      .addStringOption((opt) => opt.setName('question').setDescription(t(lang, 'The question.', 'السؤال.')).setRequired(true))
+      .addStringOption((opt) => opt.setName('answer1').setDescription(t(lang, 'First answer.', 'الإجابة الأولى.')).setRequired(true))
+      .addStringOption((opt) => opt.setName('answer2').setDescription(t(lang, 'Second answer.', 'الإجابة الثانية.')).setRequired(true))
+      .addStringOption((opt) => opt.setName('answer3').setDescription(t(lang, 'Third answer.', 'الإجابة الثالثة.')))
+      .addStringOption((opt) => opt.setName('answer4').setDescription(t(lang, 'Fourth answer.', 'الإجابة الرابعة.')))
+      .addStringOption((opt) => opt.setName('answer5').setDescription(t(lang, 'Fifth answer.', 'الإجابة الخامسة.')))
+      .addIntegerOption((opt) => opt.setName('hours').setDescription(t(lang, 'How long it runs, 1 to 768.', 'كم ساعة يستمر، ١ إلى ٧٦٨.')).setMinValue(1).setMaxValue(768))
+      .addBooleanOption((opt) => opt.setName('multiple').setDescription(t(lang, 'Allow more than one pick.', 'اسمح بأكثر من اختيار.')))
+      .addChannelOption((opt) => opt.setName('channel').setDescription(t(lang, 'Where, defaults to here.', 'وين، افتراضياً هنا.')).addChannelTypes(ChannelType.GuildText)),
+    new SlashCommandBuilder()
+      .setName('embed')
+      .setDescription(t(lang, 'Post an Onyx card.', 'انشر كارد أونكس.'))
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
+      .addStringOption((opt) => opt.setName('body').setDescription(t(lang, 'The text.', 'النص.')).setRequired(true))
+      .addStringOption((opt) => opt.setName('title').setDescription(t(lang, 'Headline.', 'العنوان.')))
+      .addStringOption((opt) => opt.setName('color').setDescription(t(lang, 'Hex colour, like #2563EB.', 'لون هيكس، مثل #2563EB.')))
+      .addStringOption((opt) => opt.setName('footer').setDescription(t(lang, 'Footer line.', 'سطر التذييل.')))
+      .addStringOption((opt) => opt.setName('image').setDescription(t(lang, 'Image URL.', 'رابط الصورة.')))
+      .addChannelOption((opt) => opt.setName('channel').setDescription(t(lang, 'Where, defaults to here.', 'وين، افتراضياً هنا.')).addChannelTypes(ChannelType.GuildText)),
+    new SlashCommandBuilder()
+      .setName('prefix')
+      .setDescription(t(lang, 'Read or change the text prefix.', 'اقرأ أو غيّر بادئة الأوامر النصية.'))
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .addStringOption((opt) => opt.setName('value').setDescription(t(lang, 'New prefix, empty turns it off.', 'البادئة الجديدة، فاضي يطفيها.'))),
+    new SlashCommandBuilder()
+      .setName('roles')
+      .setDescription(t(lang, 'Self-assign role menu.', 'قائمة الرتب الذاتية.'))
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
+      .addSubcommand((sub) =>
+        sub
+          .setName('add')
+          .setDescription(t(lang, 'Add a role to the menu.', 'أضف رتبة للقائمة.'))
+          .addRoleOption((opt) => opt.setName('role').setDescription(t(lang, 'Which role.', 'أي رتبة.')).setRequired(true))
+          .addStringOption((opt) => opt.setName('label').setDescription(t(lang, 'What the menu calls it.', 'شنو تسميه القائمة.'))),
+      )
+      .addSubcommand((sub) =>
+        sub
+          .setName('remove')
+          .setDescription(t(lang, 'Take a role off the menu.', 'اشل رتبة من القائمة.'))
+          .addRoleOption((opt) => opt.setName('role').setDescription(t(lang, 'Which role.', 'أي رتبة.')).setRequired(true)),
+      )
+      .addSubcommand((sub) =>
+        sub
+          .setName('panel')
+          .setDescription(t(lang, 'Post or refresh the menu.', 'انشر أو حدّث القائمة.'))
+          .addChannelOption((opt) => opt.setName('channel').setDescription(t(lang, 'Where, defaults to here.', 'وين، افتراضياً هنا.')).addChannelTypes(ChannelType.GuildText)),
+      )
+      .addSubcommand((sub) => sub.setName('list').setDescription(t(lang, 'See what is on the menu.', 'اعرض اللي في القائمة.'))),
+    new SlashCommandBuilder()
+      .setName('logs')
+      .setDescription(t(lang, 'Point each log stream at a channel.', 'وجّه كل نوع سجل إلى روم.'))
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .addSubcommand((sub) =>
+        sub
+          .setName('set')
+          .setDescription(t(lang, 'Set one stream.', 'حدد نوع واحد.'))
+          .addStringOption((opt) =>
+            opt
+              .setName('kind')
+              .setDescription(t(lang, 'Which stream.', 'أي نوع.'))
+              .setRequired(true)
+              .addChoices(
+                { name: 'moderation', value: 'moderation' },
+                { name: 'members', value: 'members' },
+                { name: 'messages', value: 'messages' },
+                { name: 'welcome', value: 'welcome' },
+              ),
+          )
+          .addChannelOption((opt) => opt.setName('channel').setDescription(t(lang, 'Where it goes.', 'وين يروح.')).addChannelTypes(ChannelType.GuildText).setRequired(true)),
+      )
+      .addSubcommand((sub) => sub.setName('show').setDescription(t(lang, 'Show the current routing.', 'اعرض التوجيه الحالي.'))),
+    new SlashCommandBuilder()
+      .setName('protect')
+      .setDescription(t(lang, 'Tune anti-nuke, anti-raid and anti-spam.', 'اضبط مكافحة التخريب والهجوم والسبام.'))
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .addSubcommand((sub) => sub.setName('status').setDescription(t(lang, 'Every module at a glance.', 'كل وحدة في نظرة.')))
+      .addSubcommand((sub) =>
+        sub
+          .setName('antinuke')
+          .setDescription(t(lang, 'Anti-nuke punishment and burst limit.', 'عقوبة وحد مكافحة التخريب.'))
+          .addBooleanOption((opt) => opt.setName('enabled').setDescription(t(lang, 'On or off.', 'تشغيل أو إطفاء.')))
+          .addStringOption((opt) =>
+            opt
+              .setName('punishment')
+              .setDescription(t(lang, 'What happens to them.', 'شنو يصير فيهم.'))
+              .addChoices({ name: 'ban', value: 'ban' }, { name: 'kick', value: 'kick' }, { name: 'timeout', value: 'timeout' }),
+          )
+          .addIntegerOption((opt) => opt.setName('burst').setDescription(t(lang, 'Actions in the window before it fires.', 'إجراءات في النافذة قبل ما يشتغل.')).setMinValue(2).setMaxValue(50)),
+      )
+      .addSubcommand((sub) =>
+        sub
+          .setName('antiraid')
+          .setDescription(t(lang, 'Join rate, account age, lockdown.', 'معدل الدخول، عمر الحساب، القفل.'))
+          .addBooleanOption((opt) => opt.setName('enabled').setDescription(t(lang, 'On or off.', 'تشغيل أو إطفاء.')))
+          .addStringOption((opt) =>
+            opt
+              .setName('punishment')
+              .setDescription(t(lang, 'What happens to joiners.', 'شنو يصير بالداخلين.'))
+              .addChoices({ name: 'kick', value: 'kick' }, { name: 'ban', value: 'ban' }, { name: 'timeout', value: 'timeout' }),
+          )
+          .addIntegerOption((opt) => opt.setName('joins').setDescription(t(lang, 'Joins allowed in the window.', 'دخلات مسموحة في النافذة.')).setMinValue(2).setMaxValue(100))
+          .addIntegerOption((opt) => opt.setName('seconds').setDescription(t(lang, 'Window length in seconds.', 'طول النافذة بالثواني.')).setMinValue(5).setMaxValue(3600))
+          .addIntegerOption((opt) => opt.setName('min_age').setDescription(t(lang, 'Minimum account age in days.', 'أقل عمر حساب بالأيام.')).setMinValue(0).setMaxValue(90))
+          .addBooleanOption((opt) => opt.setName('lockdown').setDescription(t(lang, 'Lock the server when it fires.', 'اقفل السيرفر لما يشتغل.'))),
+      )
+      .addSubcommand((sub) =>
+        sub
+          .setName('antispam')
+          .setDescription(t(lang, 'Message rate, mentions, punishment.', 'معدل الرسائل، المنشن، العقوبة.'))
+          .addBooleanOption((opt) => opt.setName('enabled').setDescription(t(lang, 'On or off.', 'تشغيل أو إطفاء.')))
+          .addStringOption((opt) =>
+            opt
+              .setName('punishment')
+              .setDescription(t(lang, 'What happens to them.', 'شنو يصير فيهم.'))
+              .addChoices({ name: 'timeout', value: 'timeout' }, { name: 'kick', value: 'kick' }, { name: 'ban', value: 'ban' }),
+          )
+          .addIntegerOption((opt) => opt.setName('messages').setDescription(t(lang, 'Messages allowed in the window.', 'رسائل مسموحة في النافذة.')).setMinValue(2).setMaxValue(50))
+          .addIntegerOption((opt) => opt.setName('seconds').setDescription(t(lang, 'Window length in seconds.', 'طول النافذة بالثواني.')).setMinValue(3).setMaxValue(300))
+          .addIntegerOption((opt) => opt.setName('mentions').setDescription(t(lang, 'Mentions allowed in one message.', 'منشنات مسموحة في رسالة وحدة.')).setMinValue(1).setMaxValue(50))
+          .addIntegerOption((opt) => opt.setName('timeout_minutes').setDescription(t(lang, 'Timeout length.', 'مدة التايم أوت.')).setMinValue(1).setMaxValue(40320)),
+      ),
+    new SlashCommandBuilder()
+      .setName('help')
+      .setDescription(t(lang, 'Every command, grouped.', 'كل الأوامر، مرتبة.')),
+  ];
+  return commands.map((command) => command.toJSON());
+}
+
+/* ------------------------------------------------------------ dispatch */
+
+export const EXTRA_COMMANDS = new Set([
+  'whois',
+  'history',
+  'banner',
+  'poll',
+  'embed',
+  'prefix',
+  'roles',
+  'logs',
+  'protect',
+  'help',
+]);
+
+export async function handleExtraCommand(interaction: ChatInputCommandInteraction, ctx: SystemsContext): Promise<void> {
+  if (!interaction.guild) {
+    await ephemeral(interaction, 'This command works inside a server only.');
+    return;
+  }
+  switch (interaction.commandName) {
+    case 'whois':
+      return handleWhois(interaction, ctx);
+    case 'history':
+      return handleHistory(interaction, ctx);
+    case 'banner':
+      return handleBanner(interaction, ctx);
+    case 'poll':
+      return handlePoll(interaction);
+    case 'embed':
+      return handleEmbedCommand(interaction, ctx);
+    case 'prefix':
+      return handlePrefix(interaction, ctx);
+    case 'roles':
+      return handleRoles(interaction, ctx);
+    case 'logs':
+      return handleLogs(interaction, ctx);
+    case 'protect':
+      return handleProtect(interaction, ctx);
+    case 'help':
+      return handleHelp(interaction, ctx);
+    default:
+      return;
+  }
+}
+
+/* ------------------------------------------------------------ text prefix */
+
+/** Plain-text commands with the guild prefix. Reads only, on purpose: a text
+ *  command that changes the server is one typo away from an incident, so the
+ *  destructive surface stays on slash commands where Discord shows the options. */
+export async function handlePrefixMessage(
+  message: Message,
+  ctx: SystemsContext,
+): Promise<boolean> {
+  if (!message.inGuild() || message.author.bot) return false;
+  const guild = message.guild!;
+  const prefix = ctx.systems.getGuild(guild.id).prefix.value;
+  if (!prefix || !message.content.startsWith(prefix)) return false;
+  const raw = message.content.slice(prefix.length).trim().split(/\s+/)[0] ?? '';
+  const name = raw.toLowerCase();
+  if (!(PREFIX_COMMANDS as readonly string[]).includes(name)) return false;
+  const lang = langOf(ctx, guild.id);
+  const target = message.mentions.users.first() ?? message.author;
+
+  if (name === 'ping') {
+    const sent = await message.reply({ content: '…' });
+    const latency = sent.createdTimestamp - message.createdTimestamp;
+    await sent.edit({
+      embeds: [
+        panelEmbed({
+          lang,
+          title: 'Pong',
+          description: `${t(lang, 'Round trip', 'الذهاب والعودة')} **${latency} ms** · ${t(lang, 'Gateway', 'الاتصال')} **${Math.round(ctx.client.ws.ping)} ms**`,
+        }),
+      ],
+    });
+    return true;
+  }
+
+  if (name === 'help') {
+    const counts = totalCommands();
+    const groups = groupedCommands(lang);
+    await message.reply({
+      embeds: [
+        panelEmbed({
+          lang,
+          title: t(lang, 'Commands', 'الأوامر'),
+          description: [
+            groups.map((group) => `**${group.label}** · ${group.rows.map((row) => `\`/${row.name}\``).join(' ')}`).join('\n'),
+            '',
+            t(lang, `${counts.commands} commands and ${counts.subcommands} subcommands. Slash commands show their options; these answer as text too.`, `${counts.commands} أمر و${counts.subcommands} أمر فرعي. أوامر السلاش تعرض خياراتها؛ وهذي تشتغل كنص بعد.`),
+          ].join('\n'),
+        }),
+      ],
+    });
+    return true;
+  }
+
+  if (name === 'avatar') {
+    const url = target.displayAvatarURL({ size: 1024 });
+    await message.reply({ embeds: [new EmbedBuilder().setColor(0x2563eb).setTitle(target.tag).setImage(url)] });
+    return true;
+  }
+
+  if (name === 'banner') {
+    const fresh = await target.fetch(true).catch(() => target);
+    const url = fresh.bannerURL({ size: 1024 });
+    await message.reply(
+      url
+        ? { embeds: [new EmbedBuilder().setColor(0x2563eb).setTitle(fresh.tag).setImage(url)] }
+        : { content: t(lang, 'No banner on that profile.', 'ما في بانر في هذا الملف.') },
+    );
+    return true;
+  }
+
+  if (name === 'userinfo') {
+    const member = await guild.members.fetch(target.id).catch(() => null);
+    await message.reply({
+      embeds: [
+        panelEmbed({
+          lang,
+          title: target.tag,
+          description: `<@${target.id}> · \`${target.id}\``,
+          thumbnail: target.displayAvatarURL({ size: 256 }),
+          fields: [
+            { name: t(lang, 'Account', 'الحساب'), value: stamp(target.createdAt), inline: true },
+            { name: t(lang, 'Joined', 'دخل'), value: stamp(member?.joinedAt ?? null), inline: true },
+            { name: t(lang, 'Roles', 'الرتب'), value: member ? String(Math.max(0, member.roles.cache.size - 1)) : '—', inline: true },
+          ],
+        }),
+      ],
+    });
+    return true;
+  }
+
+  await message.reply({
+    embeds: [
+      panelEmbed({
+        lang,
+        title: guild.name,
+        description: `\`${guild.id}\``,
+        thumbnail: guild.iconURL({ size: 256 }),
+        fields: [
+          { name: t(lang, 'Owner', 'المالك'), value: `<@${guild.ownerId}>`, inline: true },
+          { name: t(lang, 'Members', 'الأعضاء'), value: String(guild.memberCount), inline: true },
+          { name: t(lang, 'Channels', 'الرومات'), value: String(guild.channels.cache.size), inline: true },
+          { name: t(lang, 'Roles', 'الرتب'), value: String(guild.roles.cache.size), inline: true },
+          { name: t(lang, 'Boosts', 'البوستات'), value: `${guild.premiumSubscriptionCount ?? 0} (${t(lang, 'tier', 'مستوى')} ${guild.premiumTier})`, inline: true },
+          { name: t(lang, 'Created', 'أنشئ'), value: stamp(guild.createdAt), inline: true },
+        ],
+      }),
+    ],
+  });
+  return true;
+}

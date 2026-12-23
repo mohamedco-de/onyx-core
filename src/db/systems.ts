@@ -109,6 +109,8 @@ export function defaultSystems(): SystemsConfig {
     },
     summon: { enabled: true, cooldownSeconds: 60, maxPerCall: 3, dm: true },
     broadcast: { enabled: false, tokenCipher: null, tokenHint: null, skipGuildIds: [], throttleSeconds: 2, lastRun: null },
+    prefix: { value: '!' },
+    selfRoles: { enabled: true, channelId: null, messageId: null, items: [] },
   };
 }
 

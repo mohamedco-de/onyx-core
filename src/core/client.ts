@@ -27,6 +27,7 @@ import { onVoiceState } from '../systems/voice';
 import { startGiveawayLoop, finishGiveaway } from '../systems/giveaways';
 import { onAfkMessage } from '../systems/afk';
 import { onAutoLine } from '../systems/autoline';
+import { handlePrefixMessage } from '../systems/extra';
 
 const log = scoped('bot');
 
@@ -175,6 +176,7 @@ function wire(input: {
     await onEconomyMessage(message, sctx).catch(() => undefined);
     await onAfkMessage(message, sctx).catch(() => undefined);
     await onAutoLine(message, sctx).catch(() => undefined);
+    if (await handlePrefixMessage(message, sctx).catch(() => false)) return;
     const decisions = engine.evaluate({
       guildId: message.guild.id,
       type: 'message',
@@ -254,16 +256,16 @@ function wire(input: {
   });
 
   client.on(Events.InteractionCreate, async (interaction: Interaction) => {
-    if (!interaction.isChatInputCommand() && !interaction.isButton() && !interaction.isModalSubmit()) return;
+    if (!interaction.isChatInputCommand() && !interaction.isButton() && !interaction.isStringSelectMenu() && !interaction.isModalSubmit()) return;
     try {
       const ctx = { client, store, engine, executor };
       if (interaction.isModalSubmit()) {
         await handleSystemModal(interaction, sctx);
         return;
       }
-      if (interaction.isButton()) {
+      if (interaction.isButton() || interaction.isStringSelectMenu()) {
         if (await handleSystemComponent(interaction, sctx)) return;
-        await handleComponent(interaction, ctx);
+        if (interaction.isButton()) await handleComponent(interaction, ctx);
         return;
       }
       if (interaction.isChatInputCommand()) {

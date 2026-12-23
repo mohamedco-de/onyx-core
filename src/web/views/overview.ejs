@@ -1,68 +1,192 @@
-<%- include('partials/shell-start', { title: title, active: active, guild: cfg, stats: stats }) %>
-<% const punish = (cfg.punishment && cfg.punishment.default) || 'timeout'; %>
+<%- include('partials/shell-start', { title: title, active: active, guild: cfg, stats: stats, bodyClass: 'fx-page' }) %>
+<%
+  const score = Math.max(0, Math.min(100, stats.score || 0));
+  const posture = score >= 90 ? 'protected' : score >= 70 ? 'armed' : score >= 45 ? 'partial' : 'exposed';
+  const stateKey = 'fx.state-' + posture;
+  const stateTone = posture === 'exposed' ? 'bad' : posture === 'partial' ? 'warn' : '';
+  const armed = modules.filter((module) => module.enabled).length;
+  const punish = (cfg.punishment && cfg.punishment.default) || 'timeout';
+  const buckets = (stats.buckets || []).slice(-24);
+  const peak = Math.max(1, ...buckets);
+  const ago = (iso) => {
+    const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    if (minutes < 60) return t('fx.ago-min', [minutes]);
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return t('fx.ago-hour', [hours]);
+    return t('fx.ago-day', [Math.round(hours / 24)]);
+  };
+%>
 
-<div class="pb-wrap">
-  <div class="pb-body">
+<div class="fx-wrap">
 
-    <section class="pb-card">
-      <h2 class="pb-h"><%- t('pb.server-info') %></h2>
-      <div class="pb-grid three" style="margin-bottom:22px">
-        <div class="pb-kv"><span class="k"><%- t('pb.members') %>:</span><span class="v"><%= info.members.toLocaleString('en-US') %></span></div>
-        <div class="pb-kv"><span class="k"><%- t('pb.categories') %>:</span><span class="v"><%= info.categories %></span></div>
-        <div class="pb-kv"><span class="k"><%- t('pb.text-channels') %>:</span><span class="v"><%= info.text %></span></div>
-        <div class="pb-kv"><span class="k"><%- t('pb.voice-channels') %>:</span><span class="v"><%= info.voice %></span></div>
-        <div class="pb-kv"><span class="k"><%- t('pb.roles') %>:</span><span class="v"><%= info.roles %></span></div>
-        <div class="pb-kv"><span class="k"><%- t('pb.protection-score') %>:</span><span class="v"><%= stats.score %>/100</span></div>
+  <section class="fx-card fx-hero fx-rise">
+    <div class="fx-hero-left">
+      <div>
+        <div class="fx-eyebrow"><%- t('fx.posture') %></div>
+        <div class="fx-state">
+          <span class="fx-dot <%= stateTone %>"></span>
+          <h2><%- t(stateKey) %></h2>
+        </div>
+        <p class="fx-sub"><%- t('fx.summary', [armed, modules.length, stats.blocked || 0]) %></p>
+        <div class="fx-hero-actions">
+          <a class="fx-btn primary" href="/app/<%= cfg.id %>/modules"><%- icon('shield', 16) %> <%- t('fx.open-modules') %></a>
+          <a class="fx-btn" href="/app/<%= cfg.id %>/cases"><%- icon('cases', 16) %> <%- t('fx.open-logs') %></a>
+        </div>
       </div>
-      <div style="display:flex;align-items:center;gap:28px;flex-wrap:wrap">
-        <button class="pb-btn outline" type="button" id="copyGuildId"><%- icon('link', 15) %> <%- t('pb.copy-server-id') %></button>
-        <a class="pb-btn outline" href="https://discord.gg/" target="_blank" rel="noreferrer"><%- icon('bot', 15) %> <%- t('pb.need-help') %></a>
-        <span style="flex:1 1 auto"></span>
-        <a class="pb-btn primary" href="<%= '/app/' + cfg.id %>/cases"><%- icon('cases', 15) %> <%- t('pb.view-activity') %></a>
+      <div class="fx-score" style="--v:<%= score %>; --ring:<%= posture === 'exposed' ? '#ef4444' : posture === 'partial' ? '#f0b429' : '#2563eb' %>">
+        <div class="fx-score-in">
+          <b><%= score %></b>
+          <span><%- t('fx.score') %></span>
+        </div>
       </div>
-    </section>
+    </div>
 
-    <section class="pb-card">
-      <h2 class="pb-h"><%- t('pb.bot-settings') %></h2>
-      <div class="pb-fields">
-        <div>
-          <label class="pb-label" for="setLog"><%- t('pb.log-channel') %></label>
-          <select class="pb-select" id="setLog">
-            <option value=""><%- t('pb.none') %></option>
-            <% channels.forEach(function (channel) { %>
-              <option value="<%= channel.id %>" <%= cfg.logChannelId === channel.id ? 'selected' : '' %>>#<%= channel.name %></option>
+    <div>
+      <div class="fx-numbers">
+        <div class="fx-num">
+          <b><%= (stats.blocked || 0).toLocaleString('en-US') %></b>
+          <span><%- t('fx.blocked') %></span>
+        </div>
+        <div class="fx-num">
+          <b><%= (stats.open || 0).toLocaleString('en-US') %></b>
+          <span><%- t('fx.open') %></span>
+        </div>
+        <div class="fx-num">
+          <b><%= armed %><small style="font-size:14px;color:#8fa3c0">/<%= modules.length %></small></b>
+          <span><%- t('fx.armed') %></span>
+        </div>
+      </div>
+      <div class="fx-spark" aria-hidden="true">
+        <% buckets.forEach(function (value) { %>
+          <i style="height:<%= Math.max(3, Math.round((value / peak) * 100)) %>%"></i>
+        <% }); %>
+      </div>
+      <div class="fx-mod-state" style="margin-top:8px">
+        <%- t('fx.window') %>
+      </div>
+    </div>
+  </section>
+
+  <section class="fx-strip fx-rise">
+    <% modules.forEach(function (module) { %>
+      <a class="fx-mod" href="/app/<%= cfg.id %>/m/<%= module.key %>">
+        <div class="fx-mod-top">
+          <%- icon(module.icon || 'shield', 17) %>
+          <b><%= module.label %></b>
+        </div>
+        <div class="fx-mod-state">
+          <span class="fx-chip <%= module.enabled ? '' : 'off' %>"><%- module.enabled ? t('fx.on') : t('fx.off') %></span>
+          <span class="sp"></span>
+          <span class="fx-mod-go"><%- t('fx.tune') %></span>
+        </div>
+      </a>
+    <% }); %>
+  </section>
+
+  <section class="fx-split fx-rise">
+    <div class="fx-card">
+      <div class="fx-head">
+        <h3><%- t('fx.incidents') %></h3>
+        <span class="sp"></span>
+        <a class="fx-link" href="/app/<%= cfg.id %>/cases"><%- t('fx.view-all') %> (<%= total %>)</a>
+      </div>
+      <% if (!cases.length) { %>
+        <div class="fx-empty"><%- t('fx.no-incidents') %></div>
+      <% } else { %>
+        <table class="fx-table">
+          <thead>
+            <tr>
+              <th><%- t('fx.col-case') %></th>
+              <th><%- t('fx.col-module') %></th>
+              <th><%- t('fx.col-target') %></th>
+              <th><%- t('fx.col-severity') %></th>
+              <th style="text-align:end"><%- t('fx.col-when') %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% cases.slice(0, 6).forEach(function (row) { %>
+              <tr>
+                <td class="mono"><%= row.id %></td>
+                <td><%= row.title %></td>
+                <td><%= row.targetTag || row.targetId || '—' %></td>
+                <td><span class="fx-sev <%= row.severity %>"><%= row.severity %></span></td>
+                <td class="mono" style="text-align:end"><%= ago(row.createdAt) %></td>
+              </tr>
             <% }); %>
-          </select>
-        </div>
-        <div>
-          <label class="pb-label" for="setPunish"><%- t('pb.default-punishment') %></label>
-          <select class="pb-select" id="setPunish">
-            <option value="ban" <%= punish === 'ban' ? 'selected' : '' %>><%- t('pb.punish-ban') %></option>
-            <option value="kick" <%= punish === 'kick' ? 'selected' : '' %>><%- t('pb.punish-kick') %></option>
-            <option value="timeout" <%= punish === 'timeout' ? 'selected' : '' %>><%- t('pb.punish-timeout') %></option>
-          </select>
-        </div>
-        <div>
-          <label class="pb-label" for="setLang"><%- t('pb.language') %></label>
-          <select class="pb-select" id="setLang">
-            <option value="en" <%= cfg.locale !== 'ar' ? 'selected' : '' %>>English</option>
-            <option value="ar" <%= cfg.locale === 'ar' ? 'selected' : '' %>>العربية</option>
-          </select>
-        </div>
-        <div>
-          <label class="pb-label"><%- t('pb.escalate') %></label>
-          <label class="pb-check" style="height:44px;align-items:center">
-            <input type="checkbox" id="setEscalate" <%= cfg.punishment && cfg.punishment.escalate ? 'checked' : '' %>>
-            <span><%- t('pb.escalate-note') %></span>
-          </label>
-        </div>
-      </div>
-      <div style="display:flex;justify-content:flex-end;margin-top:22px">
-        <button class="pb-btn primary" type="button" id="saveSettings"><%- t('pb.update') %></button>
-      </div>
-    </section>
+          </tbody>
+        </table>
+      <% } %>
+    </div>
 
-  </div>
+    <div class="fx-card">
+      <div class="fx-head"><h3><%- t('fx.server') %></h3></div>
+      <div class="fx-facts">
+        <div class="fx-fact"><span><%- t('pb.members') %></span><b><%= info.members.toLocaleString('en-US') %></b></div>
+        <div class="fx-fact"><span><%- t('pb.text-channels') %></span><b><%= info.text %></b></div>
+        <div class="fx-fact"><span><%- t('pb.voice-channels') %></span><b><%= info.voice %></b></div>
+        <div class="fx-fact"><span><%- t('pb.roles') %></span><b><%= info.roles %></b></div>
+        <div class="fx-fact"><span><%- t('pb.categories') %></span><b><%= info.categories %></b></div>
+        <div class="fx-fact"><span><%- t('fx.bot') %></span><b><%= botOnline ? t('fx.online') : t('fx.offline') %></b></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+        <button class="fx-btn" type="button" id="copyGuildId"><%- icon('link', 15) %> <%- t('pb.copy-server-id') %></button>
+        <a class="fx-btn" href="<%= inviteUrl %>" target="_blank" rel="noreferrer"><%- icon('bot', 15) %> <%- t('pb.need-help') %></a>
+      </div>
+    </div>
+  </section>
+
+  <% if (setupIncomplete) { %>
+    <section class="fx-note fx-rise">
+      <%- icon('bolt', 17) %>
+      <span class="sp"><%- t('fx.setup-note') %></span>
+      <a class="fx-btn" href="/app/<%= cfg.id %>/settings"><%- t('fx.review') %></a>
+    </section>
+  <% } %>
+
+  <section class="fx-card fx-rise">
+    <div class="fx-head">
+      <h3><%- t('pb.bot-settings') %></h3>
+      <span class="sp"></span>
+      <span class="fx-mod-state"><%- t('fx.settings-note') %></span>
+    </div>
+    <div class="fx-settings-grid">
+      <div>
+        <label class="pb-label" for="setLog"><%- t('pb.log-channel') %></label>
+        <select class="pb-select" id="setLog">
+          <option value=""><%- t('pb.none') %></option>
+          <% channels.forEach(function (channel) { %>
+            <option value="<%= channel.id %>" <%= cfg.logChannelId === channel.id ? 'selected' : '' %>>#<%= channel.name %></option>
+          <% }); %>
+        </select>
+      </div>
+      <div>
+        <label class="pb-label" for="setPunish"><%- t('pb.default-punishment') %></label>
+        <select class="pb-select" id="setPunish">
+          <option value="ban" <%= punish === 'ban' ? 'selected' : '' %>><%- t('pb.punish-ban') %></option>
+          <option value="kick" <%= punish === 'kick' ? 'selected' : '' %>><%- t('pb.punish-kick') %></option>
+          <option value="timeout" <%= punish === 'timeout' ? 'selected' : '' %>><%- t('pb.punish-timeout') %></option>
+        </select>
+      </div>
+      <div>
+        <label class="pb-label" for="setLang"><%- t('pb.language') %></label>
+        <select class="pb-select" id="setLang">
+          <option value="en" <%= cfg.locale !== 'ar' ? 'selected' : '' %>>English</option>
+          <option value="ar" <%= cfg.locale === 'ar' ? 'selected' : '' %>>العربية</option>
+        </select>
+      </div>
+      <div>
+        <label class="pb-label"><%- t('pb.escalate') %></label>
+        <label class="pb-check" style="height:44px;align-items:center">
+          <input type="checkbox" id="setEscalate" <%= cfg.punishment && cfg.punishment.escalate ? 'checked' : '' %>>
+          <span><%- t('pb.escalate-note') %></span>
+        </label>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:20px">
+      <button class="fx-btn primary" type="button" id="saveSettings"><%- t('pb.update') %></button>
+    </div>
+  </section>
+
 </div>
 
 <script>

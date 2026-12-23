@@ -137,6 +137,7 @@ export interface GuildPatch extends GuildSeed {
   logChannelId?: string | null;
   quarantineRoleId?: string | null;
   punishment?: Partial<GuildConfig['punishment']>;
+  channels?: Partial<GuildConfig['channels']>;
 }
 
 export interface CaseInput {
@@ -321,6 +322,7 @@ export class Store extends EventEmitter {
       }
     }
     if (patch.punishment) guild.punishment = { ...guild.punishment, ...patch.punishment };
+    if (patch.channels) guild.channels = { ...guild.channels, ...patch.channels };
     guild.updatedAt = new Date(this.now()).toISOString();
     this.save();
     this.emit('guild:update', guild);

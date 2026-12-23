@@ -4,6 +4,7 @@ import {
   PermissionFlagsBits,
   SlashCommandBuilder,
   type ButtonInteraction,
+  type StringSelectMenuInteraction,
   type ChatInputCommandInteraction,
   type Interaction,
   type ModalSubmitInteraction,
@@ -24,6 +25,7 @@ import { handleVoice, handleVoiceButton, handleVoiceModal } from './voice';
 import { handleMusic } from './music';
 import { handleAfk } from './afk';
 import { handleSummon } from './summon';
+import { buildExtraCommands, EXTRA_COMMANDS, handleExtraCommand, handleRolesSelect } from './extra';
 
 const d = (lang: Lang, en: string, ar: string): string => (lang === 'ar' ? ar : en);
 
@@ -522,7 +524,7 @@ export function buildSystemCommands(lang: Lang): RESTPostAPIChatInputApplication
           .setRequired(true),
       ),
   ];
-  return commands.map((command) => command.toJSON());
+  return [...commands.map((command) => command.toJSON()), ...buildExtraCommands(lang)];
 }
 
 export const SYSTEM_COMMANDS = new Set([
@@ -544,6 +546,7 @@ export const SYSTEM_COMMANDS = new Set([
   'fun',
   'afk',
   'summon',
+  ...EXTRA_COMMANDS,
 ]);
 
 export async function handleSystemCommand(
@@ -593,16 +596,22 @@ export async function handleSystemCommand(
     case 'summon':
       return handleSummon(interaction, ctx);
     default:
+      if (EXTRA_COMMANDS.has(interaction.commandName)) return handleExtraCommand(interaction, ctx);
       return;
   }
 }
 
 /** Returns true when the component belonged to a system. */
 export async function handleSystemComponent(
-  interaction: ButtonInteraction,
+  interaction: ButtonInteraction | StringSelectMenuInteraction,
   ctx: SystemsContext,
 ): Promise<boolean> {
   const id = interaction.customId;
+  if (id === 'onyx:roles:pick' && interaction.isStringSelectMenu()) {
+    await handleRolesSelect(interaction, ctx);
+    return true;
+  }
+  if (!interaction.isButton()) return false;
   if (id === 'onyx:verify') {
     await handleVerifyButton(interaction, ctx);
     return true;

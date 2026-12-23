@@ -224,6 +224,23 @@ export interface BroadcastRecord {
   lines: string[];
 }
 
+export interface PrefixConfig {
+  /** the text prefix, empty string = prefix commands off */
+  value: string;
+}
+
+export interface SelfRoleItem {
+  roleId: string;
+  label: string;
+}
+
+export interface SelfRolesConfig {
+  enabled: boolean;
+  channelId: string | null;
+  messageId: string | null;
+  items: SelfRoleItem[];
+}
+
 export interface SystemsConfig {
   activation: ActivationConfig;
   economy: EconomyConfig;
@@ -235,6 +252,8 @@ export interface SystemsConfig {
   autoline: AutoLineConfig;
   summon: SummonConfig;
   broadcast: BroadcastConfig;
+  prefix: PrefixConfig;
+  selfRoles: SelfRolesConfig;
 }
 
 export type SystemKey = keyof SystemsConfig;
