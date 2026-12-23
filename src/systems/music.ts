@@ -31,6 +31,8 @@ interface Queue {
   lastCardAt: number;
   /** how many times the current track was restarted after a node error */
   retries?: number;
+  /** true while a retry is in flight, so duplicate events do not stack */
+  retrying?: boolean;
 }
 
 function windowlessTimeout(fn: () => void, ms: number): void {
@@ -225,16 +227,33 @@ export class MusicService {
   private async retryOrNext(guildId: string): Promise<void> {
     const queue = this.queues.get(guildId);
     if (!queue) return;
+    // two gateway events can land for one failure; only one retry may run
+    if (queue.retrying) return;
+    const track = queue.current;
     const tries = queue.retries ?? 0;
-    if (queue.current && tries < 2) {
+    if (track && tries < 2) {
+      queue.retrying = true;
       queue.retries = tries + 1;
       const nodeName = queue.player.node?.name ?? '?';
       this.nodeHealth.set(nodeName, (this.nodeHealth.get(nodeName) ?? 0) + 1000);
       log.warn(`track dropped by ${nodeName}, retry ${queue.retries}/2 on another node`);
-      // move() hands the player to the next node in the resolver's order
-      await queue.player.move().catch(() => undefined);
-      await queue.player.playTrack({ track: { encoded: queue.current.encoded } }).catch(() => undefined);
+      try {
+        // move() hands the player to the next node in the resolver's order
+        await queue.player.move().catch(() => undefined);
+        await queue.player.playTrack({ track: { encoded: track.encoded } });
+      } catch (error) {
+        log.warn(`retry failed: ${String((error as Error)?.message ?? error)}`);
+      } finally {
+        queue.retrying = false;
+      }
       return;
+    }
+    if (track) {
+      // every retry is spent: say it in the channel instead of dying quietly
+      const channel = await this.client.channels.fetch(queue.textChannelId).catch(() => null);
+      if (channel && 'send' in channel) {
+        await channel.send({ content: st(queue.lang, 'music.node-down') }).catch(() => undefined);
+      }
     }
     await this.next(guildId);
   }
