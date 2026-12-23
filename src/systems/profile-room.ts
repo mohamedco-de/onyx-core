@@ -5,6 +5,8 @@ import type { GuildMember, Message } from 'discord.js';
 import config from '../config';
 import type { SystemsContext } from './context';
 import type { Lang } from '../i18n';
+import { readNitro } from './nitro';
+import { renderNitroCard } from './badge-cards';
 
 /* The profile room: a channel the owner picks, where a plain-text trigger
    draws a card for whoever typed it. No slash commands, no embeds — one canvas
@@ -29,7 +31,7 @@ function registerFonts(): void {
   fontsReady = true;
 }
 
-export type ProfileKind = 'voice' | 'games' | 'stream' | 'age' | 'badges';
+export type ProfileKind = 'voice' | 'games' | 'stream' | 'age' | 'badges' | 'nitro';
 
 export const PROFILE_TRIGGERS: Record<string, ProfileKind> = {
   '-ساعات': 'voice',
@@ -38,6 +40,7 @@ export const PROFILE_TRIGGERS: Record<string, ProfileKind> = {
   '-بث': 'stream',
   '-عمر': 'age',
   '-شاراتي': 'badges',
+  '-نيترو': 'nitro',
 };
 
 export const TRIGGER_LIST = Object.keys(PROFILE_TRIGGERS);
@@ -437,7 +440,13 @@ export async function onProfileRoomMessage(message: Message, ctx: SystemsContext
 
   const profile = ctx.systems.getProfile(message.guild.id, member.id) ?? ctx.systems.profile(message.guild.id, member.id, member.user.tag);
   const voiceSeconds = profile.voiceSeconds ?? 0;
-  const png = await profileCardFor(member, kind, voiceSeconds, lang).catch(() => null);
+  let png: Buffer | null;
+  if (kind === 'nitro') {
+    const info = await readNitro(message.client, member.id, message.guild, lang).catch(() => null);
+    png = info ? await renderNitroCard(info, lang).catch(() => null) : null;
+  } else {
+    png = await profileCardFor(member, kind, voiceSeconds, lang).catch(() => null);
+  }
   if (!png) return false;
 
   if (room.deleteTrigger) await message.delete().catch(() => undefined);
@@ -481,6 +490,7 @@ const EMBLEM_FILE: Record<ProfileKind, string | null> = {
   games: 'emblems/games', // the gamepad badge
   age: 'emblems/age', // the account-age badge
   badges: null,
+  nitro: null, // the nitro card has its own renderer
 };
 
 const labelFor = (kind: ProfileKind, ar: boolean): string =>

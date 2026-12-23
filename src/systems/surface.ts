@@ -16,7 +16,8 @@ import type { Lang } from '../i18n';
 import type { SystemsContext } from './context';
 import { panelEmbed } from './cards';
 import { TRIGGER_LIST } from './profile-room';
-import { BADGE_KINDS, badgeState, renderBadgeCard, type BadgeKind } from './badge-cards';
+import { BADGE_KINDS, badgeState, renderBadgeCard, renderNitroCard, type BadgeKind } from './badge-cards';
+import { readNitro } from './nitro';
 import { badgeStats } from './badge-stats';
 import type { ModuleKey } from '../types';
 
@@ -428,7 +429,8 @@ export function buildSurfaceCommands(lang: Lang): RESTPostAPIChatInputApplicatio
             { name: t(lang, 'Game variety', 'تنوع الألعاب'), value: 'variety' },
             { name: t(lang, 'Nitro', 'النيترو'), value: 'nitro' },
           ),
-      ),
+      )
+      .addUserOption((o) => o.setName('user').setDescription(t(lang, 'Someone else, defaults to you.', 'شخص ثاني، الافتراضي أنت.'))),
   ];
 
   // keep the tiny helper referenced so the shape stays obvious for the next edit
@@ -508,23 +510,16 @@ export async function handleSurface(interaction: ChatInputCommandInteraction, ct
       }
       badgeUsed.set(interaction.user.id, Date.now());
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-      const member = await guild.members.fetch(interaction.user.id).catch(() => null);
-      if (!member) return void (await deny(interaction, lang, 'I could not read your member record.', 'ما قدرت أقرأ بيانات عضويتك.'));
+      const target = interaction.options.getUser('user') ?? interaction.user;
       if (kind === 'nitro') {
-        await say(
-          interaction,
-          ok(
-            lang,
-            t(lang, 'Nitro badge', 'شارة النيترو'),
-            t(
-              lang,
-              'Discord does not give Nitro status to bots, so this one cannot be tracked without a user token — and the owner removed that.',
-              'ديسكورد ما يعطي حالة النيترو للبوتات، فالشارة ما تنقرأ بدون توكن مستخدم — والمالك شاله.',
-            ),
-          ),
-        );
+        const info = await readNitro(interaction.client, target.id, guild, lang);
+        if (!info) return void (await deny(interaction, lang, 'I could not read that account.', 'ما قدرت أقرأ هذا الحساب.'));
+        const card = await renderNitroCard(info, lang);
+        await interaction.editReply({ files: [{ attachment: card, name: 'nitro-status.png' }] });
         return;
       }
+      const member = await guild.members.fetch(target.id).catch(() => null);
+      if (!member) return void (await deny(interaction, lang, 'I could not read their member record.', 'ما قدرت أقرأ بيانات عضويتهم.'));
       const state = badgeState(kind, member, badgeStats(ctx, guild.id, member.id), lang);
       const png = await renderBadgeCard(member, state, lang);
       await interaction.editReply({ files: [{ attachment: png, name: `${kind}-badge.png` }] });
