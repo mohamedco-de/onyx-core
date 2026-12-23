@@ -602,6 +602,17 @@ export function createServer(deps: ServerDeps): express.Express {
 
   /* ------------------------------------------------------- design previews */
 
+  const renderDirection = (req: GuildRequest, res: Response, design: 'a' | 'b'): void => {
+    const lang = normalizeLang(req.session.lang ?? config.defaultLang);
+    const { cfg, stats, modules } = guildView(req.params.guildId as string, lang);
+    const cases = store.listCases({ guildId: cfg.id, limit: 6 }).rows;
+    const total = store.listCases({ guildId: cfg.id, limit: 1 }).total;
+    res.render(`design-${design}`, { cfg, stats, modules, cases, total });
+  };
+
+  app.get('/app/:guildId/design-a', requireAuth, loadGuild, (req: GuildRequest, res) => renderDirection(req, res, 'a'));
+  app.get('/app/:guildId/design-b', requireAuth, loadGuild, (req: GuildRequest, res) => renderDirection(req, res, 'b'));
+
   app.get('/preview/:design/economy', requireAuth, (req, res) => {
     const design = String(req.params.design);
     if (!['a', 'b', 'c'].includes(design)) {

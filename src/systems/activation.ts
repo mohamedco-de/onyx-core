@@ -36,10 +36,8 @@ export async function postPanel(channel: TextChannel, ctx: SystemsContext, lang:
   const cfg = ctx.systems.getGuild(channel.guild.id);
   const role = cfg.activation.roleId ? `<@&${cfg.activation.roleId}>` : '';
   const body = role ? st(lang, 'act.body', [cfg.activation.roleId]) : st(lang, 'act.body-norole');
+  // the code is never printed: the owner hands it out, the panel only opens the modal
   const lines = [body];
-  if (cfg.activation.mode === 'code') {
-    lines.push('', lang === 'ar' ? `الكود: \`${cfg.activation.code}\`` : `Code: \`${cfg.activation.code}\``);
-  }
   const embed = panelEmbed({
     lang,
     title: st(lang, 'act.title'),
@@ -149,6 +147,7 @@ async function grant(interaction: ButtonInteraction | ModalSubmitInteraction, ct
   if (interaction.deferred || interaction.replied) await interaction.editReply({ content: text }).catch(() => undefined);
   else await interaction.reply({ content: text, flags: MessageFlags.Ephemeral });
 
+  logVerification(ctx, guild.id, member.id, member.user.tag, 'direct', true);
   ctx.store.addEvent({
     guildId: guild.id,
     level: 'info',
@@ -164,6 +163,36 @@ async function grant(interaction: ButtonInteraction | ModalSubmitInteraction, ct
         .catch(() => undefined);
     }
   }
+}
+
+/** Every attempt lands in the case log, success or failure, with the method used. */
+function logVerification(
+  ctx: SystemsContext,
+  guildId: string,
+  userId: string,
+  tag: string,
+  method: 'code' | 'direct',
+  ok: boolean,
+): void {
+  const lang = langOf(ctx, guildId);
+  ctx.store.addCase({
+    guildId,
+    module: 'system',
+    severity: ok ? 'low' : 'medium',
+    title: label(lang, ok ? 'Verification passed' : 'Verification failed', ok ? 'تحقق ناجح' : 'تحقق فاشل'),
+    detail: label(
+      lang,
+      `${tag} tried the ${method === 'code' ? 'code' : 'one-click'} gate and ${ok ? 'was let in' : 'did not match the code'}.`,
+      `${tag} جرّب بوابة ${method === 'code' ? 'الكود' : 'الضغطة الواحدة'} و${ok ? 'دخل' : 'الكود ما طابق'}.`,
+    ),
+    actorId: userId,
+    actorTag: tag,
+    targetId: userId,
+    targetTag: tag,
+    action: 'verify',
+    status: 'resolved',
+    evidence: [{ label: label(lang, 'Method', 'الطريقة'), value: method }],
+  });
 }
 
 export async function handleVerifyButton(interaction: ButtonInteraction, ctx: SystemsContext): Promise<void> {
@@ -209,6 +238,7 @@ export async function handleVerifyModal(interaction: ModalSubmitInteraction, ctx
   const cfg = ctx.systems.getGuild(guild.id);
   const given = interaction.fields.getTextInputValue('code').trim();
   if (given.toUpperCase() !== cfg.activation.code.toUpperCase()) {
+    logVerification(ctx, guild.id, interaction.user.id, interaction.user.tag, 'code', false);
     await interaction.reply({ content: st(lang, 'act.code-wrong'), flags: MessageFlags.Ephemeral });
     return;
   }

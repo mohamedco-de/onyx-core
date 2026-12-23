@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Onyx Core — اتجاه A</title>
+  <link rel="stylesheet" href="/static/css/fonts.css">
+  <link rel="stylesheet" href="/static/css/design-a.css">
+</head>
+<%
+  const score = Math.max(0, Math.min(100, stats.score || 0));
+  const armed = modules.filter((m) => m.enabled).length;
+  const ago = (iso) => {
+    const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    if (minutes < 60) return `${minutes} د`;
+    const hours = Math.round(minutes / 60);
+    return hours < 24 ? `${hours} س` : `${Math.round(hours / 24)} ي`;
+  };
+%>
+<body class="a-body">
+<div class="a-shell">
+  <aside class="a-side">
+    <div class="a-brand"><img src="/static/img/mark-96.png" alt=""><b>ONYX<span>CORE</span></b></div>
+    <nav class="a-nav">
+      <a class="on" href="#">نظرة عامة</a>
+      <a href="#">الأوامر</a>
+      <a href="#">السجل</a>
+      <a href="#">الوحدات</a>
+      <a href="#">الإعدادات</a>
+      <div class="a-cap">الحماية</div>
+      <a href="#">مكافحة التخريب</a>
+      <a href="#">مكافحة الهجوم</a>
+      <a href="#">مكافحة السبام</a>
+      <a href="#">الأوتومود</a>
+    </nav>
+    <div class="a-side-foot">ONYX CORE · <%= cfg.name %></div>
+  </aside>
+
+  <main class="a-main">
+    <div class="a-top a-anim">
+      <h1><%= cfg.name %></h1>
+      <span class="a-when">آخر ٢٤ ساعة</span>
+    </div>
+
+    <section class="a-hero a-anim">
+      <div>
+        <div class="a-eyebrow">حالة الحماية</div>
+        <h2 class="a-state">محمي</h2>
+        <p class="a-line"><%= armed %> من <%= modules.length %> وحدات مسلحة · <%= stats.blocked || 0 %> صدّها البوت اليوم، وكلها مسجلة باسم صاحبها.</p>
+      </div>
+      <div class="a-score">
+        <b><%= score %><small>/100</small></b>
+        <span>النقاط</span>
+        <div class="a-bar"><i style="width:<%= score %>%"></i></div>
+      </div>
+    </section>
+
+    <section class="a-figures a-anim">
+      <div class="a-fig"><b><%= (stats.blocked || 0).toLocaleString('en-US') %></b><span>صدّها البوت</span></div>
+      <div class="a-fig"><b><%= stats.open || 0 %></b><span>حالات مفتوحة</span></div>
+      <div class="a-fig"><b><%= armed %></b><span>وحدات مسلحة</span></div>
+    </section>
+
+    <section class="a-mods a-anim">
+      <% modules.forEach(function (m) { %>
+        <a class="a-mod" href="#">
+          <i class="a-mod-dot <%= m.enabled ? '' : 'off' %>"></i>
+          <span class="a-mod-name"><%= m.label %></span>
+          <span class="a-mod-state"><%= m.enabled ? 'مسلّح' : 'مطفي' %></span>
+        </a>
+      <% }); %>
+    </section>
+
+    <section class="a-section a-anim">
+      <div class="a-section-head">
+        <h2>آخر الحوادث</h2>
+        <a href="#">كل السجل (<%= total %>)</a>
+      </div>
+      <div class="a-row head">
+        <span>الحالة</span><span>اللي صار</span><span>على من</span><span>الخطورة</span><span style="text-align:end">متى</span>
+      </div>
+      <% cases.slice(0, 6).forEach(function (row) { %>
+        <div class="a-row">
+          <span class="a-id"><%= row.id %></span>
+          <span class="a-what"><%= row.title %></span>
+          <span class="a-who"><%= row.actorTag || row.actorId || '—' %></span>
+          <span class="a-sev <%= row.severity %>"><%= row.severity === 'critical' ? 'خطير' : row.severity === 'high' ? 'عالي' : 'متوسط' %></span>
+          <span class="a-when"><%= ago(row.createdAt) %></span>
+        </div>
+      <% }); %>
+    </section>
+
+    <div class="a-actions a-anim">
+      <a class="a-btn primary" href="#">افتح الوحدات</a>
+      <a class="a-btn" href="#">السجل الكامل</a>
+    </div>
+  </main>
+</div>
+</body>
+</html>

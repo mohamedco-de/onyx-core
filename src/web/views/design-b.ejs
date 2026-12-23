@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Onyx Core — اتجاه B</title>
+  <link rel="stylesheet" href="/static/css/fonts.css">
+  <link rel="stylesheet" href="/static/css/design-b.css">
+</head>
+<%
+  const score = Math.max(0, Math.min(100, stats.score || 0));
+  const armed = modules.filter((m) => m.enabled).length;
+  const cells = Math.round(score / 10);
+  const ago = (iso) => {
+    const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    if (minutes < 60) return `${minutes} د`;
+    const hours = Math.round(minutes / 60);
+    return hours < 24 ? `${hours} س` : `${Math.round(hours / 24)} ي`;
+  };
+%>
+<body class="b-body">
+<div class="b-frame">
+  <aside class="b-rail">
+    <div class="b-brand"><img src="/static/img/mark-96.png" alt=""><b>ONYX CORE</b></div>
+    <nav class="b-nav">
+      <a class="on" href="#">نظرة عامة</a>
+      <a href="#">الأوامر</a>
+      <a href="#">السجل</a>
+      <a href="#">الوحدات</a>
+      <a href="#">الإعدادات</a>
+      <div class="b-cap">الحماية</div>
+      <a href="#">مكافحة التخريب</a>
+      <a href="#">مكافحة الهجوم</a>
+      <a href="#">مكافحة السبام</a>
+      <a href="#">الأوتومود</a>
+    </nav>
+    <div class="b-rail-foot">ONYX CORE · <%= cfg.name %></div>
+  </aside>
+
+  <main class="b-main">
+    <div class="b-top b-anim">
+      <h1><%= cfg.name %></h1>
+      <span class="b-tag">آخر ٢٤ ساعة</span>
+    </div>
+
+    <section class="b-hero b-anim b-mark">
+      <div class="b-hero-left">
+        <span class="b-kicker"><i></i> حالة الحماية</span>
+        <h2 class="b-state"><span class="b-slash">/</span>محمي</h2>
+        <p class="b-sub"><%= armed %> من <%= modules.length %> وحدات مسلحة · <%= stats.blocked || 0 %> صدّها البوت اليوم، وكلها مسجلة باسم صاحبها.</p>
+      </div>
+      <div class="b-score">
+        <b><%= score %><sup>%</sup></b>
+        <div>
+          <div class="b-meter">
+            <% for (let i = 0; i < 10; i++) { %>
+              <i class="<%= i < cells ? (i >= 8 ? 'hot' : 'on') : '' %>"></i>
+            <% } %>
+          </div>
+          <span>نقاط الحماية</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="b-figures b-anim">
+      <div class="b-fig"><b><%= (stats.blocked || 0).toLocaleString('en-US') %></b><span>صدّها البوت</span></div>
+      <div class="b-fig hot"><b><%= stats.open || 0 %></b><span>حالات مفتوحة</span></div>
+      <div class="b-fig"><b><%= armed %></b><span>وحدات مسلحة</span></div>
+    </section>
+
+    <section class="b-mods b-anim">
+      <% modules.forEach(function (m) { %>
+        <a class="b-mod" href="#">
+          <i class="<%= m.enabled ? '' : 'off' %>"></i>
+          <span><%= m.label %></span>
+          <span class="b-mod-state"><%= m.enabled ? 'مسلّح' : 'مطفي' %></span>
+        </a>
+      <% }); %>
+    </section>
+
+    <section class="b-section b-anim">
+      <div class="b-section-head">
+        <h2>آخر الحوادث</h2>
+        <a href="#">كل السجل (<%= total %>)</a>
+      </div>
+      <table class="b-table">
+        <thead>
+          <tr>
+            <th>الحالة</th><th>اللي صار</th><th>على من</th><th>الخطورة</th><th class="b-when" style="text-align:end">متى</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% cases.slice(0, 6).forEach(function (row) { %>
+            <tr>
+              <td class="b-id"><%= row.id %></td>
+              <td><%= row.title %></td>
+              <td><%= row.actorTag || row.actorId || '—' %></td>
+              <td class="b-sev"><span class="b-chip <%= row.severity %>"><%= row.severity === 'critical' ? 'خطير' : row.severity === 'high' ? 'عالي' : 'متوسط' %></span></td>
+              <td class="b-when"><%= ago(row.createdAt) %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="b-actions b-anim">
+      <a class="b-btn primary" href="#">افتح الوحدات</a>
+      <a class="b-btn" href="#">السجل الكامل</a>
+    </div>
+  </main>
+</div>
+</body>
+</html>
