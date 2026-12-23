@@ -53,6 +53,7 @@ export function defaultSystems(): SystemsConfig {
       code: 'ONYX',
       minAccountAgeDays: 0,
       stripRoles: false,
+      maxAttempts: 5,
       verified: 0,
       lastPanelAt: null,
     },
@@ -270,6 +271,14 @@ export class SystemsStore {
 
   listProfiles(guildId: string): MemberProfile[] {
     return Object.values(this.data.profiles[guildId] ?? {});
+  }
+
+  /** Merge a few fields into one member profile without touching the rest. */
+  patchProfile(guildId: string, userId: string, patch: Partial<MemberProfile>): MemberProfile {
+    const profile = this.profile(guildId, userId);
+    Object.assign(profile, patch);
+    this.save();
+    return profile;
   }
 
   markVerified(guildId: string, userId: string, tag: string): MemberProfile {

@@ -211,15 +211,17 @@ export const COMMANDS: CommandEntry[] = [
     live: true,
   },
   {
-    name: 'activation',
+    name: 'verify',
     category: 'community',
     permission: bi('Manage Server', 'إدارة السيرفر'),
-    description: bi('The verification gate: button or code, role on verify.', 'بوابة التفعيل: زر أو كود، ورتبة بعد التفعيل.'),
+    description: bi('The verification gate: one button, a code or one click, and the role the owner picked.', 'بوابة التحقق: زر واحد، كود أو ضغطة، والرتبة اللي يحددها المالك.'),
     subcommands: [
-      { name: 'setup', description: bi('Configure the gate and post the panel.', 'اضبط البوابة وانشر البانل.') },
+      { name: 'setup', description: bi('Role, method, code, panel channel and how many wrong tries are allowed.', 'الرتبة، الطريقة، الكود، روم البانل، وعدد المحاولات الغلط.') },
+      { name: 'panel', description: bi('Post the verification card with its button.', 'انشر كارد التحقق بزرّه.') },
       { name: 'toggle', description: bi('Turn the gate on or off.', 'شغّل أو أطفئ البوابة.') },
       { name: 'status', description: bi('Show the current gate settings.', 'اعرض إعدادات البوابة.') },
     ],
+    needs: bi('A role below the bot’s own top role', 'رتبة تحت أعلى رتبة للبوت'),
     live: true,
   },
   {

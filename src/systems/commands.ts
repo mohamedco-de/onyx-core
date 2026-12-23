@@ -166,7 +166,7 @@ export function buildSystemCommands(lang: Lang): RESTPostAPIChatInputApplication
       .addRoleOption((opt) => opt.setName('ping_role').setDescription(d(lang, 'Role to ping with it.', 'رتبة تنبّه معه.'))),
 
     new SlashCommandBuilder()
-      .setName('activation')
+      .setName('verify')
       .setDescription(d(lang, 'Verification gate: panel, role and mode.', 'بوابة التفعيل: البانل والرتبة والطريقة.'))
       .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
       .addSubcommand((sub) =>
@@ -182,7 +182,13 @@ export function buildSystemCommands(lang: Lang): RESTPostAPIChatInputApplication
               .addChoices({ name: d(lang, 'button', 'زر'), value: 'button' }, { name: d(lang, 'code', 'كود'), value: 'code' }),
           )
           .addIntegerOption((opt) => opt.setName('min_age').setDescription(d(lang, 'Minimum account age in days.', 'أقل عمر حساب بالأيام.')).setMinValue(0).setMaxValue(365))
-          .addBooleanOption((opt) => opt.setName('strip_roles').setDescription(d(lang, 'Remove other roles until verified.', 'اشل الرتب الثانية لين يتفعّل.'))),
+          .addBooleanOption((opt) => opt.setName('strip_roles').setDescription(d(lang, 'Remove other roles until verified.', 'اشل الرتب الثانية لين يتفعّل.')))
+          .addStringOption((opt) =>
+            opt.setName('code').setDescription(d(lang, 'The code members type, when the mode is code.', 'الكود اللي يكتبه العضو، لما الوضع كود.')).setMinLength(3).setMaxLength(32),
+          )
+          .addIntegerOption((opt) =>
+            opt.setName('max_attempts').setDescription(d(lang, 'Wrong codes allowed per member.', 'محاولات الكود الغلط لكل عضو.')).setMinValue(1).setMaxValue(20),
+          ),
       )
       .addSubcommand((sub) =>
         sub
@@ -531,7 +537,7 @@ export const SYSTEM_COMMANDS = new Set([
   'mod',
   'say',
   'announce',
-  'activation',
+  'verify',
   'economy',
   'profile',
   'top',
@@ -565,7 +571,7 @@ export async function handleSystemCommand(
       return handleSay(interaction, ctx);
     case 'announce':
       return handleAnnounce(interaction, ctx);
-    case 'activation':
+    case 'verify':
       return handleActivation(interaction, ctx);
     case 'economy':
       return handleEconomy(interaction, ctx);

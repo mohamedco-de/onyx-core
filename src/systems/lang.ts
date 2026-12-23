@@ -31,6 +31,16 @@ export const S: Record<string, Bi> = {
   'act.code-label': { en: 'Code from the panel', ar: 'الكود من البانل' },
   'act.code-hint': { en: 'Type the code shown in the verification message.', ar: 'اكتب الكود الموجود في رسالة التفعيل.' },
   'act.code-wrong': { en: 'That code is not right. Try again.', ar: 'الكود غلط. جرب مرة ثانية.' },
+  'act.code-wrong-left': { en: 'That code is not right. {0} tries left.', ar: 'الكود غلط. باقي لك {0} محاولات.' },
+  'act.code-locked': {
+    en: 'Too many wrong codes. Wait ten minutes and try again, or open a ticket for the staff.',
+    ar: 'محاولات كثيرة غلط. انتظر عشر دقائق وجرب مرة ثانية، أو افتح تكت للفريق.',
+  },
+  'act.already-role': { en: 'You already have <@&{0}>.', ar: 'أنت عندك <@&{0}> من قبل.' },
+  'act.role-too-high': {
+    en: 'The verification role <@&{0}> sits above my own role, so Discord will not let me hand it out. Move my role up and try again.',
+    ar: 'رتبة التحقق <@&{0}> فوق رتبتي، فديسكورد ما يسمح لي أعطيها. ارفع رتبتي وجرب مرة ثانية.',
+  },
   'act.already': { en: 'You are already verified.', ar: 'أنت مفعّل من قبل.' },
   'act.ok': { en: 'Verified. Welcome to **{0}**.', ar: 'تم التفعيل. أهلاً بك في **{0}**.' },
   'act.setup-done': {

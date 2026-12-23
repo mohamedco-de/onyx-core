@@ -1191,5 +1191,6 @@
   "cards.welcome-title": "أهلاً بك في {0}",
   "cards.welcome-body": "اقرأ القوانين، اختر رتبك، وسلّم. الفريق على بعد تكت لو ما فهمت شي.",
   "cards.field-members": "الأعضاء",
-  "cards.field-owner": "المالك"
+  "cards.field-owner": "المالك",
+  "activation.max-attempts": "عدد المحاولات الغلط"
 }

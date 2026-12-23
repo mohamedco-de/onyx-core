@@ -16,6 +16,8 @@ export interface ActivationConfig {
   minAccountAgeDays: number;
   /** strip every other role until the member verifies */
   stripRoles: boolean;
+  /** wrong codes allowed before the gate stops answering, per member */
+  maxAttempts: number;
   verified: number;
   lastPanelAt: string | null;
 }
@@ -67,6 +69,9 @@ export interface MemberProfile {
   totalSpent: number;
   messages: number;
   verified: boolean;
+  /** wrong verification codes so far, and when the last one happened */
+  verifyFails?: number;
+  verifyFailAt?: string | null;
   joinedAt: string;
   inventory: Array<{ itemId: string; name: string; at: string }>;
 }

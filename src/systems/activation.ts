@@ -28,7 +28,7 @@ function langOf(ctx: SystemsContext, guildId: string): Lang {
 
 function verifyRows(lang: Lang): ActionRowBuilder<ButtonBuilder> {
   return new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder().setCustomId(VERIFY_BUTTON).setLabel(st(lang, 'act.button')).setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId(VERIFY_BUTTON).setLabel(st(lang, 'act.button')).setStyle(ButtonStyle.Primary),
   );
 }
 
@@ -90,12 +90,16 @@ export async function handleActivation(interaction: ChatInputCommandInteraction,
   const mode = interaction.options.getString('mode');
   const minAge = interaction.options.getInteger('min_age');
   const strip = interaction.options.getBoolean('strip_roles');
+  const codeOption = interaction.options.getString('code');
+  const attemptsOption = interaction.options.getInteger('max_attempts');
 
   if (channelOption) cfg.activation.channelId = channelOption.id;
   if (roleOption) cfg.activation.roleId = roleOption.id;
   if (mode === 'button' || mode === 'code') cfg.activation.mode = mode;
   if (typeof minAge === 'number') cfg.activation.minAccountAgeDays = Math.max(0, minAge);
   if (typeof strip === 'boolean') cfg.activation.stripRoles = strip;
+  if (codeOption) cfg.activation.code = codeOption.trim().slice(0, 32);
+  if (typeof attemptsOption === 'number') cfg.activation.maxAttempts = attemptsOption;
   cfg.activation.enabled = true;
   ctx.systems.patchGuild(guild.id, { activation: cfg.activation });
 
@@ -136,11 +140,19 @@ async function grant(interaction: ButtonInteraction | ModalSubmitInteraction, ct
     await interaction.reply({ content: st(lang, 'user-not-found'), flags: MessageFlags.Ephemeral });
     return;
   }
-  if (cfg.activation.roleId && !member.roles.cache.has(cfg.activation.roleId)) {
-    const role = guild.roles.cache.get(cfg.activation.roleId);
-    if (role && role.position < guild.members.me!.roles.highest.position) {
-      await member.roles.add(role, 'Onyx Core verification').catch(() => undefined);
+  const target = cfg.activation.roleId ? guild.roles.cache.get(cfg.activation.roleId) : null;
+  const me = guild.members.me;
+  if (target && me) {
+    if (member.roles.cache.has(target.id)) {
+      ctx.systems.markVerified(guild.id, member.id, member.user.tag);
+      await interaction.editReply({ content: st(lang, 'act.already-role', [target.id]) }).catch(() => undefined);
+      return;
     }
+    if (target.position >= me.roles.highest.position) {
+      await interaction.editReply({ content: st(lang, 'act.role-too-high', [target.id]) }).catch(() => undefined);
+      return;
+    }
+    await member.roles.add(target, 'Onyx Core verification').catch(() => undefined);
   }
   ctx.systems.markVerified(guild.id, member.id, member.user.tag);
   const text = st(lang, 'act.ok', [guild.name]);
@@ -238,10 +250,18 @@ export async function handleVerifyModal(interaction: ModalSubmitInteraction, ctx
   const cfg = ctx.systems.getGuild(guild.id);
   const given = interaction.fields.getTextInputValue('code').trim();
   if (given.toUpperCase() !== cfg.activation.code.toUpperCase()) {
+    const profile = ctx.systems.profile(guild.id, interaction.user.id, interaction.user.tag);
+    const windowMs = 10 * 60 * 1000;
+    const last = profile.verifyFailAt ? new Date(profile.verifyFailAt).getTime() : 0;
+    const fails = Date.now() - last < windowMs ? (profile.verifyFails ?? 0) + 1 : 1;
+    ctx.systems.patchProfile(guild.id, interaction.user.id, { verifyFails: fails, verifyFailAt: new Date().toISOString() });
     logVerification(ctx, guild.id, interaction.user.id, interaction.user.tag, 'code', false);
-    await interaction.reply({ content: st(lang, 'act.code-wrong'), flags: MessageFlags.Ephemeral });
+    const left = Math.max(0, (cfg.activation.maxAttempts ?? 5) - fails);
+    const body = left > 0 ? st(lang, 'act.code-wrong-left', [left]) : st(lang, 'act.code-locked');
+    await interaction.reply({ content: body, flags: MessageFlags.Ephemeral });
     return;
   }
+  ctx.systems.patchProfile(guild.id, interaction.user.id, { verifyFails: 0, verifyFailAt: null });
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   await grant(interaction, ctx);
 }
