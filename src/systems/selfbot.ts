@@ -28,6 +28,12 @@ export const selfBotReady = (): boolean => Boolean(selfToken());
 
 export type SelfState = 'ok' | 'hidden' | 'dead' | 'error';
 
+export interface AccountBadge {
+  id: string;
+  label: string;
+  icon: string | null;
+}
+
 export interface AccountInfo {
   state: SelfState;
   note?: string;
@@ -37,6 +43,7 @@ export interface AccountInfo {
   nitroSince: number | null;
   boostingSince: number | null;
   bio: string | null;
+  badges: AccountBadge[];
 }
 
 const createdFromId = (id: string): number => {
@@ -47,8 +54,11 @@ const createdFromId = (id: string): number => {
   }
 };
 
+type ProfileBadge = { id?: string; description?: string; icon?: string | null };
+
 type ProfileBody = {
   user?: { id?: string };
+  badges?: ProfileBadge[];
   bio?: string | null;
   premium_type?: number | null;
   premium_since?: string | null;
@@ -95,6 +105,7 @@ export async function lookupAccount(userId: string, guildId?: string): Promise<A
     nitroSince: null,
     boostingSince: null,
     bio: null,
+    badges: [],
   };
 
   const token = selfToken();
@@ -121,6 +132,13 @@ export async function lookupAccount(userId: string, guildId?: string): Promise<A
       nitroSince: toMs(body.premium_since ?? profile.premium_since),
       boostingSince: toMs(body.premium_guild_since ?? profile.premium_guild_since),
       bio: body.bio ?? profile.bio ?? null,
+      badges: (body.badges ?? [])
+        .filter((badge) => Boolean(badge.id))
+        .map((badge) => ({
+          id: badge.id as string,
+          label: badge.description ?? (badge.id as string),
+          icon: badge.icon ?? null,
+        })),
     };
   } catch (error) {
     log.warn('profile lookup failed', { error: (error as Error).message });

@@ -84,6 +84,28 @@ async function badgeImage(file: string): Promise<Image | null> {
   return image;
 }
 
+const iconCache = new Map<string, Image | null>();
+
+/** Discord serves each profile badge as a PNG keyed by its icon hash. */
+async function badgeIcon(icon: string): Promise<Image | null> {
+  if (iconCache.has(icon)) return iconCache.get(icon) ?? null;
+  let image: Image | null = null;
+  try {
+    const dir = path.join(config.dataDir, 'badge-cache');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, `${icon}.png`);
+    if (!fs.existsSync(file)) {
+      const res = await fetch(`https://cdn.discordapp.com/badge-icons/${icon}.png`, { signal: AbortSignal.timeout(8000) });
+      if (res.ok) fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+    }
+    if (fs.existsSync(file)) image = await loadImage(fs.readFileSync(file));
+  } catch {
+    image = null;
+  }
+  iconCache.set(icon, image);
+  return image;
+}
+
 /* ------------------------------------------------------------------ data */
 
 export interface ProfileData {
@@ -104,6 +126,8 @@ export interface ProfileData {
   stream: { name: string; url: string | null } | null;
   hidden: boolean;
   tokenDead: boolean;
+  /** the badges the member really owns, straight from their profile */
+  ownBadges: Array<{ id: string; label: string; icon: string | null }>;
 }
 
 const createdFromId = (id: string): number => {
@@ -138,6 +162,7 @@ export async function collectProfile(member: GuildMember, kind: ProfileKind, voi
     stream: streaming ? { name: streaming.name, url: (streaming as { url?: string }).url ?? null } : null,
     hidden: info?.state === 'hidden',
     tokenDead: info?.state === 'dead',
+    ownBadges: info?.state === 'ok' ? info.badges : [],
   };
 }
 
@@ -164,6 +189,28 @@ function roundRect(ctx: ReturnType<typeof createCanvas>['getContext'] extends ne
   ctx.closePath();
 }
 
+async function drawOwnBadges(ctx: any, data: ProfileData, x: number, y: number, size: number, perRow: number): Promise<number> {
+  let cursor = x;
+  let row = 0;
+  let inRow = 0;
+  let drawn = 0;
+  for (const badge of data.ownBadges) {
+    if (!badge.icon) continue;
+    const image = await badgeIcon(badge.icon);
+    if (!image) continue;
+    if (inRow === perRow) {
+      inRow = 0;
+      row += 1;
+      cursor = x;
+    }
+    ctx.drawImage(image, cursor - size, y + row * (size + 14), size, size);
+    cursor -= size + 12;
+    inRow += 1;
+    drawn += 1;
+  }
+  return drawn;
+}
+
 async function drawBadges(
   ctx: any,
   data: ProfileData,
@@ -171,7 +218,8 @@ async function drawBadges(
   y: number,
   size: number,
   perRow: number,
-): Promise<void> {
+  skip = 0,
+): Promise<{ owned: number; next: string | null }> {
   const owned = new Set<string>();
   for (const badge of BADGES) {
     if (badge.flag && (data.flags & badge.flag) !== 0) owned.add(badge.file);
@@ -183,28 +231,35 @@ async function drawBadges(
     owned.add(`boosting_${tier}_months`);
   }
   const ordered = [...BADGES].sort((a, b) => Number(owned.has(b.file)) - Number(owned.has(a.file)));
+  const next = BADGES.find((badge) => !owned.has(badge.file))?.label ?? null;
   let cursor = x;
   let row = 0;
-  let inRow = 0;
+  let inRow = skip;
+  let gapAfterOwned = false;
   for (const badge of ordered) {
     const image = await badgeImage(badge.file);
     if (!image) continue;
+    const has = owned.has(badge.file);
+    if (!has && !gapAfterOwned) {
+      gapAfterOwned = true;
+      cursor -= 18;
+    }
     if (inRow === perRow) {
       inRow = 0;
       row += 1;
       cursor = x;
     }
-    const has = owned.has(badge.file);
     ctx.save();
     if (!has) {
-      ctx.globalAlpha = 0.16;
+      ctx.globalAlpha = 0.3;
       ctx.filter = 'grayscale(100%)';
     }
-    ctx.drawImage(image, cursor - size, y + row * (size + 12), size, size);
+    ctx.drawImage(image, cursor - size, y + row * (size + 14), size, size);
     ctx.restore();
     cursor -= size + 12;
     inRow += 1;
   }
+  return { owned: owned.size, next };
 }
 
 export async function renderProfileCard(data: ProfileData, lang: Lang): Promise<Buffer> {
@@ -306,9 +361,15 @@ export async function renderProfileCard(data: ProfileData, lang: Lang): Promise<
     ctx.fillText(text, leftX, 160);
   };
   const sub = (text: string): void => {
-    ctx.fillStyle = DIM;
-    ctx.font = `500 18px "${FAMILY}"`;
-    ctx.fillText(text, leftX, 250);
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(leftX, 214);
+    ctx.lineTo(leftX + 320, 214);
+    ctx.stroke();
+    ctx.fillStyle = DIM2;
+    ctx.font = `500 16px "${FAMILY}"`;
+    ctx.fillText(text, leftX, 246);
   };
 
   if (data.kind === 'voice') {
@@ -357,9 +418,29 @@ export async function renderProfileCard(data: ProfileData, lang: Lang): Promise<
 
   // badges row for the badges card, and a compact strip for the others
   if (data.kind === 'badges') {
-    await drawBadges(ctx, data, W - 44, 296, 48, 10);
-  } else {
-    await drawBadges(ctx, data, W - 44, H - 108, 38, 10);
+    await drawOwnBadges(ctx, data, W - 44, 274, 48, 9);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = TX;
+    ctx.font = `700 96px "${FAMILY}"`;
+    ctx.fillText(fmt(data.ownBadges.length), leftX, 150);
+    ctx.fillStyle = DIM;
+    ctx.font = `500 20px "${FAMILY}"`;
+    ctx.fillText(ar ? 'شارة' : 'badges', leftX, 192);
+    ctx.fillStyle = DIM2;
+    ctx.font = `500 17px "${FAMILY}"`;
+    ctx.fillText(
+      data.ownBadges.length
+        ? ar
+          ? 'من بروفايله في ديسكورد'
+          : 'from their Discord profile'
+        : ar
+          ? 'ما عنده شارات'
+          : 'no badges yet',
+      leftX,
+      246,
+    );
+  } else if (data.ownBadges.length) {
+    await drawOwnBadges(ctx, data, W - 44, H - 108, 38, 10);
   }
 
   // footer mark
