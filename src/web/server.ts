@@ -127,6 +127,8 @@ export function createServer(deps: ServerDeps): express.Express {
     }
   });
 
+  // background uploads arrive as data URLs, so this route gets its own larger parser
+  app.use('/api/guilds/:guildId/welcome/background', express.json({ limit: '12mb' }));
   app.use(express.json({ limit: '128kb' }));
   app.use(express.urlencoded({ extended: false }));
   app.use(
@@ -456,6 +458,30 @@ export function createServer(deps: ServerDeps): express.Express {
       channels,
       botOnline: Boolean(guild),
       inviteUrl: inviteUrl(cfg.id),
+    });
+  });
+
+  app.get('/app/:guildId/command', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const { cfg, stats, modules } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
+    const { rows: cases, total } = store.listCases({ guildId: cfg.id, limit: 10 });
+    const liveGuild = bot?.client.guilds.cache.get(cfg.id);
+    const info = liveGuild
+      ? {
+          members: liveGuild.memberCount,
+          text: liveGuild.channels.cache.filter((channel) => channel.isTextBased() && !channel.isDMBased()).size,
+          voice: liveGuild.channels.cache.filter((channel) => channel.type === 2 || channel.type === 13).size,
+          roles: Math.max(0, liveGuild.roles.cache.size - 1),
+        }
+      : { members: 0, text: 0, voice: 0, roles: 0 };
+    res.render('command', {
+      title: cfg.name,
+      cfg,
+      stats,
+      modules,
+      cases,
+      total,
+      info,
+      botOnline: Boolean(bot?.client.isReady()),
     });
   });
 
@@ -1061,7 +1087,8 @@ export function createServer(deps: ServerDeps): express.Express {
   app.get('/app/:guildId/welcome-card/preview.png', requireAuth, loadGuild, async (req: GuildRequest, res) => {
     const settings = systems.getGuild(req.params.guildId as string).welcome;
     const guild = bot?.client.guilds.cache.get(req.params.guildId as string);
-    const member = guild?.members.me ?? previewMember(guild, req.session.user?.username ?? 'member');
+    const viewer = req.session.user ? guild?.members.cache.get(req.session.user.id) : null;
+    const member = viewer ?? guild?.members.me ?? previewMember(guild, req.session.user?.username ?? 'member');
     const png = await renderWelcome(member as never, settings);
     res.setHeader('Content-Type', 'image/png');
     res.setHeader('Cache-Control', 'no-store');

@@ -554,6 +554,7 @@ async function handleWelcome(interaction: ChatInputCommandInteraction, ctx: Syst
     await ephemeral(interaction, t(lang, 'I cannot post in that channel.', 'ما أقدر أنشر في هذا الروم.'));
     return;
   }
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const member = interaction.member && 'displayAvatarURL' in interaction.member ? interaction.member : await guild.members.fetch(interaction.user.id);
   const png = await renderWelcome(member as never, { ...settings, enabled: true, channelId: channel.id });
   await channel.send({
@@ -561,7 +562,7 @@ async function handleWelcome(interaction: ChatInputCommandInteraction, ctx: Syst
     files: [{ attachment: png, name: 'welcome.png' }],
     allowedMentions: { users: [interaction.user.id] },
   });
-  await ephemeral(interaction, t(lang, `Posted in <#${channel.id}>.`, `اننشر في <#${channel.id}>.`));
+  await interaction.editReply({ content: t(lang, `Posted in <#${channel.id}>.`, `اننشر في <#${channel.id}>.`) }).catch(() => undefined);
 }
 
 /* ------------------------------------------------------------------- help */

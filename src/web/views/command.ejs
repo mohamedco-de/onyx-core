@@ -1,0 +1,178 @@
+<%
+  const L = (ar, en) => (lang === 'ar' ? ar : en);
+  const score = Math.max(0, Math.min(100, stats.score || 0));
+  const armed = modules.filter((m) => m.enabled).length;
+  const buckets = (stats.buckets || []).slice(-12);
+  const peak = Math.max(1, ...buckets);
+  const hasData = buckets.some((v) => v > 0);
+  const C = 2 * Math.PI * 105;
+  const off = C - (score / 100) * C;
+  const ticks = Array.from({ length: 48 }, (_, i) => i);
+  const spark = (values) => {
+    const w = 62, h = 26, max = Math.max(1, ...values);
+    if (!values.length) return '';
+    return values.map((v, i) => `${i === 0 ? 'M' : 'L'}${(i / Math.max(1, values.length - 1)) * w},${h - (v / max) * (h - 3) - 1.5}`).join(' ');
+  };
+  const rail = [
+    { href: `/app/${cfg.id}`, key: 'overview', label: L('نظرة عامة', 'Overview'), d: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
+    { href: `/app/${cfg.id}/commands`, key: 'commands', label: L('الأوامر', 'Commands'), d: 'M4 6h16M4 12h10M4 18h7' },
+    { href: `/app/${cfg.id}/modules`, key: 'modules', label: L('الوحدات', 'Modules'), d: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z' },
+    { href: `/app/${cfg.id}/cases`, key: 'cases', label: L('السجلات', 'Cases'), d: 'M5 4h11l3 3v13H5zM8 9h8M8 13h8M8 17h5' },
+    { href: `/app/${cfg.id}/welcome-card`, key: 'welcome', label: L('الترحيب', 'Welcome'), d: 'M4 6h16v9H9l-5 4z' },
+    { href: `/app/${cfg.id}/settings`, key: 'settings', label: L('الإعدادات', 'Settings'), d: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2M12 19v2M4 12H2M22 12h-2M6 6L4.5 4.5M19.5 19.5L18 18M18 6l1.5-1.5M4.5 19.5L6 18' },
+  ];
+  const feed = (cases || []).slice(0, 8);
+  const punish = (cfg.punishment && cfg.punishment.default) || 'timeout';
+%><!doctype html>
+<html lang="<%= lang %>" dir="<%= dir %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><%= cfg.name %> · Onyx Core</title>
+  <link rel="icon" href="/static/img/mark-96.png">
+  <link rel="stylesheet" href="/static/css/command.css?v=3">
+</head>
+<body class="oc">
+  <div class="oc-aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="oc-grain" aria-hidden="true"></div>
+
+  <aside class="oc-rail">
+    <a class="oc-mark" href="/app" aria-label="Onyx Core"><img src="/static/img/mark-96.png" alt=""></a>
+    <nav class="oc-nav">
+      <% rail.forEach((item) => { %>
+        <a href="<%= item.href %>" class="<%= item.key === 'overview' ? 'on' : '' %>" aria-label="<%= item.label %>">
+          <svg viewBox="0 0 24 24"><path d="<%= item.d %>"/></svg><span><%= item.label %></span>
+        </a>
+      <% }) %>
+    </nav>
+    <a class="oc-rail-foot" href="/app" aria-label="<%= L('تغيير السيرفر', 'Switch server') %>">
+      <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6"><path d="M8 7l-4 5 4 5M16 7l4 5-4 5"/></svg>
+    </a>
+  </aside>
+
+  <div class="oc-shell">
+    <header class="oc-bar">
+      <div class="oc-server">
+        <img src="<%= cfg.icon || '/static/img/mark-96.png' %>" alt="">
+        <div>
+          <b><%= cfg.name %></b>
+          <small><i class="oc-pulse <%= botOnline ? '' : 'off' %>"></i> <%= botOnline ? L('البوت متصل', 'bot online') : L('البوت غير متصل', 'bot offline') %></small>
+        </div>
+      </div>
+      <div class="oc-chips">
+        <span class="oc-chip"><i class="oc-k"></i><%= L('الوحدات المسلّحة', 'armed') %> <b><%= armed %>/<%= modules.length %></b></span>
+        <span class="oc-chip"><i class="oc-k" style="background:var(--mint)"></i><%= L('الأعضاء', 'members') %> <b><%= info.members.toLocaleString('en-US') %></b></span>
+        <span class="oc-chip"><i class="oc-k" style="background:var(--dim2)"></i><%= L('القنوات', 'channels') %> <b><%= info.text + info.voice %></b></span>
+      </div>
+      <div class="oc-bar-actions">
+        <a class="oc-ghost" href="/language/<%= lang === 'ar' ? 'en' : 'ar' %>?next=<%= encodeURIComponent('/app/' + cfg.id + '/command') %>&guild=<%= cfg.id %>"><%= lang === 'ar' ? 'EN' : 'AR' %></a>
+      </div>
+    </header>
+
+    <main class="oc-main">
+      <section class="oc-hero">
+        <div class="oc-radar">
+          <div class="oc-halo"></div>
+          <svg viewBox="0 0 250 250" aria-hidden="true">
+            <defs>
+              <linearGradient id="ocg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f0a54a"/><stop offset="100%" stop-color="#ff6a3d"/>
+              </linearGradient>
+            </defs>
+            <g class="ticks">
+              <% ticks.forEach((i) => { const a = (i / ticks.length) * Math.PI * 2; const r1 = 118, r2 = i % 4 === 0 ? 126 : 122; %>
+                <line class="<%= (i / ticks.length) * 100 <= score ? 'lit' : '' %>"
+                  x1="<%= 125 + Math.cos(a) * r1 %>" y1="<%= 125 + Math.sin(a) * r1 %>"
+                  x2="<%= 125 + Math.cos(a) * r2 %>" y2="<%= 125 + Math.sin(a) * r2 %>"/>
+              <% }) %>
+            </g>
+            <circle class="track" cx="125" cy="125" r="105"/>
+            <circle class="arc" cx="125" cy="125" r="105" style="--len:<%= C.toFixed(1) %>;--off:<%= off.toFixed(1) %>"/>
+          </svg>
+          <div class="oc-radar-core">
+            <b data-count="<%= score %>">0</b>
+            <small><%= L('درجة الحماية', 'protection') %></small>
+          </div>
+        </div>
+        <div class="oc-copy">
+          <div class="oc-kicker"><%= L('وضع الحماية', 'protection posture') %></div>
+          <h1><%= score >= 70 ? L('السيرفر تحت السيطرة', 'the server is under control') : L('السيرفر مكشوف', 'the server is exposed') %></h1>
+          <p>
+            <%= L(
+              `${armed} من ${modules.length} وحدة مسلّحة، و${stats.blocked || 0} تهديد محجوب. كل شي يشتغل من نفس المكان، بدون أوامر تحفظها.`,
+              `${armed} of ${modules.length} modules armed, ${stats.blocked || 0} threats stopped. Everything runs from here, no commands to memorise.`
+            ) %>
+          </p>
+          <div class="oc-cta">
+            <a class="oc-btn primary" href="/app/<%= cfg.id %>/modules"><%= L('افتح الوحدات', 'Open modules') %></a>
+            <a class="oc-btn line" href="/app/<%= cfg.id %>/cases"><%= L('آخر السجلات', 'Recent cases') %></a>
+          </div>
+        </div>
+          <div class="oc-hero-strip">
+            <span><i><%= L('العقوبة الافتراضية', 'default action') %></i><b><%= punish %></b></span>
+            <span><i><%= L('آخر حالة', 'last case') %></i><b><%= feed.length ? ago(feed[0].createdAt) : L('ما فيه', 'none') %></b></span>
+            <span><i><%= L('الرتب', 'roles') %></i><b><%= info.roles %></b></span>
+            <span><i><%= L('وضع الحماية', 'posture') %></i><b><%= score >= 70 ? L('مسلّح', 'armed') : L('مكشوف', 'exposed') %></b></span>
+          </div>
+      </section>
+
+      <section class="oc-grid">
+        <div class="oc-tile rise">
+          <% if (hasData) { %>
+          <svg class="oc-spark" viewBox="0 0 62 26"><path class="area" d="<%= spark(buckets) %> L62,26 L0,26 Z"/><path d="<%= spark(buckets) %>"/></svg>
+          <% } %>
+          <div class="oc-lab"><%= L('تهديدات محجوبة', 'threats stopped') %></div>
+          <div class="oc-num" data-count="<%= stats.blocked || 0 %>">0</div>
+          <div class="oc-sub"><%= L('آخر ٢٤ ساعة', 'last 24 hours') %></div>
+        </div>
+        <div class="oc-tile rise">
+          <div class="oc-lab"><%= L('حالات مفتوحة', 'open cases') %></div>
+          <div class="oc-num" data-count="<%= total || 0 %>">0</div>
+          <div class="oc-sub"><%= L('تحتاج مراجعة', 'need a look') %></div>
+        </div>
+        <div class="oc-tile rise">
+          <div class="oc-lab"><%= L('أعضاء', 'members') %></div>
+          <div class="oc-num" data-count="<%= info.members %>">0</div>
+          <div class="oc-sub"><%= L('رتب', 'roles') %> <%= info.roles %></div>
+        </div>
+        <div class="oc-tile rise">
+          <div class="oc-lab"><%= L('القنوات', 'channels') %></div>
+          <div class="oc-num" data-count="<%= info.text + info.voice %>">0</div>
+          <div class="oc-sub"><%= info.text %> <%= L('كتابي', 'text') %> · <%= info.voice %> <%= L('صوتي', 'voice') %></div>
+        </div>
+      </section>
+
+      <section class="oc-panel">
+        <div class="oc-panel-head">
+          <h2><%= L('الوحدات', 'modules') %></h2>
+          <span class="oc-count"><%= armed %> / <%= modules.length %> <%= L('مسلّح', 'armed') %></span>
+        </div>
+        <div class="oc-matrix">
+          <% modules.forEach((m) => { %>
+            <a class="oc-mod <%= m.enabled ? 'on' : '' %>" href="/app/<%= cfg.id %>/m/<%= m.key %>">
+              <span class="oc-led"></span>
+              <span class="oc-mname"><%= m.label %></span>
+              <span class="oc-mstate"><%= m.enabled ? L('شغال', 'armed') : L('مطفي', 'off') %></span>
+              <span class="oc-bar"></span>
+            </a>
+          <% }) %>
+        </div>
+      </section>
+
+      <section class="oc-feed">
+        <div class="oc-feed-lab"><i class="oc-pulse"></i><%= L('مباشر', 'live') %></div>
+        <div class="oc-ticker">
+          <div class="oc-ticker-in">
+            <% if (feed.length) { feed.forEach((c) => { %>
+              <span class="oc-ev"><b><%= caseTitle(c) %></b><time><%= ago(c.createdAt) %></time></span>
+            <% }) } else { %>
+              <span class="oc-ev"><b><%= L('ما فيه أحداث بعد', 'no events yet') %></b></span>
+            <% } %>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/js/command.js?v=3" defer></script>
+</body>
+</html>

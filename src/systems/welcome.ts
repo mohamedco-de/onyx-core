@@ -39,13 +39,14 @@ export function welcomeDir(): string {
 export const WELCOME_VARS = ['{user}', '{username}', '{tag}', '{id}', '{server}', '{membercount}', '{created}', '{joined}'] as const;
 
 export function expandVars(text: string, member: GuildMember): string {
+  const isolate = (value: string): string => `\u2068${value}\u2069`;
   const guild = member.guild;
   const map: Record<string, string> = {
     '{user}': `<@${member.id}>`,
-    '{username}': member.user.username,
-    '{tag}': member.user.tag,
+    '{username}': isolate(member.user.username),
+    '{tag}': isolate(member.user.tag),
     '{id}': member.id,
-    '{server}': guild.name,
+    '{server}': isolate(guild.name),
     '{membercount}': String(guild.memberCount),
     '{created}': `<t:${Math.floor(member.user.createdTimestamp / 1000)}:D>`,
     '{joined}': member.joinedTimestamp ? `<t:${Math.floor(member.joinedTimestamp / 1000)}:D>` : '—',
