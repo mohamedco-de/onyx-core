@@ -124,7 +124,7 @@ export function runScenario(
       actorId: actor.id,
       actorTag: actor.tag,
       targetId: step.target,
-      selfId: 'onyx-self',
+      selfId: 'onyx-bot',
       meta: step.meta ?? {},
     });
     for (const decision of results) {

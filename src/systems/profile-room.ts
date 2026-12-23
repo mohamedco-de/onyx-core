@@ -4,7 +4,6 @@ import { createCanvas, GlobalFonts, loadImage, type Image } from '@napi-rs/canva
 import type { GuildMember, Message } from 'discord.js';
 import config from '../config';
 import type { SystemsContext } from './context';
-import { lookupAccount } from './selfbot';
 import type { Lang } from '../i18n';
 
 /* The profile room: a channel the owner picks, where a plain-text trigger
@@ -84,28 +83,6 @@ async function badgeImage(file: string): Promise<Image | null> {
   return image;
 }
 
-const iconCache = new Map<string, Image | null>();
-
-/** Discord serves each profile badge as a PNG keyed by its icon hash. */
-async function badgeIcon(icon: string): Promise<Image | null> {
-  if (iconCache.has(icon)) return iconCache.get(icon) ?? null;
-  let image: Image | null = null;
-  try {
-    const dir = path.join(config.dataDir, 'badge-cache');
-    fs.mkdirSync(dir, { recursive: true });
-    const file = path.join(dir, `${icon}.png`);
-    if (!fs.existsSync(file)) {
-      const res = await fetch(`https://cdn.discordapp.com/badge-icons/${icon}.png`, { signal: AbortSignal.timeout(8000) });
-      if (res.ok) fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
-    }
-    if (fs.existsSync(file)) image = await loadImage(fs.readFileSync(file));
-  } catch {
-    image = null;
-  }
-  iconCache.set(icon, image);
-  return image;
-}
-
 /* ------------------------------------------------------------------ data */
 
 export interface ProfileData {
@@ -118,16 +95,12 @@ export interface ProfileData {
   voiceSeconds: number;
   createdMs: number;
   ageDays: number;
-  nitroType: number;
-  boostingSince: number | null;
   flags: number;
   games: Array<{ name: string; hours?: number }>;
   currentGame: string | null;
   stream: { name: string; url: string | null } | null;
-  hidden: boolean;
-  tokenDead: boolean;
-  /** the badges the member really owns, straight from their profile */
-  ownBadges: Array<{ id: string; label: string; icon: string | null }>;
+  /** the badges this member holds publicly, from the bot's own flag read */
+  ownBadges: Array<{ file: string; label: string }>;
 }
 
 const createdFromId = (id: string): number => {
@@ -138,12 +111,29 @@ const createdFromId = (id: string): number => {
   }
 };
 
+/** The badges a member holds publicly. The bot's own token is the only credential
+    involved: user flags for the account badges, plus the server boost date the
+    gateway hands the bot. */
+function publicBadges(member: GuildMember): Array<{ file: string; label: string }> {
+  const flags = Number(member.user.flags?.bitfield ?? 0);
+  const out = BADGES.filter((badge) => badge.flag !== undefined && (flags & badge.flag) !== 0).map((badge) => ({
+    file: badge.file,
+    label: badge.label,
+  }));
+  const since = member.premiumSince?.getTime() ?? null;
+  if (since) {
+    const months = Math.floor((Date.now() - since) / (30 * 86_400_000));
+    const tier = [24, 12, 9, 6, 3, 1].find((step) => months >= step) ?? 1;
+    out.push({ file: `boosting_${tier}_months`, label: tier === 1 ? 'Booster' : `${tier} months` });
+  }
+  return out;
+}
+
 export async function collectProfile(member: GuildMember, kind: ProfileKind, voiceSeconds: number): Promise<ProfileData> {
   const createdMs = createdFromId(member.id);
   const activities = member.presence?.activities ?? [];
   const playing = activities.filter((entry) => entry.type === 0 && entry.name !== 'Custom Status');
   const streaming = activities.find((entry) => entry.type === 1) ?? null;
-  const info = await lookupAccount(member.id, member.guild.id).catch(() => null);
   return {
     kind,
     name: member.displayName ?? member.user.username,
@@ -154,15 +144,11 @@ export async function collectProfile(member: GuildMember, kind: ProfileKind, voi
     voiceSeconds,
     createdMs,
     ageDays: createdMs ? Math.floor((Date.now() - createdMs) / 86_400_000) : 0,
-    nitroType: info?.state === 'ok' ? info.nitroType : 0,
-    boostingSince: info?.state === 'ok' ? info.boostingSince : null,
     flags: Number(member.user.flags?.bitfield ?? 0),
     games: playing.map((entry) => ({ name: entry.name })),
     currentGame: playing[0]?.name ?? null,
     stream: streaming ? { name: streaming.name, url: (streaming as { url?: string }).url ?? null } : null,
-    hidden: info?.state === 'hidden',
-    tokenDead: info?.state === 'dead',
-    ownBadges: info?.state === 'ok' ? info.badges : [],
+    ownBadges: publicBadges(member),
   };
 }
 
@@ -195,8 +181,7 @@ async function drawOwnBadges(ctx: any, data: ProfileData, x: number, y: number, 
   let inRow = 0;
   let drawn = 0;
   for (const badge of data.ownBadges) {
-    if (!badge.icon) continue;
-    const image = await badgeIcon(badge.icon);
+    const image = await badgeImage(badge.file);
     if (!image) continue;
     if (inRow === perRow) {
       inRow = 0;
@@ -209,57 +194,6 @@ async function drawOwnBadges(ctx: any, data: ProfileData, x: number, y: number, 
     drawn += 1;
   }
   return drawn;
-}
-
-async function drawBadges(
-  ctx: any,
-  data: ProfileData,
-  x: number,
-  y: number,
-  size: number,
-  perRow: number,
-  skip = 0,
-): Promise<{ owned: number; next: string | null }> {
-  const owned = new Set<string>();
-  for (const badge of BADGES) {
-    if (badge.flag && (data.flags & badge.flag) !== 0) owned.add(badge.file);
-  }
-  if (data.nitroType > 0) owned.add('nitro');
-  if (data.boostingSince) {
-    const months = Math.floor((Date.now() - data.boostingSince) / (30 * 86_400_000));
-    const tier = [24, 12, 9, 6, 3, 1].find((step) => months >= step) ?? 1;
-    owned.add(`boosting_${tier}_months`);
-  }
-  const ordered = [...BADGES].sort((a, b) => Number(owned.has(b.file)) - Number(owned.has(a.file)));
-  const next = BADGES.find((badge) => !owned.has(badge.file))?.label ?? null;
-  let cursor = x;
-  let row = 0;
-  let inRow = skip;
-  let gapAfterOwned = false;
-  for (const badge of ordered) {
-    const image = await badgeImage(badge.file);
-    if (!image) continue;
-    const has = owned.has(badge.file);
-    if (!has && !gapAfterOwned) {
-      gapAfterOwned = true;
-      cursor -= 18;
-    }
-    if (inRow === perRow) {
-      inRow = 0;
-      row += 1;
-      cursor = x;
-    }
-    ctx.save();
-    if (!has) {
-      ctx.globalAlpha = 0.3;
-      ctx.filter = 'grayscale(100%)';
-    }
-    ctx.drawImage(image, cursor - size, y + row * (size + 14), size, size);
-    ctx.restore();
-    cursor -= size + 12;
-    inRow += 1;
-  }
-  return { owned: owned.size, next };
 }
 
 export type CardStyle = 'panel' | 'poster' | 'split';
@@ -435,11 +369,11 @@ export async function renderProfileCard(data: ProfileData, lang: Lang, style: Ca
     ctx.fillText(
       data.ownBadges.length
         ? ar
-          ? 'من بروفايله في ديسكورد'
-          : 'from their Discord profile'
+          ? 'شارات ديسكورد العامة'
+          : 'public Discord badges'
         : ar
-          ? 'ما عنده شارات'
-          : 'no badges yet',
+          ? 'ما عنده شارات عامة'
+          : 'no public badges',
       leftX,
       246,
     );
@@ -541,11 +475,11 @@ export function trackVoiceTime(
 
 /* ------------------------------------------------------------ new styles */
 
-const EMBLEM_ICON: Record<ProfileKind, string | null> = {
-  voice: '7c57adf7939dd1132e02cb273ac07b96', // the sword badge
-  stream: '30670da18925260946379b7fe10def26', // the streaming badge
-  games: '2ec2aa257c6fa9adb68c79b7b98b39a2', // the gamepad badge
-  age: 'd7648c523cf6322e650b4f7ea718b8a3', // the account-age badge
+const EMBLEM_FILE: Record<ProfileKind, string | null> = {
+  voice: 'emblems/voice', // the sword badge
+  stream: 'emblems/stream', // the streaming badge
+  games: 'emblems/games', // the gamepad badge
+  age: 'emblems/age', // the account-age badge
   badges: null,
 };
 
@@ -589,7 +523,7 @@ const valueFor = (data: ProfileData, ar: boolean): { big: string; unit: string; 
   return {
     big: fmt(data.ownBadges.length),
     unit: ar ? 'شارة' : 'BADGES',
-    sub: data.ownBadges.length ? (ar ? 'من بروفايله في ديسكورد' : 'from their Discord profile') : ar ? 'ما عنده شارات' : 'no badges yet',
+    sub: data.ownBadges.length ? (ar ? 'شارات ديسكورد العامة' : 'public Discord badges') : ar ? 'ما عنده شارات عامة' : 'no public badges',
   };
 };
 
@@ -603,8 +537,8 @@ async function avatarImage(url: string | null): Promise<Image | null> {
 }
 
 async function emblemFor(kind: ProfileKind): Promise<Image | null> {
-  const icon = EMBLEM_ICON[kind];
-  return icon ? badgeIcon(icon) : null;
+  const file = EMBLEM_FILE[kind];
+  return file ? badgeImage(file) : null;
 }
 
 /** A: poster — a dark plate, a blue rail, the emblem huge behind the number. */

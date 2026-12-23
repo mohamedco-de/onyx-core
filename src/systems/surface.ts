@@ -15,7 +15,6 @@ import {
 import type { Lang } from '../i18n';
 import type { SystemsContext } from './context';
 import { panelEmbed } from './cards';
-import { lookupAccount, selfBotReady } from './selfbot';
 import { TRIGGER_LIST } from './profile-room';
 import type { ModuleKey } from '../types';
 
@@ -77,7 +76,6 @@ function record(
 }
 
 export const SURFACE_COMMANDS = new Set([
-  'account',
   'profile-room',
   'ban',
   'unban',
@@ -407,11 +405,6 @@ export function buildSurfaceCommands(lang: Lang): RESTPostAPIChatInputApplicatio
       )
       .addSubcommand((sub) => sub.setName('off').setDescription(t(lang, 'Turn it off.', 'اطفيه.')))
       .addSubcommand((sub) => sub.setName('status').setDescription(t(lang, 'Show the current setup.', 'اعرض الإعداد الحالي.'))),
-    new SlashCommandBuilder()
-      .setName('account')
-      .setDescription(t(lang, 'Account age, Nitro and boosts.', 'عمر الحساب والنيترو والبوستات.'))
-      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-      .addUserOption((o) => o.setName('user').setDescription(t(lang, 'Who, defaults to you.', 'من، الافتراضي أنت.'))),
   ];
 
   // keep the tiny helper referenced so the shape stays obvious for the next edit
@@ -479,46 +472,6 @@ export async function handleSurface(interaction: ChatInputCommandInteraction, ct
           ].join('\n'),
         ),
       );
-      return;
-    }
-    case 'account': {
-      const target = interaction.options.getUser('user') ?? interaction.user;
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-      const info = await lookupAccount(target.id, guild.id);
-      const nitro = (() => {
-        if (info.state !== 'ok') return t(lang, 'hidden', 'مخفي');
-        if (!info.nitroType) return t(lang, 'none', 'ما عنده');
-        const kind =
-          info.nitroType === 1
-            ? t(lang, 'Nitro Classic', 'نيترو كلاسيك')
-            : info.nitroType === 3
-              ? t(lang, 'Nitro Basic', 'نيترو بيسك')
-              : 'Nitro';
-        return info.nitroSince ? `${kind} · <t:${Math.floor(info.nitroSince / 1000)}:R>` : kind;
-      })();
-      const lines: string[] = [
-        `${t(lang, 'Member', 'العضو')}: <@${target.id}>`,
-        `${t(lang, 'Created', 'أُنشئ')}: <t:${Math.floor(info.createdMs / 1000)}:F>`,
-        `${t(lang, 'Age', 'العمر')}: ${t(lang, `${info.ageDays} days`, `${info.ageDays} يوم`)}`,
-        `${t(lang, 'Nitro', 'النيترو')}: ${nitro}`,
-        `${t(lang, 'Boosting', 'بوست')}: ${
-          info.boostingSince
-            ? t(lang, `since <t:${Math.floor(info.boostingSince / 1000)}:R>`, `من <t:${Math.floor(info.boostingSince / 1000)}:R>`)
-            : t(lang, info.state === 'ok' ? 'not boosting' : 'hidden', info.state === 'ok' ? 'ما بوست' : 'مخفي')
-        }`,
-        `${t(lang, 'Server boosts', 'بوستات السيرفر')}: ${guild.premiumSubscriptionCount ?? 0}`,
-      ];
-      if (info.state === 'dead') {
-        lines.push('', t(lang, 'The self-bot token is dead — ask the owner to renew it.', 'توكن السيلف بوت ميت — اطلب من المالك يجدده.'));
-      } else if (info.state === 'hidden') {
-        lines.push('', t(lang, 'This member hides their profile, so Nitro and boost dates stay hidden.', 'العضو مخفي بروفايله، فالنيترو وتواريخ البوست تظل مخفية.'));
-      } else if (info.state === 'error') {
-        lines.push('', t(lang, `Lookup failed: ${info.note ?? 'unknown'}`, `فشل الاستعلام: ${info.note ?? 'غير معروف'}`));
-      }
-      if (!selfBotReady()) {
-        lines.push('', t(lang, 'Self-bot is not configured on this server.', 'السيلف بوت غير مضبوط على السيرفر.'));
-      }
-      await say(interaction, ok(lang, t(lang, 'Account', 'الحساب'), lines.join('\n')));
       return;
     }
     case 'ban': {
