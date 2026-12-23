@@ -548,6 +548,7 @@ export const SYSTEM_COMMANDS = new Set([
   'afk',
   'summon',
   ...EXTRA_COMMANDS,
+  ...SURFACE_COMMANDS,
 ]);
 
 export async function handleSystemCommand(
