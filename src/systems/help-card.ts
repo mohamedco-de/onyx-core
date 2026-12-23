@@ -2,13 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createCanvas, GlobalFonts, loadImage, type Image } from '@napi-rs/canvas';
 import type { Lang } from '../i18n';
-import { drawWavePlate } from './card-plate';
 
-/* /help as a card: one plate per category, the commands listed on the right, and
-   a select menu that swaps the plate. Same lockup as the other Onyx cards. */
+/* /help as a card: a side index of the categories on the right, the active
+   category's commands as numbered rows on the left. The select menu under the
+   card swaps the index highlight and renumbers the rows. */
 
 const FONT_DIR = path.join(__dirname, '..', 'web', 'public', 'fonts');
-const BADGE_DIR = path.join(__dirname, '..', 'web', 'public', 'badges');
 const FAMILY = 'Onyx Help';
 const LATIN = 'Onyx Help Latin';
 
@@ -42,9 +41,11 @@ export interface HelpGroup {
   rows: HelpRow[];
 }
 
-const W = 1661;
-const H = 692;
-const SCALE = 1800 / W;
+const W = 1800;
+const H = 750;
+const RAIL = 380;
+const ACCENT = '#3b82f6';
+const ACCENT_LIGHT = '#60a5fa';
 
 const cache = new Map<string, Image | null>();
 
@@ -77,12 +78,16 @@ function roundRect(ctx: any, x: number, y: number, w: number, h: number, r: numb
   ctx.closePath();
 }
 
-function cover(ctx: any, image: Image, x: number, y: number, w: number, h: number): void {
-  const scale = Math.max(w / image.width, h / image.height);
-  ctx.drawImage(image, x + (w - image.width * scale) / 2, y + (h - image.height * scale) / 2, image.width * scale, image.height * scale);
-}
-
-function text(ctx: any, value: string, x: number, y: number, font: string, color: string, align: 'left' | 'right' | 'center' = 'right', spacing?: string): number {
+function text(
+  ctx: any,
+  value: string,
+  x: number,
+  y: number,
+  font: string,
+  color: string,
+  align: 'left' | 'right' | 'center' = 'right',
+  spacing?: string,
+): number {
   ctx.font = font;
   ctx.fillStyle = color;
   ctx.textAlign = align;
@@ -106,105 +111,91 @@ function text(ctx: any, value: string, x: number, y: number, font: string, color
   return width;
 }
 
-const trim = (value: string, max: number): string => (value.length > max ? `${value.slice(0, max - 1)}…` : value);
+function fit(ctx: any, value: string, max: number, font: string): string {
+  ctx.font = font;
+  if (ctx.measureText(value).width <= max) return value;
+  let out = value;
+  while (out.length > 4 && ctx.measureText(`${out}…`).width > max) out = out.slice(0, -1);
+  return `${out}…`;
+}
 
 export async function renderHelpCard(groups: HelpGroup[], activeKey: string, lang: Lang, emojiId: string | null): Promise<Buffer> {
   registerFonts();
   const ar = lang === 'ar';
   const active = groups.find((group) => group.key === activeKey) ?? groups[0];
-  const canvas = createCanvas(1800, Math.round(H * SCALE));
+  const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
-  ctx.scale(SCALE, SCALE);
 
   const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#191d24');
-  bg.addColorStop(1, '#0b0d11');
-  roundRect(ctx, 0, 0, W, H, 46);
+  bg.addColorStop(0, '#151a22');
+  bg.addColorStop(1, '#090b0f');
+  roundRect(ctx, 0, 0, W, H, 44);
   ctx.fillStyle = bg;
   ctx.fill();
-  ctx.save();
-  roundRect(ctx, 0, 0, W, H, 46);
-  ctx.clip();
-  const glow = ctx.createRadialGradient(W * 0.75, 0, 20, W * 0.75, 0, 520);
-  glow.addColorStop(0, 'rgba(90,140,255,0.10)');
-  glow.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
-  ctx.restore();
 
-  // left plate
-  ctx.save();
-  roundRect(ctx, 25, 25, 609, 642, 30);
-  ctx.clip();
-  drawWavePlate(ctx, 25, 25, 609, 642);
-  const shade = ctx.createLinearGradient(0, 25, 0, 667);
-  shade.addColorStop(0, 'rgba(6,8,12,0.18)');
-  shade.addColorStop(0.55, 'rgba(6,8,12,0.12)');
-  shade.addColorStop(1, 'rgba(6,8,12,0.6)');
-  ctx.fillStyle = shade;
-  ctx.fillRect(25, 25, 609, 642);
-  ctx.restore();
+  // side index
+  ctx.fillStyle = 'rgba(255,255,255,0.028)';
+  ctx.fillRect(W - RAIL, 0, RAIL, H);
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  ctx.fillRect(W - RAIL, 0, 2, H);
 
-  text(ctx, 'ONYX', 58, 78, `700 40px "${LATIN}", "${FAMILY}"`, '#ffffff', 'left', '7px');
-  text(ctx, 'CORE', 58, 112, `500 19px "${FAMILY}"`, 'rgba(255,255,255,0.6)', 'left', '9px');
+  text(ctx, 'ONYX', W - 48, 58, `700 34px "${LATIN}", "${FAMILY}"`, '#ffffff', 'right', '7px');
+  text(ctx, 'CORE', W - 48, 85, `500 15px "${FAMILY}"`, 'rgba(255,255,255,0.55)', 'right', '8px');
 
   const mark = emojiId ? await appEmoji(emojiId) : null;
-  if (mark) {
-    ctx.save();
-    ctx.globalAlpha = 0.95;
-    ctx.drawImage(mark, 520, 56, 84, 84);
-    ctx.restore();
-  }
+  if (mark) ctx.drawImage(mark, W - 48 - 280, 34, 58, 58);
 
-  roundRect(ctx, 25, 25, 609, 642, 30);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
-  ctx.stroke();
+  text(ctx, ar ? 'الأقسام' : 'categories', W - 48, 140, `500 17px "${FAMILY}"`, 'rgba(255,255,255,0.35)', 'right', '2px');
 
-  // active category, big, and the others dimmed underneath
-  ctx.save();
-  if (ar) ctx.direction = 'rtl';
-  text(ctx, active.label, 589, 300, `600 64px "${FAMILY}"`, '#ffffff', 'right');
-  ctx.restore();
-  text(ctx, `${active.rows.length} ${ar ? 'أمر' : 'commands'}`, 589, 352, `500 22px "${FAMILY}"`, '#9fb0c8', 'right');
-
-  let chipY = 410;
+  let railY = 194;
   for (const group of groups) {
-    if (group.key === active.key) continue;
-    ctx.save();
-    if (ar) ctx.direction = 'rtl';
-    text(ctx, group.label, 589, chipY, `400 24px "${FAMILY}"`, 'rgba(255,255,255,0.42)', 'right');
-    ctx.restore();
-    chipY += 40;
-  }
-
-  // right: the commands
-  text(ctx, ar ? 'أوامر القسم' : 'commands', 712, 88, `500 20px "${FAMILY}"`, '#6c7480', 'left');
-  text(ctx, 'ONYX CORE · HELP', 1589, 88, `700 18px "${LATIN}"`, '#5b8def', 'right', '5px');
-  ctx.fillStyle = 'rgba(255,255,255,0.08)';
-  ctx.fillRect(712, 116, 876, 2);
-
-  const rows = active.rows.slice(0, 9);
-  let y = 168;
-  for (const row of rows) {
-    text(ctx, `/${row.name}`, 712, y, `700 27px "${LATIN}", "${FAMILY}"`, '#ffffff', 'left');
-    const subs = row.subcommands.length ? ` · ${row.subcommands.join(' / ')}` : '';
-    ctx.save();
-    if (ar) ctx.direction = 'rtl';
-    text(ctx, trim(row.description, 68), 1589, y, `400 21px "${FAMILY}"`, '#a8b2c2', 'right');
-    ctx.restore();
-    if (subs) {
-      text(ctx, trim(subs, 70), 1589, y + 26, `400 17px "${LATIN}", "${FAMILY}"`, '#5f6875', 'right');
+    const on = group.key === active.key;
+    if (on) {
+      roundRect(ctx, W - 52, railY - 22, 4, 44, 2);
+      ctx.fillStyle = ACCENT;
+      ctx.fill();
     }
-    ctx.fillStyle = 'rgba(255,255,255,0.05)';
-    ctx.fillRect(712, y + 46, 876, 1);
-    y += 56;
-  }
-  if (active.rows.length > rows.length) {
-    text(ctx, `+${active.rows.length - rows.length}`, 1589, y, `500 20px "${FAMILY}"`, '#6c7480', 'right');
+    text(ctx, group.label, W - 72, railY, `${on ? 600 : 400} 23px "${FAMILY}"`, on ? '#ffffff' : 'rgba(255,255,255,0.55)', 'right');
+    text(ctx, String(group.rows.length), W - RAIL + 34, railY, `500 15px "${LATIN}", "${FAMILY}"`, on ? ACCENT_LIGHT : 'rgba(255,255,255,0.3)', 'left');
+    railY += 62;
   }
 
-  text(ctx, ar ? 'اختر قسم من القائمة' : 'pick a category below', 712, 655, `400 19px "${FAMILY}"`, '#5d6470', 'left');
+  text(ctx, 'ONYX CORE · HELP', W - 48, H - 44, `700 14px "${LATIN}", "${FAMILY}"`, 'rgba(255,255,255,0.28)', 'right', '4px');
+
+  // the active category, big
+  const RX = W - RAIL - 64;
+  ctx.font = `600 56px "${FAMILY}"`;
+  const titleWidth = text(ctx, active.label, RX, 96, `600 56px "${FAMILY}"`, '#ffffff', 'right');
+  const countLabel = `${active.rows.length} ${ar ? 'أمر' : active.rows.length === 1 ? 'command' : 'commands'}`;
+  const countFont = `500 19px "${FAMILY}"`;
+  ctx.font = countFont;
+  const pillWidth = Math.ceil(ctx.measureText(countLabel).width) + 44;
+  roundRect(ctx, RX - titleWidth - pillWidth - 22, 68, pillWidth, 46, 23);
+  ctx.fillStyle = 'rgba(59,130,246,0.16)';
+  ctx.fill();
+  text(ctx, countLabel, RX - titleWidth - pillWidth / 2 - 22, 92, countFont, ACCENT_LIGHT, 'center');
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  ctx.fillRect(64, 148, RX - 64, 2);
+
+  // numbered rows
+  const rows = active.rows.slice(0, 9);
+  let y = 196;
+  rows.forEach((row, index) => {
+    text(ctx, String(index + 1).padStart(2, '0'), 64, y, `500 17px "${LATIN}", "${FAMILY}"`, 'rgba(255,255,255,0.28)', 'left');
+    text(ctx, `/${row.name}`, RX, y, `700 25px "${LATIN}", "${FAMILY}"`, '#ffffff', 'right');
+    ctx.font = `700 25px "${LATIN}", "${FAMILY}"`;
+    const nameWidth = ctx.measureText(`/${row.name}`).width;
+    const descFont = `400 17px "${FAMILY}"`;
+    text(ctx, fit(ctx, row.description, RX - 96 - nameWidth - 40, descFont), 96, y, descFont, 'rgba(255,255,255,0.46)', 'left');
+    ctx.fillStyle = 'rgba(255,255,255,0.055)';
+    ctx.fillRect(64, y + 33, RX - 64, 1);
+    y += 58;
+  });
+
+  if (active.rows.length > rows.length) {
+    text(ctx, `+${active.rows.length - rows.length}`, RX, H - 44, `500 17px "${FAMILY}"`, 'rgba(255,255,255,0.35)', 'right');
+  }
+  text(ctx, ar ? 'اختر قسماً من القائمة' : 'pick a category below', 64, H - 44, `400 17px "${FAMILY}"`, 'rgba(255,255,255,0.32)', 'left');
 
   return canvas.encode('png');
 }
