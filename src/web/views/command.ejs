@@ -27,9 +27,8 @@
   .oc-gaps { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
   .oc-gap { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(148,163,184,.16); background: rgba(148,163,184,.04); text-decoration: none; color: inherit; }
   .oc-gap:hover { border-color: rgba(96,165,250,.45); background: rgba(37,99,235,.08); }
-  .oc-gap-p { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #60a5fa; min-width: 40px; }
-  .oc-gap-l { flex: 1; font-size: 13.5px; }
-  .oc-gap-go { color: #64748b; font-size: 14px; }
+  .oc-gap-p { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #60a5fa; min-width: 34px; padding: 2px 6px; border-radius: 7px; background: rgba(37,99,235,.14); text-align: center; }
+  .oc-gap-l { flex: 1; font-size: 13.5px; text-align: start; }
   .oc-empty { margin: 6px 2px 0; font-size: 13px; color: #94a3b8; }
   @media (max-width: 640px) { .oc-gap { padding: 10px 12px; } .oc-gap-l { font-size: 12.5px; } }
 </style>
@@ -111,7 +110,7 @@
       <section class="oc-panel">
         <div class="oc-panel-head">
           <h2><%= L('الوحدات', 'modules') %></h2>
-          <span class="oc-count"><%= armed %> / <%= modules.length %> <%= L('مسلّح', 'armed') %></span>
+          <span class="oc-count"><%= armed %> <%- L('من', 'of') %> <%= modules.length %> <%- L('مفعّلة', 'enabled') %></span>
         </div>
         <div class="oc-matrix">
           <% modules.forEach((m) => { %>
@@ -138,7 +137,6 @@
               <a class="oc-gap" href="<%= g.href %>">
                 <span class="oc-gap-p">+<%= g.points %></span>
                 <span class="oc-gap-l"><%= g.label %></span>
-                <span class="oc-gap-go">←</span>
               </a>
             <% }) %>
           </div>

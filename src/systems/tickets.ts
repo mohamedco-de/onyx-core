@@ -20,6 +20,7 @@ import {
 import config from '../config';
 import type { Lang } from '../i18n';
 import type { SystemsContext } from './context';
+import { collectLines, renderTranscript, writeTranscript } from './transcript';
 import { panelEmbed, label } from './cards';
 import { st } from './lang';
 
@@ -355,18 +356,22 @@ export async function closeTicket(
   const cfg = ctx.systems.getGuild(guild.id);
   const channel = guild.channels.cache.get(ticket.channelId) as TextChannel | null;
   let transcriptPath: string | null = null;
+  let transcriptFile: string | null = null;
   if (channel) {
-    const messages = await channel.messages.fetch({ limit: 100 }).catch(() => null);
-    if (messages?.size) {
-      const lines = messages
-        .sort((a, b) => a.createdTimestamp - b.createdTimestamp)
-        .map((message) => `[${new Date(message.createdTimestamp).toISOString()}] ${message.author.tag}: ${message.content}`)
-        .join('\n');
-      const dir = path.join(config.dataDir, 'transcripts');
-      fs.mkdirSync(dir, { recursive: true });
-      transcriptPath = path.join(dir, `${ticket.id}.txt`);
-      fs.writeFileSync(transcriptPath, lines);
-    }
+    const lines = await collectLines(channel);
+    const meta = {
+      id: ticket.id,
+      subject: ticket.subject,
+      userTag: ticket.userTag,
+      guildName: guild.name,
+      claimedByTag: ticket.claimedByTag,
+      createdAt: ticket.createdAt,
+      closedAt: new Date().toISOString(),
+      closedByTag: byTag,
+    };
+    const written = writeTranscript(meta, renderTranscript(meta, lines));
+    transcriptPath = written.path;
+    transcriptFile = written.file;
     await channel
       .send({
         embeds: [panelEmbed({ lang, title: st(lang, 'tick.closed', [byTag]), description: st(lang, 'tick.closed-note') })],
@@ -378,13 +383,14 @@ export async function closeTicket(
     closedAt: new Date().toISOString(),
     closedByTag: byTag,
   });
-  if (cfg.tickets.logChannelId && transcriptPath) {
-    const log = guild.channels.cache.get(cfg.tickets.logChannelId) as TextChannel | null;
-    if (log) {
-      const file = new AttachmentBuilder(transcriptPath, { name: `${ticket.id}.txt` });
-      await log
+  if (cfg.tickets.logChannelId && transcriptPath && transcriptFile) {
+    const logChannel = guild.channels.cache.get(cfg.tickets.logChannelId) as TextChannel | null;
+    if (logChannel) {
+      const file = new AttachmentBuilder(transcriptPath, { name: transcriptFile });
+      const link = `${config.baseUrl}/app/${guild.id}/transcripts/${transcriptFile}`;
+      await logChannel
         .send({
-          content: `**${ticket.id}** · ${ticket.userTag} · ${ticket.subject} · closed by ${byTag}`,
+          content: `**${ticket.id}** · ${ticket.userTag} · ${ticket.subject} · اتقفلت بواسطة ${byTag}\nنسخة التذكرة: ${link}`,
           files: [file],
         })
         .catch(() => undefined);

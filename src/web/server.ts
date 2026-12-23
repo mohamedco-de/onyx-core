@@ -807,6 +807,28 @@ export function createServer(deps: ServerDeps): express.Express {
     });
   });
 
+  app.get('/app/:guildId/transcripts/:file', requireAuth, loadGuild, (req: GuildRequest, res) => {
+    const guildId = req.params.guildId as string;
+    const file = String(req.params.file ?? '');
+    if (!/^T-\d+-\d{4}-\d{2}-\d{2}\.html$/.test(file)) {
+      res.status(404).render('error', { title: 'Not found', message: 'Transcript not found.', back: `/app/${guildId}/tickets` });
+      return;
+    }
+    const id = file.slice(0, file.indexOf('-', 2));
+    const ticket = systems.getTicket(guildId, id);
+    if (!ticket) {
+      res.status(404).render('error', { title: 'Not found', message: 'Transcript not found.', back: `/app/${guildId}/tickets` });
+      return;
+    }
+    const target = path.join(config.dataDir, 'transcripts', file);
+    if (!fs.existsSync(target)) {
+      res.status(404).render('error', { title: 'Not found', message: 'Transcript not found.', back: `/app/${guildId}/tickets` });
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.type('html').send(fs.readFileSync(target));
+  });
+
   app.get('/app/:guildId/backup', requireAuth, loadGuild, async (req: GuildRequest, res) => {
     const { cfg, stats } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
     const { backups } = await import('../systems/backup.js');
