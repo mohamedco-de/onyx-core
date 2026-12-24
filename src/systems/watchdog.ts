@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ChannelType, type Client, type Guild } from 'discord.js';
+import { ChannelType, Events, type Client, type Guild } from 'discord.js';
 import config from '../config';
 import { scoped } from '../logger';
 import type { Store } from '../db/store';
@@ -46,9 +46,13 @@ export class WatchStore {
 
   heartbeat(client: Client): void {
     this.data.lastSeen = new Date().toISOString();
+    /* the file holds exactly the servers the bot is in right now: a server that
+       left is dropped here, so its removal is announced once and never again */
+    const current: Record<string, { name: string; ownerId: string | null }> = {};
     for (const guild of client.guilds.cache.values()) {
-      this.data.guilds[guild.id] = { name: guild.name, ownerId: guild.ownerId ?? null };
+      current[guild.id] = { name: guild.name, ownerId: guild.ownerId ?? null };
     }
+    this.data.guilds = current;
     this.save();
   }
 }
@@ -94,7 +98,7 @@ export async function checkWatchdog(
     watch.heartbeat(client);
     return report;
   }
-  const text = `**Onyx Core**\n${lines.join('\n')}`;
+  const title = report.removed.length ? 'تغيّر في سيرفرات البوت' : 'البوت رجع';
   log.warn(`watchdog: ${lines.join(' | ')}`);
   const allowed = systems
     ? Object.keys(watch.data.guilds).some((id) => systems.getGuild(id).watchdog?.enabled !== false)
@@ -104,27 +108,64 @@ export async function checkWatchdog(
     return report;
   }
   // the owner gets a DM even for a server the bot is no longer in
-  const targets = new Set<string>();
-  for (const gone of report.removed) if (gone.ownerId) targets.add(gone.ownerId);
-  for (const id of config.ownerIds ?? []) targets.add(id);
-  for (const userId of targets) {
-    try {
-      const user = await client.users.fetch(userId);
-      await user.send(text);
-    } catch (error) {
-      log.warn(`watchdog DM failed for ${userId}: ${String((error as Error)?.message ?? error)}`);
-    }
-  }
-  // and every server it is still in gets it in its log channel
-  for (const guild of client.guilds.cache.values()) {
-    const channel = await logChannelOf(guild, store);
-    if (channel) await channel.send(text).catch(() => undefined);
-  }
+  await sendAlert(client, store, systems, title, lines, report.removed.map((gone) => gone.ownerId).filter((id): id is string => Boolean(id)));
   watch.heartbeat(client);
   return report;
 }
 
-export function startWatchdog(client: Client, store: Store, systems: SystemsStore): NodeJS.Timeout {
+/** One alert, to the owner in a DM and to every log channel, once each. */
+async function sendAlert(
+  client: Client,
+  store: Store,
+  systems: SystemsStore | null,
+  title: string,
+  lines: string[],
+  extraTargets: string[] = [],
+): Promise<void> {
+  const embed = {
+    color: title === 'البوت رجع' ? 0x2563eb : 0xef4444,
+    title,
+    description: lines.join('\n').slice(0, 4000),
+    timestamp: new Date().toISOString(),
+  };
+  const targets = new Set<string>();
+  for (const id of extraTargets) targets.add(id);
+  for (const id of config.ownerIds ?? []) targets.add(id);
+  const reached = new Set<string>();
+  for (const userId of targets) {
+    try {
+      const user = await client.users.fetch(userId);
+      if (reached.has(user.id)) continue;
+      reached.add(user.id);
+      await user.send({ embeds: [embed] });
+    } catch (error) {
+      log.warn(`watchdog DM failed for ${userId}: ${String((error as Error)?.message ?? error)}`);
+    }
+  }
+  // and every server it is still in gets it in its log channel, once each
+  const seenChannels = new Set<string>();
+  for (const guild of client.guilds.cache.values()) {
+    const channel = await logChannelOf(guild, store);
+    if (!channel || seenChannels.has(channel.id)) continue;
+    seenChannels.add(channel.id);
+    await channel.send({ embeds: [embed] }).catch(() => undefined);
+  }
+}
+
+let started = false;
+
+export function startWatchdog(client: Client, store: Store, systems: SystemsStore): NodeJS.Timeout | null {
+  if (started) return null;
+  started = true;
+  /* a server the bot is removed from while it is running: one event, one
+     notice, immediately, instead of waiting for the next boot */
+  client.on(Events.GuildDelete, (guild) => {
+    const name = guild.name ?? guild.id;
+    watch.data.guilds[guild.id] = { name, ownerId: guild.ownerId ?? watch.data.guilds[guild.id]?.ownerId ?? null };
+    void sendAlert(client, store, systems, 'تغيّر في سيرفرات البوت', [`اتشال من سيرفر «${name}».`])
+      .catch(() => undefined)
+      .finally(() => watch.heartbeat(client));
+  });
   watch.data.bootedAt = new Date(Date.now() - process.uptime() * 1000).toISOString();
   void checkWatchdog(client, store, systems).catch(() => undefined);
   const timer = setInterval(() => watch.heartbeat(client), 60_000);

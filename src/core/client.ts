@@ -33,7 +33,7 @@ import { onAutoLine } from '../systems/autoline';
 import { onProfileRoomMessage, trackVoiceTime } from '../systems/profile-room';
 import { onShortcutMessage } from '../systems/shortcuts';
 import { flushPresence, trackPresence } from '../systems/badge-stats';
-import { handlePrefixMessage } from '../systems/extra';
+import { handlePrefixCommand } from '../systems/prefix';
 import { sendWelcome } from '../systems/welcome';
 
 const log = scoped('bot');
@@ -245,7 +245,7 @@ function wire(input: {
     await onAutoLine(message, sctx).catch(() => undefined);
     if (await onProfileRoomMessage(message, sctx).catch(() => false)) return;
     if (await onShortcutMessage(message, sctx, music).catch(() => false)) return;
-    if (await handlePrefixMessage(message, sctx).catch(() => false)) return;
+    if (await handlePrefixCommand(message, { systems: sctx, core: { client, store, engine, executor }, music }).catch(() => false)) return;
     const decisions = engine.evaluate({
       guildId: message.guild.id,
       type: 'message',

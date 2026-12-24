@@ -22,7 +22,7 @@ import type { Lang } from '../i18n';
 import type { SystemsContext } from './context';
 import { panelEmbed } from './cards';
 import { scoped } from '../logger';
-import { groupedCommands, PREFIX_COMMANDS, totalCommands } from './registry';
+import { groupedCommands, totalCommands } from './registry';
 import { renderHelpCard, type HelpGroup } from './help-card';
 import { expandVars, renderWelcome } from './welcome';
 import { em, emojiRef } from './emojis';
@@ -241,7 +241,7 @@ async function handlePrefix(interaction: ChatInputCommandInteraction, ctx: Syste
             ? [
                 `${t(lang, 'Current prefix', 'البادئة الحالية')}: \`${current}\``,
                 '',
-                `${t(lang, 'These also answer as text', 'هذي تشتغل كنص بعد')}: ${PREFIX_COMMANDS.map((name) => `\`${current}${name}\``).join(' ')}`,
+                t(lang, 'Every command answers as text with this prefix, with the same options and the same permissions.', 'كل أمر بيشتغل كنص بالبادئة دي، بنفس الخيارات ونفس الصلاحيات.'),
                 '',
                 t(lang, 'Slash commands work regardless of the prefix.', 'أوامر السلاش تشتغل بغض النظر عن البادئة.'),
               ].join('\n')
@@ -1284,115 +1284,4 @@ export async function handleExtraCommand(interaction: ChatInputCommandInteractio
     default:
       return;
   }
-}
-
-/* ------------------------------------------------------------ text prefix */
-
-/** Plain-text commands with the guild prefix. Reads only, on purpose: a text
- *  command that changes the server is one typo away from an incident, so the
- *  destructive surface stays on slash commands where Discord shows the options. */
-export async function handlePrefixMessage(
-  message: Message,
-  ctx: SystemsContext,
-): Promise<boolean> {
-  if (!message.inGuild() || message.author.bot) return false;
-  const guild = message.guild!;
-  const prefix = ctx.systems.getGuild(guild.id).prefix.value;
-  if (!prefix || !message.content.startsWith(prefix)) return false;
-  const raw = message.content.slice(prefix.length).trim().split(/\s+/)[0] ?? '';
-  const name = raw.toLowerCase();
-  if (!(PREFIX_COMMANDS as readonly string[]).includes(name)) return false;
-  const lang = langOf(ctx, guild.id);
-  const target = message.mentions.users.first() ?? message.author;
-
-  if (name === 'ping') {
-    const sent = await message.reply({ content: '…' });
-    const latency = sent.createdTimestamp - message.createdTimestamp;
-    await sent.edit({
-      embeds: [
-        panelEmbed({
-          lang,
-          title: 'Pong',
-          description: `${t(lang, 'Round trip', 'الذهاب والعودة')} **${latency} ms** · ${t(lang, 'Gateway', 'الاتصال')} **${Math.round(ctx.client.ws.ping)} ms**`,
-        }),
-      ],
-    });
-    return true;
-  }
-
-  if (name === 'help') {
-    const counts = totalCommands();
-    const groups = groupedCommands(lang);
-    await message.reply({
-      embeds: [
-        panelEmbed({
-          lang,
-          title: t(lang, 'Commands', 'الأوامر'),
-          description: [
-            groups.map((group) => `**${group.label}** · ${group.rows.map((row) => `\`/${row.name}\``).join(' ')}`).join('\n'),
-            '',
-            t(lang, `${counts.commands} commands and ${counts.subcommands} subcommands. Slash commands show their options; these answer as text too.`, `${counts.commands} أمر و${counts.subcommands} أمر فرعي. أوامر السلاش تعرض خياراتها؛ وهذي تشتغل كنص بعد.`),
-          ].join('\n'),
-        }),
-      ],
-    });
-    return true;
-  }
-
-  if (name === 'avatar') {
-    const url = target.displayAvatarURL({ size: 1024 });
-    await message.reply({ embeds: [new EmbedBuilder().setColor(0x2563eb).setTitle(target.tag).setImage(url)] });
-    return true;
-  }
-
-  if (name === 'banner') {
-    const fresh = await target.fetch(true).catch(() => target);
-    const url = fresh.bannerURL({ size: 1024 });
-    await message.reply(
-      url
-        ? { embeds: [new EmbedBuilder().setColor(0x2563eb).setTitle(fresh.tag).setImage(url)] }
-        : { content: t(lang, 'No banner on that profile.', 'ما في بانر في هذا الملف.') },
-    );
-    return true;
-  }
-
-  if (name === 'userinfo') {
-    const member = await guild.members.fetch(target.id).catch(() => null);
-    await message.reply({
-      embeds: [
-        panelEmbed({
-          lang,
-          title: target.tag,
-          description: `<@${target.id}> · \`${target.id}\``,
-          thumbnail: target.displayAvatarURL({ size: 256 }),
-          fields: [
-            { name: t(lang, 'Account', 'الحساب'), value: stamp(target.createdAt), inline: true },
-            { name: t(lang, 'Joined', 'دخل'), value: stamp(member?.joinedAt ?? null), inline: true },
-            { name: t(lang, 'Roles', 'الرتب'), value: member ? String(Math.max(0, member.roles.cache.size - 1)) : '—', inline: true },
-          ],
-        }),
-      ],
-    });
-    return true;
-  }
-
-  await message.reply({
-    embeds: [
-      panelEmbed({
-        lang,
-        title: guild.name,
-        description: `\`${guild.id}\``,
-        thumbnail: guild.iconURL({ size: 256 }),
-        fields: [
-          { name: t(lang, 'Owner', 'المالك'), value: `<@${guild.ownerId}>`, inline: true },
-          { name: t(lang, 'Members', 'الأعضاء'), value: String(guild.memberCount), inline: true },
-          { name: t(lang, 'Channels', 'الرومات'), value: String(guild.channels.cache.size), inline: true },
-          { name: t(lang, 'Roles', 'الرتب'), value: String(guild.roles.cache.size), inline: true },
-          { name: t(lang, 'Boosts', 'البوستات'), value: `${guild.premiumSubscriptionCount ?? 0} (${t(lang, 'tier', 'مستوى')} ${guild.premiumTier})`, inline: true },
-          { name: t(lang, 'Created', 'أنشئ'), value: stamp(guild.createdAt), inline: true },
-        ],
-      }),
-    ],
-  });
-  return true;
 }
