@@ -1396,5 +1396,7 @@
   "score.gap-log": "Pick a log channel for cases",
   "score.gap-whitelist": "Add your trusted staff to the whitelist",
   "score.gap-raid": "Raid mode is on — switch it off when it is over",
-  "score.gap-cases": "{0} critical case(s) still open"
+  "score.gap-cases": "{0} critical case(s) still open",
+  "tickets.log-public": "Log room is visible to members",
+  "tickets.log-public-hint": "The transcript holds member messages, so it is not posted here. Hide the room from @everyone or pick a staff-only room, and it will be sent again."
 }

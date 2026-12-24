@@ -5,7 +5,7 @@ import { seal, open, hint } from '../systems/secret';
 import { identify, listGuilds, runBroadcast } from '../systems/broadcast';
 import { securityHeaders, sameOriginGuard, rateLimit, pkcePair } from './security';
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
-import type { Client } from 'discord.js';
+import { PermissionFlagsBits, type Client } from 'discord.js';
 import session from 'express-session';
 
 import config from '../config';
@@ -923,6 +923,13 @@ export function createServer(deps: ServerDeps): express.Express {
       sys,
       open: systems.listTickets(cfg.id, 'open').concat(systems.listTickets(cfg.id, 'claimed')),
       closed: systems.listTickets(cfg.id, 'closed').slice(0, 15),
+      logPublic: (() => {
+        const logId = sys.tickets.logChannelId;
+        const live = logId ? bot?.client.guilds.cache.get(cfg.id) : null;
+        const room = live && logId ? live.channels.cache.get(logId) : null;
+        const view = room && live ? room.permissionsFor(live.roles.everyone) : null;
+        return Boolean(view?.has(PermissionFlagsBits.ViewChannel));
+      })(),
       channels: channelList(cfg.id, ['text', 'category']),
       roles: roleList(cfg.id),
       botOnline: Boolean(bot?.client.isReady()),

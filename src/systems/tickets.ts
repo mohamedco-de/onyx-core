@@ -23,6 +23,16 @@ import type { SystemsContext } from './context';
 import { collectLines, renderTranscript, writeTranscript } from './transcript';
 import { panelEmbed, label } from './cards';
 import { st } from './lang';
+import { scoped } from '../logger';
+
+const log = scoped('tickets');
+
+/* A room is safe for transcripts only when the plain member role cannot read it. */
+export function isStaffOnly(channel: TextChannel, guild: Guild): boolean {
+  const everyone = guild.roles.everyone;
+  const view = channel.permissionsFor(everyone);
+  return view ? !view.has(PermissionFlagsBits.ViewChannel) : true;
+}
 
 export const TICKET_OPEN = 'onyx:ticket:open';
 export const TICKET_MODAL = 'onyx:ticket:new';
@@ -386,14 +396,27 @@ export async function closeTicket(
   if (cfg.tickets.logChannelId && transcriptPath && transcriptFile) {
     const logChannel = guild.channels.cache.get(cfg.tickets.logChannelId) as TextChannel | null;
     if (logChannel) {
-      const file = new AttachmentBuilder(transcriptPath, { name: transcriptFile });
-      const link = `${config.baseUrl}/app/${guild.id}/transcripts/${transcriptFile}`;
-      await logChannel
-        .send({
-          content: `**${ticket.id}** · ${ticket.userTag} · ${ticket.subject} · اتقفلت بواسطة ${byTag}\nنسخة التذكرة: ${link}`,
-          files: [file],
-        })
-        .catch(() => undefined);
+      /* The transcript is private member data: it only goes out when the log
+         room is staff-only. A room every member can read would hand the whole
+         conversation to them, so there we post the summary alone. */
+      const staffOnly = isStaffOnly(logChannel, guild);
+      const head = `**${ticket.id}** · ${ticket.userTag} · ${ticket.subject} · اتقفلت بواسطة ${byTag}`;
+      if (staffOnly) {
+        const file = new AttachmentBuilder(transcriptPath, { name: transcriptFile });
+        const link = `${config.baseUrl}/app/${guild.id}/transcripts/${transcriptFile}`;
+        await logChannel.send({ content: `${head}\nنسخة التذكرة: ${link}`, files: [file] }).catch(() => undefined);
+      } else {
+        log.warn('transcript withheld: log channel is visible to members', {
+          guild: guild.id,
+          channel: logChannel.id,
+          ticket: ticket.id,
+        });
+        await logChannel
+          .send({
+            content: `${head}\nنسخة التذكرة محفوظة في الداشبورد لمديري السيرفر فقط (روم اللوج ظاهر للأعضاء).`,
+          })
+          .catch(() => undefined);
+      }
     }
   }
   if (channel) setTimeout(() => void channel.delete('Ticket closed').catch(() => undefined), 5000);

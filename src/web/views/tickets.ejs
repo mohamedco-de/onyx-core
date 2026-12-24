@@ -88,6 +88,14 @@
           <button class="pb-help" type="button" title="<%- t('tickets.log-hint') %>">?</button>
         </div>
       </div>
+      <% if (logPublic) { %>
+      <div class="pb-row" style="border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.07)">
+        <div class="pb-row-main">
+          <div class="pb-label" style="color:#fca5a5"><%- t('tickets.log-public') %></div>
+          <div class="pb-hint"><%- t('tickets.log-public-hint') %></div>
+        </div>
+      </div>
+      <% } %>
       <div class="pb-row">
         <div class="pb-row-main">
           <div class="pb-label"><%- t('tickets.max') %></div>
