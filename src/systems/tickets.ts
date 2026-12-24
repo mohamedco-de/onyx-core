@@ -36,10 +36,40 @@ import { scoped } from '../logger';
 const log = scoped('tickets');
 
 /* A room is safe for transcripts only when the plain member role cannot read it. */
-export function isStaffOnly(channel: TextChannel, guild: Guild): boolean {
-  const everyone = guild.roles.everyone;
-  const view = channel.permissionsFor(everyone);
-  return view ? !view.has(PermissionFlagsBits.ViewChannel) : true;
+export function isStaffOnly(channel: TextChannel, guild: Guild, supportRoleId?: string | null): boolean {
+  return transcriptRoomWatchers(channel, guild, supportRoleId ?? null).length === 0;
+}
+
+/** Who can actually read this room, checked role by role and member by member
+ *  rather than only through @everyone. Anyone who is not support staff comes
+ *  back in the list, and the transcript is withheld while that list is not empty. */
+export function transcriptRoomWatchers(channel: TextChannel, guild: Guild, supportRoleId: string | null): string[] {
+  const watchers: string[] = [];
+  const isStaffRole = (roleId: string): boolean => {
+    if (supportRoleId && roleId === supportRoleId) return true;
+    const role = guild.roles.cache.get(roleId);
+    return Boolean(role?.permissions.has(PermissionFlagsBits.ManageChannels) || role?.permissions.has(PermissionFlagsBits.Administrator));
+  };
+  for (const [, role] of guild.roles.cache) {
+    const view = channel.permissionsFor(role);
+    if (!view?.has(PermissionFlagsBits.ViewChannel)) continue;
+    if (role.id === guild.id) {
+      watchers.push('@everyone');
+      continue;
+    }
+    if (!isStaffRole(role.id)) watchers.push(`role:${role.name}`);
+  }
+  for (const [, overwrite] of channel.permissionOverwrites.cache) {
+    if (!overwrite.allow.has(PermissionFlagsBits.ViewChannel)) continue;
+    const member = guild.members.cache.get(overwrite.id);
+    if (!member || member.user.bot) continue;
+    const staff =
+      member.permissions.has(PermissionFlagsBits.ManageChannels) ||
+      member.permissions.has(PermissionFlagsBits.Administrator) ||
+      (supportRoleId ? member.roles.cache.has(supportRoleId) : false);
+    if (!staff) watchers.push(`member:${member.user.tag}`);
+  }
+  return watchers;
 }
 
 export const TICKET_OPEN = 'onyx:ticket:open';
@@ -519,17 +549,19 @@ export async function closeTicket(
       /* The transcript is private member data: it only goes out when the log
          room is staff-only. A room every member can read would hand the whole
          conversation to them, so there we post the summary alone. */
-      const staffOnly = isStaffOnly(logChannel, guild);
+      const watchers = transcriptRoomWatchers(logChannel, guild, cfg.tickets.supportRoleId);
+      const staffOnly = watchers.length === 0;
       const head = `**${ticket.id}** · ${ticket.userTag} · ${ticket.subject} · اتقفلت بواسطة ${byTag}`;
       if (staffOnly) {
         const file = new AttachmentBuilder(transcriptPath, { name: transcriptFile });
         const link = `${config.baseUrl}/app/${guild.id}/transcripts/${transcriptFile}`;
         await logChannel.send({ content: `${head}\nنسخة التذكرة: ${link}`, files: [file] }).catch(() => undefined);
       } else {
-        log.warn('transcript withheld: log channel is visible to members', {
+        log.warn('transcript withheld: log channel is readable beyond the support team', {
           guild: guild.id,
           channel: logChannel.id,
           ticket: ticket.id,
+          watchers,
         });
         await logChannel
           .send({
