@@ -197,8 +197,11 @@ const wantsEphemeral = (payload?: Payload): boolean =>
   Boolean(payload && typeof payload.flags === 'number' && (payload.flags & EPHEMERAL) === EPHEMERAL);
 
 function bodyOf(payload: Payload): Payload {
-  const { flags: _flags, ephemeral: _ephemeral, ...rest } = payload;
-  return rest;
+  /* keep every flag except Ephemeral: a Components V2 reply is only valid with
+     its own flag still set */
+  const { flags, ephemeral: _ephemeral, ...rest } = payload;
+  const kept = typeof flags === 'number' ? flags & ~EPHEMERAL : 0;
+  return kept ? { ...rest, flags: kept } : rest;
 }
 
 /** The message dressed as the interaction a command handler expects. */
@@ -245,9 +248,10 @@ class TextInteraction {
 
   private async deliver(payload: Payload): Promise<Message | null> {
     const body = bodyOf(payload);
-    if (wantsEphemeral(payload)) {
-      /* a text command has no private reply, so a private answer goes to the
-         member's DMs; when those are closed the room only gets the notice */
+    const carriesFile = Boolean(body.files || body.attachments);
+    if (wantsEphemeral(payload) && carriesFile) {
+      /* a text command has no private reply: a file that was meant to be private
+         goes to the member's DMs; when those are closed the room only gets the notice */
       const dm = await this.user.send(body as never).catch(() => null);
       if (dm) return dm;
       return this.message
@@ -410,8 +414,22 @@ export async function handlePrefixCommand(message: Message, runtime: PrefixRunti
   const name = (tokens.shift() ?? '').toLowerCase();
   if (!name) return false;
   const lang: Lang = normalizeLang(runtime.core.store.getGuild(guild.id)?.locale ?? 'en');
-  const spec = commandIndex(lang).get(name);
-  if (!spec) return false;
+  const index = commandIndex(lang);
+  const spec = index.get(name);
+  if (!spec) {
+    /* a word after the prefix that is not a command: say so once instead of
+       staying silent, and keep the list of commands one step away */
+    const suggestion = [...index.keys()].filter((key) => key.startsWith(name)).slice(0, 3);
+    await message
+      .reply({
+        content: suggestion.length
+          ? `الأمر \`${prefix}${name}\` غير موجود. هل تقصد: ${suggestion.map((key) => `\`${prefix}${key}\``).join(' ')}؟`
+          : `الأمر \`${prefix}${name}\` غير موجود — \`${prefix}help\` يعرض القائمة.`,
+        allowedMentions: { parse: [] },
+      })
+      .catch(() => undefined);
+    return true;
+  }
 
   try {
     const parsed = pickSubcommand(spec, tokens);
