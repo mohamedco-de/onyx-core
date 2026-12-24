@@ -388,14 +388,21 @@ function wire(input: {
   });
 
   client.on(Events.InteractionCreate, async (interaction: Interaction) => {
-    if (!interaction.isChatInputCommand() && !interaction.isButton() && !interaction.isStringSelectMenu() && !interaction.isModalSubmit()) return;
+    if (
+      !interaction.isChatInputCommand() &&
+      !interaction.isButton() &&
+      !interaction.isStringSelectMenu() &&
+      !interaction.isUserSelectMenu() &&
+      !interaction.isModalSubmit()
+    )
+      return;
     try {
       const ctx = { client, store, engine, executor };
       if (interaction.isModalSubmit()) {
         await handleSystemModal(interaction, sctx);
         return;
       }
-      if (interaction.isButton() || interaction.isStringSelectMenu()) {
+      if (interaction.isButton() || interaction.isStringSelectMenu() || interaction.isUserSelectMenu()) {
         if (await handleSystemComponent(interaction, sctx, music)) return;
         if (interaction.isButton()) await handleComponent(interaction, ctx);
         return;

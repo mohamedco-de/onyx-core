@@ -146,6 +146,8 @@ export interface TicketRecord {
   closedByTag: string | null;
   messages: number;
   rating: number | null;
+  priority?: 'low' | 'normal' | 'high';
+  cardMessageId?: string | null;
 }
 
 export interface GiveawayConfig {

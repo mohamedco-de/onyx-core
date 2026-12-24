@@ -5,6 +5,7 @@ import {
   SlashCommandBuilder,
   type ButtonInteraction,
   type StringSelectMenuInteraction,
+  type UserSelectMenuInteraction,
   type ChatInputCommandInteraction,
   type Interaction,
   type ModalSubmitInteraction,
@@ -20,7 +21,23 @@ import { handleMod } from './moderation';
 import { handleSay, handleAnnounce } from './utility';
 import { handleAvatar, handleUserInfo, handleServerInfo, handlePing } from './info';
 import { handleFun } from './fun';
-import { handleTicket, handleTicketOpen, handleTicketModal, handleTicketCloseButton, handleTicketClaimButton } from './tickets';
+import {
+  handleTicket,
+  handleTicketOpen,
+  handleTicketModal,
+  handleTicketCloseButton,
+  handleTicketClaimButton,
+  handleTicketTools,
+  handleTicketPriorityMenu,
+  handleTicketMemberSelect,
+  handleTicketConfirm,
+  handleTicketRenameModal,
+  TICKET_TOOLS,
+  TICKET_PRIORITY,
+  TICKET_MEMBER,
+  TICKET_CONFIRM,
+  TICKET_RENAME,
+} from './tickets';
 import { handleGiveaway, handleGiveawayEntry } from './giveaways';
 import { handleVoice, handleVoiceButton, handleVoiceModal } from './voice';
 import { handleMusic } from './music';
@@ -612,7 +629,7 @@ export async function handleSystemCommand(
 
 /** Returns true when the component belonged to a system. */
 export async function handleSystemComponent(
-  interaction: ButtonInteraction | StringSelectMenuInteraction,
+  interaction: ButtonInteraction | StringSelectMenuInteraction | UserSelectMenuInteraction,
   ctx: SystemsContext,
   music?: MusicService,
 ): Promise<boolean> {
@@ -654,6 +671,22 @@ export async function handleSystemComponent(
     await handleTicketClaimButton(interaction, ctx);
     return true;
   }
+  if (id === TICKET_TOOLS && interaction.isStringSelectMenu()) {
+    await handleTicketTools(interaction, ctx);
+    return true;
+  }
+  if (id.startsWith(TICKET_PRIORITY) && interaction.isStringSelectMenu()) {
+    await handleTicketPriorityMenu(interaction, ctx);
+    return true;
+  }
+  if (id.startsWith(TICKET_MEMBER) && interaction.isUserSelectMenu()) {
+    await handleTicketMemberSelect(interaction, ctx);
+    return true;
+  }
+  if (id.startsWith(TICKET_CONFIRM) && interaction.isButton()) {
+    await handleTicketConfirm(interaction, ctx);
+    return true;
+  }
   if (id.startsWith('onyx:give:enter:')) {
     await handleGiveawayEntry(interaction, ctx, id.slice('onyx:give:enter:'.length));
     return true;
@@ -681,6 +714,10 @@ export async function handleSystemModal(
   }
   if (interaction.customId === 'onyx:ticket:new') {
     await handleTicketModal(interaction, ctx);
+    return true;
+  }
+  if (interaction.customId.startsWith(TICKET_RENAME)) {
+    await handleTicketRenameModal(interaction, ctx);
     return true;
   }
   if (interaction.customId.startsWith('onyx:voice:renamemodal:') || interaction.customId.startsWith('onyx:voice:limitmodal:')) {

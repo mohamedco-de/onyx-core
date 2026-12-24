@@ -9,17 +9,25 @@ import {
   MessageFlags,
   ModalBuilder,
   PermissionFlagsBits,
+  StringSelectMenuBuilder,
+  StringSelectMenuOptionBuilder,
   TextInputBuilder,
   TextInputStyle,
+  UserSelectMenuBuilder,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
+  type EmbedBuilder,
   type Guild,
+  type GuildMember,
   type ModalSubmitInteraction,
+  type StringSelectMenuInteraction,
   type TextChannel,
+  type UserSelectMenuInteraction,
 } from 'discord.js';
 import config from '../config';
 import type { Lang } from '../i18n';
 import type { SystemsContext } from './context';
+import type { TicketRecord } from './types';
 import { collectLines, renderTranscript, writeTranscript } from './transcript';
 import { panelEmbed, label } from './cards';
 import { st } from './lang';
@@ -38,6 +46,11 @@ export const TICKET_OPEN = 'onyx:ticket:open';
 export const TICKET_MODAL = 'onyx:ticket:new';
 export const TICKET_CLOSE = 'onyx:ticket:close';
 export const TICKET_CLAIM = 'onyx:ticket:claim';
+export const TICKET_TOOLS = 'onyx:ticket:tools';
+export const TICKET_PRIORITY = 'onyx:ticket:priority';
+export const TICKET_MEMBER = 'onyx:ticket:member';
+export const TICKET_CONFIRM = 'onyx:ticket:confirm';
+export const TICKET_RENAME = 'onyx:ticket:rename';
 
 const langOf = (ctx: SystemsContext, guildId: string): Lang => ctx.store.getGuild(guildId)?.locale ?? 'en';
 
@@ -50,15 +63,125 @@ function panelRow(lang: Lang, labelText?: string): ActionRowBuilder<ButtonBuilde
   );
 }
 
-function ticketRow(lang: Lang, claimed: boolean): ActionRowBuilder<ButtonBuilder> {
+export type TicketPriority = 'low' | 'normal' | 'high';
+
+const PRIORITY_COLOR: Record<TicketPriority, number> = {
+  high: 0xef4444,
+  normal: 0x2563eb,
+  low: 0x64748b,
+};
+
+const priorityOf = (ticket: TicketRecord): TicketPriority => ticket.priority ?? 'normal';
+const shortName = (tag: string | null, fallback: string): string =>
+  (tag ?? '').split('#')[0]?.trim() || fallback;
+
+/** The card that sits at the top of every ticket: who opened it, its state,
+ *  its priority and who holds it. */
+export function ticketCard(lang: Lang, ticket: TicketRecord, guild: Guild, body?: string): EmbedBuilder {
+  const priority = priorityOf(ticket);
+  const opened = Math.floor(new Date(ticket.createdAt).getTime() / 1000);
+  return panelEmbed({
+    lang,
+    title: `${ticket.id} · ${ticket.subject}`,
+    description: body ?? st(lang, 'tick.card-body'),
+    color: PRIORITY_COLOR[priority],
+    thumbnail: guild.iconURL({ size: 128 }) ?? null,
+    fields: [
+      { name: st(lang, 'tick.f-owner'), value: `<@${ticket.userId}>`, inline: false },
+      { name: st(lang, 'tick.f-status'), value: st(lang, ticket.claimedBy ? 'tick.status-claimed' : 'tick.status-open'), inline: true },
+      { name: st(lang, 'tick.f-prio'), value: st(lang, `tick.prio-${priority}`), inline: true },
+      { name: st(lang, 'tick.f-claimer'), value: ticket.claimedBy ? `<@${ticket.claimedBy}>` : st(lang, 'tick.no-claimer'), inline: false },
+      { name: st(lang, 'tick.f-opened'), value: `<t:${opened}:R>`, inline: false },
+    ],
+    footer: `${guild.name} · ${ticket.id}`,
+  });
+}
+
+/** One menu with every support tool, so the room keeps a single control line. */
+function toolsRow(lang: Lang, ticket: TicketRecord): ActionRowBuilder<StringSelectMenuBuilder> {
+  const claimed = Boolean(ticket.claimedBy);
+  const tools: Array<[string, string, string]> = [
+    ['priority', 'tick.t-priority', 'tick.t-priority-d'],
+    ['add', 'tick.t-add', 'tick.t-add-d'],
+    ['remove', 'tick.t-remove', 'tick.t-remove-d'],
+    ['transfer', 'tick.t-transfer', 'tick.t-transfer-d'],
+    ['rename', 'tick.t-rename', 'tick.t-rename-d'],
+    ['ping', 'tick.t-ping', 'tick.t-ping-d'],
+    ['transcript', 'tick.t-transcript', 'tick.t-transcript-d'],
+    ['close', 'tick.t-close', 'tick.t-close-d'],
+    ['delete', 'tick.t-delete', 'tick.t-delete-d'],
+  ];
+  if (!claimed) tools.unshift(['claim', 'tick.t-claim', 'tick.t-claim-d']);
+  const menu = new StringSelectMenuBuilder()
+    .setCustomId(TICKET_TOOLS)
+    .setPlaceholder(st(lang, 'tick.tools'))
+    .addOptions(
+      tools.map(([value, name, hint]) =>
+        new StringSelectMenuOptionBuilder().setValue(value).setLabel(st(lang, name).slice(0, 100)).setDescription(st(lang, hint).slice(0, 100)),
+      ),
+    );
+  return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu);
+}
+
+function ticketRow(lang: Lang, ticket: TicketRecord): ActionRowBuilder<ButtonBuilder> {
+  const claimed = Boolean(ticket.claimedBy);
+  const claim = new ButtonBuilder()
+    .setCustomId(TICKET_CLAIM)
+    .setStyle(claimed ? ButtonStyle.Success : ButtonStyle.Primary)
+    .setLabel(
+      claimed
+        ? st(lang, 'tick.claim-btn-done', [shortName(ticket.claimedByTag, ticket.claimedByTag ?? 'staff')]).slice(0, 80)
+        : st(lang, 'tick.claim-btn'),
+    )
+    .setDisabled(claimed);
   return new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder()
-      .setCustomId(TICKET_CLAIM)
-      .setLabel(label(lang, claimed ? 'Claimed' : 'Claim', claimed ? 'مستلم' : 'استلام'))
-      .setStyle(ButtonStyle.Secondary)
-      .setDisabled(claimed),
+    claim,
     new ButtonBuilder().setCustomId(TICKET_CLOSE).setLabel(label(lang, 'Close', 'إغلاق')).setStyle(ButtonStyle.Danger),
   );
+}
+
+function isStaffMember(interaction: ButtonInteraction | StringSelectMenuInteraction | UserSelectMenuInteraction, ctx: SystemsContext, guildId: string): boolean {
+  if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels)) return true;
+  const roleId = ctx.systems.getGuild(guildId).tickets.supportRoleId;
+  if (!roleId) return false;
+  const roles = (interaction.member as GuildMember | null)?.roles;
+  if (!roles) return false;
+  return Array.isArray(roles) ? roles.includes(roleId) : roles.cache.has(roleId);
+}
+
+/** The opening words of the ticket: the owner's own message when set. */
+function ticketIntro(ctx: SystemsContext, guild: Guild, ticket: TicketRecord, lang: Lang): string {
+  const custom = (ctx.systems.getGuild(guild.id).tickets.openMessage ?? '').trim();
+  if (custom) {
+    return custom.replace(/\{user\}/g, `<@${ticket.userId}>`).replace(/\{subject\}/g, ticket.subject).slice(0, 2000);
+  }
+  return st(lang, 'tick.intro', [`<@${ticket.userId}>`, ticket.subject]);
+}
+
+/** Redraw the card and the control line after any change to the ticket. */
+async function refreshCard(guild: Guild, ticket: TicketRecord, lang: Lang, ctx: SystemsContext): Promise<void> {
+  const channel = guild.channels.cache.get(ticket.channelId) as TextChannel | null;
+  if (!channel) return;
+  let messageId = ticket.cardMessageId ?? null;
+  if (!messageId) {
+    /* the card id lives on the record, but a ticket made outside the running
+       process may not carry it: find the bot's own card in the room instead */
+    const recent = await channel.messages.fetch({ limit: 20 }).catch(() => null);
+    const found = recent?.find(
+      (m) => m.author.id === channel.client.user?.id && m.components.length > 0 && m.embeds.some((e) => e.footer?.text?.includes(ticket.id)),
+    );
+    if (!found) return;
+    messageId = found.id;
+    ctx.systems.updateTicket(guild.id, ticket.id, { cardMessageId: messageId });
+  }
+  const message = await channel.messages.fetch(messageId).catch(() => null);
+  if (!message) return;
+  await message
+    .edit({
+      embeds: [ticketCard(lang, ticket, guild, ticketIntro(ctx, guild, ticket, lang))],
+      components: [toolsRow(lang, ticket), ticketRow(lang, ticket)],
+    })
+    .catch(() => undefined);
 }
 
 function slug(value: string, fallback: string): string {
@@ -320,7 +443,7 @@ export async function createTicket(
     })
     .catch(() => null);
   if (!channel) return null;
-  ctx.systems.addTicket({
+  const record: TicketRecord = {
     id,
     guildId: guild.id,
     channelId: channel.id,
@@ -335,22 +458,19 @@ export async function createTicket(
     closedByTag: null,
     messages: 0,
     rating: null,
-  });
-  await channel.send({
-    content: cfg.tickets.supportRoleId ? `<@&${cfg.tickets.supportRoleId}>` : undefined,
-    embeds: [
-      panelEmbed({
-        lang,
-        title: `${id} · ${subject}`,
-        description: (cfg.tickets.openMessage ?? '').trim()
-          ? cfg.tickets.openMessage.replace(/\{user\}/g, `<@${userId}>`).replace(/\{subject\}/g, subject).slice(0, 2000)
-          : st(lang, 'tick.intro', [`<@${userId}>`, subject]),
-        footer: `${guild.name} · ${id}`,
-      }),
-    ],
-    components: [ticketRow(lang, false)],
-    allowedMentions: cfg.tickets.supportRoleId ? { roles: [cfg.tickets.supportRoleId] } : { parse: [] },
-  });
+    priority: 'normal',
+    cardMessageId: null,
+  };
+  ctx.systems.addTicket(record);
+  const card = await channel
+    .send({
+      content: cfg.tickets.supportRoleId ? `<@&${cfg.tickets.supportRoleId}>` : undefined,
+      embeds: [ticketCard(lang, record, guild, ticketIntro(ctx, guild, record, lang))],
+      components: [toolsRow(lang, record), ticketRow(lang, record)],
+      allowedMentions: cfg.tickets.supportRoleId ? { roles: [cfg.tickets.supportRoleId], users: [userId] } : { users: [userId] },
+    })
+    .catch(() => null);
+  if (card) ctx.systems.updateTicket(guild.id, id, { cardMessageId: card.id });
   return { id, channelId: channel.id };
 }
 
@@ -440,6 +560,45 @@ export async function handleTicketCloseButton(interaction: ButtonInteraction, ct
   await closeTicket(guild, ticket.id, ctx, lang, interaction.user.tag);
 }
 
+/** Claiming puts a name on the ticket, locks the button and leaves a line in
+ *  the room so the team can see who took the case and when. */
+async function claimTicket(
+  interaction: ButtonInteraction | StringSelectMenuInteraction,
+  ctx: SystemsContext,
+  guild: Guild,
+  lang: Lang,
+  ticket: TicketRecord,
+): Promise<void> {
+  if (ticket.claimedBy) {
+    await interaction.reply({ content: st(lang, 'tick.claimed-already', [`<@${ticket.claimedBy}>`]), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  const display = (interaction.member as GuildMember | null)?.displayName ?? interaction.user.username;
+  const updated = ctx.systems.updateTicket(guild.id, ticket.id, {
+    status: 'claimed',
+    claimedBy: interaction.user.id,
+    claimedByTag: display,
+  });
+  await interaction.reply({ content: st(lang, 'tick.claimed', [interaction.user.toString()]), flags: MessageFlags.Ephemeral });
+  if (updated) await refreshCard(guild, updated, lang, ctx);
+  const channel = guild.channels.cache.get(ticket.channelId) as TextChannel | null;
+  if (channel) {
+    await channel
+      .send({
+        embeds: [
+          panelEmbed({
+            lang,
+            title: st(lang, 'tick.claim-log', [interaction.user.tag]),
+            description: `<@${interaction.user.id}> · <t:${Math.floor(Date.now() / 1000)}:t>`,
+            color: 0x22c55e,
+          }),
+        ],
+        allowedMentions: { parse: [] },
+      })
+      .catch(() => undefined);
+  }
+}
+
 export async function handleTicketClaimButton(interaction: ButtonInteraction, ctx: SystemsContext): Promise<void> {
   const guild = interaction.guild;
   if (!guild) return;
@@ -449,15 +608,250 @@ export async function handleTicketClaimButton(interaction: ButtonInteraction, ct
     await interaction.reply({ content: st(lang, 'tick.not-ticket'), flags: MessageFlags.Ephemeral });
     return;
   }
-  if (ticket.claimedBy) {
-    await interaction.reply({ content: st(lang, 'tick.claimed-already', [`<@${ticket.claimedBy}>`]), flags: MessageFlags.Ephemeral });
+  if (!isStaffMember(interaction, ctx, guild.id)) {
+    await interaction.reply({ content: st(lang, 'tick.staff-only'), flags: MessageFlags.Ephemeral });
     return;
   }
-  ctx.systems.updateTicket(guild.id, ticket.id, {
-    status: 'claimed',
-    claimedBy: interaction.user.id,
-    claimedByTag: interaction.user.tag,
-  });
-  await interaction.reply({ content: st(lang, 'tick.claimed', [interaction.user.toString()]) });
-  await interaction.message.edit({ components: [ticketRow(lang, true)] }).catch(() => undefined);
+  await claimTicket(interaction, ctx, guild, lang, ticket);
+}
+
+/* ------------------------------------------------------------ support tools */
+
+const PRIORITIES: TicketPriority[] = ['high', 'normal', 'low'];
+
+function priorityRow(lang: Lang, ticketId: string): ActionRowBuilder<StringSelectMenuBuilder> {
+  return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+    new StringSelectMenuBuilder()
+      .setCustomId(`${TICKET_PRIORITY}:${ticketId}`)
+      .setPlaceholder(st(lang, 'tick.t-priority'))
+      .addOptions(
+        PRIORITIES.map((value) =>
+          new StringSelectMenuOptionBuilder().setValue(value).setLabel(st(lang, `tick.prio-${value}`)),
+        ),
+      ),
+  );
+}
+
+function memberRow(lang: Lang, action: string, ticketId: string): ActionRowBuilder<UserSelectMenuBuilder> {
+  return new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(
+    new UserSelectMenuBuilder()
+      .setCustomId(`${TICKET_MEMBER}:${action}:${ticketId}`)
+      .setPlaceholder(st(lang, 'tick.member-title'))
+      .setMinValues(1)
+      .setMaxValues(1),
+  );
+}
+
+function confirmRow(lang: Lang, action: string, ticketId: string): ActionRowBuilder<ButtonBuilder> {
+  return new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder().setCustomId(`${TICKET_CONFIRM}:${action}:${ticketId}`).setLabel(st(lang, 'tick.confirm-yes')).setStyle(ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId(`${TICKET_CONFIRM}:cancel:${ticketId}`).setLabel(st(lang, 'tick.confirm-no')).setStyle(ButtonStyle.Secondary),
+  );
+}
+
+export async function handleTicketTools(
+  interaction: StringSelectMenuInteraction,
+  ctx: SystemsContext,
+): Promise<void> {
+  const guild = interaction.guild;
+  if (!guild) return;
+  const lang = langOf(ctx, guild.id);
+  const ticket = ctx.systems.ticketByChannel(interaction.channelId);
+  if (!ticket) {
+    await interaction.reply({ content: st(lang, 'tick.not-ticket'), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  const action = interaction.values[0] ?? '';
+  const staff = isStaffMember(interaction, ctx, guild.id);
+  if (!staff && !(action === 'ping' && ticket.userId === interaction.user.id)) {
+    await interaction.reply({ content: st(lang, 'tick.staff-only'), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  const channel = interaction.channel as TextChannel | null;
+
+  switch (action) {
+    case 'claim':
+      await claimTicket(interaction, ctx, guild, lang, ticket);
+      return;
+    case 'priority':
+      await interaction.reply({ content: st(lang, 'tick.prio-title', [ticket.id]), components: [priorityRow(lang, ticket.id)], flags: MessageFlags.Ephemeral });
+      return;
+    case 'add':
+    case 'remove':
+    case 'transfer':
+      await interaction.reply({ content: st(lang, 'tick.member-title'), components: [memberRow(lang, action, ticket.id)], flags: MessageFlags.Ephemeral });
+      return;
+    case 'rename': {
+      const modal = new ModalBuilder()
+        .setCustomId(`${TICKET_RENAME}:${ticket.id}`)
+        .setTitle(st(lang, 'tick.rename-title'))
+        .addComponents(
+          new ActionRowBuilder<TextInputBuilder>().addComponents(
+            new TextInputBuilder()
+              .setCustomId('name')
+              .setLabel(st(lang, 'tick.rename-label'))
+              .setStyle(TextInputStyle.Short)
+              .setMaxLength(90)
+              .setRequired(true),
+          ),
+        );
+      await interaction.showModal(modal);
+      return;
+    }
+    case 'ping':
+      await interaction.reply({ content: st(lang, 'tick.ping-sent', [`<@${ticket.userId}>`]), flags: MessageFlags.Ephemeral });
+      if (channel) {
+        await channel
+          .send({ content: st(lang, 'tick.ping-msg', [`<@${ticket.userId}>`]), allowedMentions: { users: [ticket.userId] } })
+          .catch(() => undefined);
+      }
+      return;
+    case 'transcript': {
+      if (!channel) return;
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      const lines = await collectLines(channel);
+      const meta = {
+        id: ticket.id,
+        subject: ticket.subject,
+        userTag: ticket.userTag,
+        guildName: guild.name,
+        claimedByTag: ticket.claimedByTag,
+        createdAt: ticket.createdAt,
+        closedAt: new Date().toISOString(),
+        closedByTag: interaction.user.tag,
+      };
+      const written = writeTranscript(meta, renderTranscript(meta, lines));
+      await interaction.editReply({ files: [new AttachmentBuilder(written.path, { name: written.file })] }).catch(() => undefined);
+      return;
+    }
+    case 'close':
+      await interaction.reply({ content: st(lang, 'tick.confirm-close', [ticket.id]), components: [confirmRow(lang, 'close', ticket.id)], flags: MessageFlags.Ephemeral });
+      return;
+    case 'delete':
+      await interaction.reply({ content: st(lang, 'tick.confirm-delete', [ticket.id]), components: [confirmRow(lang, 'delete', ticket.id)], flags: MessageFlags.Ephemeral });
+      return;
+    default:
+      return;
+  }
+}
+
+export async function handleTicketPriorityMenu(interaction: StringSelectMenuInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild;
+  if (!guild) return;
+  const lang = langOf(ctx, guild.id);
+  const ticketId = interaction.customId.split(':')[3] ?? '';
+  const ticket = ctx.systems.getTicket(guild.id, ticketId);
+  const value = (interaction.values[0] ?? 'normal') as TicketPriority;
+  if (!ticket || !PRIORITIES.includes(value)) {
+    await interaction.reply({ content: st(lang, 'tick.not-ticket'), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  if (!isStaffMember(interaction, ctx, guild.id)) {
+    await interaction.reply({ content: st(lang, 'tick.staff-only'), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  const updated = ctx.systems.updateTicket(guild.id, ticket.id, { priority: value });
+  await interaction.update({ content: st(lang, 'tick.prio-set', [st(lang, `tick.prio-${value}`)]), components: [] }).catch(() => undefined);
+  if (updated) await refreshCard(guild, updated, lang, ctx);
+}
+
+export async function handleTicketMemberSelect(interaction: UserSelectMenuInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild;
+  if (!guild) return;
+  const lang = langOf(ctx, guild.id);
+  const [, , action, ticketId] = interaction.customId.split(':');
+  const ticket = ticketId ? ctx.systems.getTicket(guild.id, ticketId) : null;
+  const channel = guild.channels.cache.get(ticket?.channelId ?? interaction.channelId) as TextChannel | null;
+  if (!ticket || !channel) {
+    await interaction.reply({ content: st(lang, 'tick.not-ticket'), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  if (!isStaffMember(interaction, ctx, guild.id)) {
+    await interaction.reply({ content: st(lang, 'tick.staff-only'), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  const userId = interaction.values[0] ?? '';
+  const member = await guild.members.fetch(userId).catch(() => null);
+  if (!member) {
+    await interaction.reply({ content: st(lang, 'user-not-found'), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  if (action === 'add') {
+    await channel.permissionOverwrites
+      .edit(member.id, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true })
+      .catch(() => undefined);
+    await interaction.update({ content: st(lang, 'tick.added', [member.toString()]), components: [] }).catch(() => undefined);
+    return;
+  }
+  if (action === 'remove') {
+    await channel.permissionOverwrites
+      .edit(member.id, { ViewChannel: false, SendMessages: false, ReadMessageHistory: false, AttachFiles: false })
+      .catch(() => undefined);
+    await interaction.update({ content: st(lang, 'tick.removed', [member.toString()]), components: [] }).catch(() => undefined);
+    return;
+  }
+  if (action === 'transfer') {
+    const updated = ctx.systems.updateTicket(guild.id, ticket.id, {
+      status: 'claimed',
+      claimedBy: member.id,
+      claimedByTag: member.displayName,
+    });
+    await channel.permissionOverwrites
+      .edit(member.id, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true })
+      .catch(() => undefined);
+    await interaction.update({ content: st(lang, 'tick.transfer-done', [member.toString()]), components: [] }).catch(() => undefined);
+    if (updated) await refreshCard(guild, updated, lang, ctx);
+  }
+}
+
+export async function handleTicketConfirm(interaction: ButtonInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild;
+  if (!guild) return;
+  const lang = langOf(ctx, guild.id);
+  const [, , action, ticketId] = interaction.customId.split(':');
+  const ticket = ticketId ? ctx.systems.getTicket(guild.id, ticketId) : null;
+  if (!ticket) {
+    await interaction.reply({ content: st(lang, 'tick.not-ticket'), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  if (!isStaffMember(interaction, ctx, guild.id)) {
+    await interaction.reply({ content: st(lang, 'tick.staff-only'), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  if (action === 'cancel') {
+    await interaction.update({ content: st(lang, 'done'), components: [] }).catch(() => undefined);
+    return;
+  }
+  await interaction.deferUpdate();
+  if (action === 'close') {
+    await closeTicket(guild, ticket.id, ctx, lang, interaction.user.tag);
+    return;
+  }
+  if (action === 'delete') {
+    ctx.systems.updateTicket(guild.id, ticket.id, {
+      status: 'closed',
+      closedAt: new Date().toISOString(),
+      closedByTag: `${interaction.user.tag} (deleted)`,
+    });
+    const channel = guild.channels.cache.get(ticket.channelId) as TextChannel | null;
+    await channel?.delete('Ticket deleted').catch(() => undefined);
+  }
+}
+
+export async function handleTicketRenameModal(interaction: ModalSubmitInteraction, ctx: SystemsContext): Promise<void> {
+  const guild = interaction.guild;
+  if (!guild) return;
+  const lang = langOf(ctx, guild.id);
+  const ticketId = interaction.customId.split(':')[3] ?? '';
+  const ticket = ctx.systems.getTicket(guild.id, ticketId);
+  const fallbackId = interaction.channelId ?? '';
+  const channel = guild.channels.cache.get(ticket?.channelId ?? fallbackId) as TextChannel | null;
+  if (!ticket || !channel) {
+    await interaction.reply({ content: st(lang, 'tick.not-ticket'), flags: MessageFlags.Ephemeral });
+    return;
+  }
+  const raw = interaction.fields.getTextInputValue('name') ?? '';
+  const name = slug(raw, `ticket-${ticket.id}`);
+  await channel.setName(name).catch(() => undefined);
+  await interaction.reply({ content: st(lang, 'tick.rename'), flags: MessageFlags.Ephemeral });
 }
