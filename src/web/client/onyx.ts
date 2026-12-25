@@ -116,6 +116,23 @@ function collectPatch(scope: Element): Patch {
   return patch;
 }
 
+$$('[data-preset]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    if (!guildId) return;
+    (btn as HTMLButtonElement).disabled = true;
+    try {
+      await api(`/api/guilds/${guildId}/modules`, {
+        method: 'POST',
+        body: { preset: (btn as HTMLElement).dataset.preset },
+      });
+      location.reload();
+    } catch (err) {
+      toast((err as Error).message, true);
+      (btn as HTMLButtonElement).disabled = false;
+    }
+  });
+});
+
 $$('[data-module-toggle]').forEach((btn) => {
   btn.addEventListener('click', async () => {
     if (!guildId) return;

@@ -17,6 +17,23 @@
   </div>
 </div>
 
+<div class="card reveal" style="--i:0">
+  <div class="card-head">
+    <div style="flex:1;min-width:0">
+      <h2><%- t('presets.title') %></h2>
+      <div class="sub" style="margin-top:2px"><%- t('presets.hint') %></div>
+    </div>
+  </div>
+  <div class="card-body" style="display:flex;flex-direction:column;gap:8px">
+    <% presets.forEach(function (row) { %>
+      <button type="button" class="btn <%= row.active ? 'primary' : '' %>" data-preset="<%= row.key %>" style="text-align:start;width:100%;padding:12px 14px;display:flex;align-items:center;gap:12px;justify-content:space-between">
+        <span style="font-weight:600;white-space:nowrap"><%= row.label %></span>
+        <span style="font-size:11.5px;line-height:1.5;opacity:.72;text-align:end"><%= row.blurb %></span>
+      </button>
+    <% }); %>
+  </div>
+</div>
+
 <div class="grid cols-2">
   <% modules.forEach(function (mod, idx) { const c = mod.config || {}; %>
     <div class="card reveal" style="--i:<%= idx + 1 %>" data-module-card="<%= mod.key %>">

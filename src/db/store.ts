@@ -135,6 +135,7 @@ export interface GuildSeed {
 
 export interface GuildPatch extends GuildSeed {
   enabled?: boolean;
+  preset?: 'strict' | 'balanced' | 'quiet';
   modules?: Partial<{ [K in ModuleKey]: DeepPartial<GuildModules[K]> }>;
   logChannelId?: string | null;
   quarantineRoleId?: string | null;
@@ -278,6 +279,7 @@ export class Store extends EventEmitter {
       channels: { moderation: null, members: null, messages: null, welcome: null },
       quarantineRoleId: null,
       punishment: { default: 'ban', escalate: true, notifyMember: true },
+      preset: 'balanced',
       raidMode: { active: false, since: null },
       lockdownSnapshot: null,
       createdAt: now,
@@ -316,7 +318,7 @@ export class Store extends EventEmitter {
         (guild.modules as unknown as Record<string, unknown>)[key] = merged;
       }
     }
-    const shallow: Array<keyof GuildPatch> = ['name', 'icon', 'ownerId', 'memberCount', 'locale', 'enabled', 'logChannelId', 'quarantineRoleId'];
+    const shallow: Array<keyof GuildPatch> = ['name', 'icon', 'ownerId', 'memberCount', 'locale', 'enabled', 'logChannelId', 'quarantineRoleId', 'preset'];
     for (const key of shallow) {
       const value = patch[key];
       if (value !== undefined) {

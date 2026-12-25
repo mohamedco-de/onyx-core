@@ -1398,5 +1398,10 @@
   "score.gap-raid": "Raid mode is on — switch it off when it is over",
   "score.gap-cases": "{0} critical case(s) still open",
   "tickets.log-public": "Log room is visible to members",
-  "tickets.log-public-hint": "The transcript holds member messages, so it is not posted here. Hide the room from @everyone or pick a staff-only room, and it will be sent again."
+  "tickets.log-public-hint": "The transcript holds member messages, so it is not posted here. Hide the room from @everyone or pick a staff-only room, and it will be sent again.",
+  "presets.title": "Ready modes",
+  "presets.hint": "Start from a preset, then tune any number yourself. A preset writes real values into the module settings.",
+  "presets.strict": "Strict",
+  "presets.balanced": "Balanced",
+  "presets.quiet": "Quiet"
 }

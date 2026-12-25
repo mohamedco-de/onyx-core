@@ -18,6 +18,7 @@ import { inviteUrl } from '../core/invite';
 import { renderBanner, fallbackBanner, safeHost } from './banner';
 import { FileStore } from './session-store';
 import * as auth from './auth';
+import { applyPreset, PRESETS, PRESET_KEYS, type PresetKey } from '../systems/presets';
 import { MODULE_KEYS, MODULE_META, moduleList, moduleMeta, postureKey, protectionScore, scoreGaps } from '../core/insights';
 import { GUILD_TABS, MODULE_TABS } from './config-schema';
 import { SCENARIOS, runScenario } from '../core/protection/scenarios';
@@ -616,7 +617,13 @@ export function createServer(deps: ServerDeps): express.Express {
 
   app.get('/app/:guildId/modules', requireAuth, loadGuild, (req: GuildRequest, res) => {
     const { cfg, stats, modules } = guildView(req.params.guildId as string, normalizeLang(req.session.lang ?? config.defaultLang));
-    res.render('modules', { title: 'Protection', active: 'modules', stats, modules, cfg });
+    const presetRows = PRESET_KEYS.map((key) => ({
+      key,
+      label: tt(res, `presets.${key}`),
+      blurb: PRESETS[key].blurb[(res.locals.lang as 'en' | 'ar') ?? 'en'],
+      active: (cfg.preset ?? 'balanced') === key,
+    }));
+    res.render('modules', { title: 'Protection', active: 'modules', stats, modules, cfg, presets: presetRows });
   });
 
   app.get('/app/:guildId/m/:key', requireAuth, loadGuild, (req: GuildRequest, res) => {
@@ -1170,11 +1177,21 @@ export function createServer(deps: ServerDeps): express.Express {
   });
 
   api.post('/guilds/:guildId/modules', apiGuild, (req: GuildRequest, res) => {
-    const { key, enabled, patch } = (req.body ?? {}) as {
+    const { key, enabled, patch, preset } = (req.body ?? {}) as {
       key?: ModuleKey;
       enabled?: boolean;
       patch?: Record<string, unknown>;
+      preset?: PresetKey;
     };
+    if (preset) {
+      if (!PRESET_KEYS.includes(preset)) {
+        res.status(400).json({ error: 'unknown preset' });
+        return;
+      }
+      const applied = applyPreset(store, req.params.guildId as string, preset);
+      res.json({ ok: true, preset: applied.preset, modules: applied.modules });
+      return;
+    }
     if (!key || !MODULE_META[key]) {
       res.status(400).json({ error: tt(res, 'api.unknown-module') });
       return;

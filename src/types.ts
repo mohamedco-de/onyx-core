@@ -153,6 +153,7 @@ export interface GuildConfig {
   punishment: { default: 'ban' | 'kick' | 'timeout'; escalate: boolean; notifyMember: boolean };
   raidMode: { active: boolean; since: string | null };
   lockdownSnapshot?: { verificationLevel: number } | null;
+  preset?: 'strict' | 'balanced' | 'quiet';
   createdAt: string;
   updatedAt: string;
 }
